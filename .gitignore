@@ -1,2 +1,20 @@
+# Local dependencies and editor state
+node_modules/
+.aistudio/
+.superpowers/
+
+# Local career saves, server state, and quickmatch backups
 runtime-data/
+launcher/squad-packs/quickmatch-backup/
 .tmp-career-*/
+
+# AI Studio prompt pastes are not app assets
+public/assets/aistudio/Paste_*
+
+# FIFA 16 original/extracted game assets stay local
+fifa16-broadcast-mod/originals/
+fifa16-broadcast-mod/extracted/
+fifa16-broadcast-mod/quickmatch-backup/
+fifa16-broadcast-mod/db-sync/fifa16-original-index.json
+fifa16-broadcast-mod/db-sync/last-synced-hash.json
+fifa16-broadcast-mod/manifest.json

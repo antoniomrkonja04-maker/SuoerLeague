@@ -6,13 +6,14 @@ import { renderClubPageView, renderMatchReportModal } from '../src/club-page-vie
 
 const teams = Array.from({ length: 30 }, (_, index) => ({ id: `t${index + 1}`, name: `Team ${index + 1}`, managerType: index === 0 || index === 29 ? 'human' : 'cpu' }));
 
-test('renders calendar, transfer deadlines, host simulation and highlighted human fixture', () => {
+test('renders calendar, transfer deadlines, shared multiplayer progression and highlighted human fixture', () => {
   const schedule = buildSchedule(teams);
   const league = { teams, schedule, currentDate: '2026-07-31', matchHistory: [] };
   const html = renderCalendarView({ league, selectedDate: '2026-08-01', canAdvance: true });
   assert.match(html, /Der Kalender/);
   assert.match(html, /HOST STEUERT SIMULATION/);
-  assert.match(html, /data-action="simulate-calendar"/);
+  assert.doesNotMatch(html, /data-action="simulate-calendar"/);
+  assert.match(html, /Tagesfortschritt.*Synchronisationsleiste/);
   assert.match(html, /Sommer-Deadline/);
   assert.match(html, /Mensch-gegen-Mensch · manuell eintragen/);
   assert.match(html, /calendar-fixture[^>]*is-human-match/);
@@ -21,11 +22,57 @@ test('renders calendar, transfer deadlines, host simulation and highlighted huma
 test('calendar renderer escapes team names and disables simulation for other managers', () => {
   const hostileTeams = teams.map((team) => ({ ...team }));
   hostileTeams[0].name = '<script>bad()</script>';
+  hostileTeams[29].managerType = 'cpu';
   const html = renderCalendarView({ league: { teams: hostileTeams, schedule: buildSchedule(hostileTeams), currentDate: '2026-07-31', matchHistory: [] }, selectedDate: '2026-08-01' });
   assert.ok(html.includes('&lt;script&gt;bad()&lt;/script&gt;'));
   assert.doesNotMatch(html, /<script>bad/);
   assert.match(html, /data-action="simulate-calendar" disabled/);
   assert.match(html, /id="calendar-target-date"[^>]*disabled/);
+});
+
+test('multi-manager calendar cannot bypass the synchronized daily progression controls', () => {
+  const schedule = buildSchedule(teams, '2026-08-01');
+  const league = { teams, schedule, currentDate: '2026-08-01', matchHistory: [] };
+  const html = renderCalendarView({ league, selectedDate: '2026-08-01', canAdvance: true, activeManagerTeamId: 't1' });
+
+  assert.doesNotMatch(html, /data-action="simulate-calendar"/);
+  assert.doesNotMatch(html, /data-action="simulate-single-day"/);
+  assert.doesNotMatch(html, /data-action="simulate-month-step"/);
+  assert.doesNotMatch(html, /data-action="step-next-matchday"/);
+  assert.match(html, /Tagesfortschritt.*Synchronisationsleiste/);
+});
+
+test('calendar offers a 1v1 manager lobby for open future, today, and human-vs-CPU fixtures, but hides it on completed fixtures', () => {
+  const schedule = buildSchedule(teams, '2026-08-01');
+  const humanFixture = schedule.find((fixture) => (
+    (fixture.homeId === 't1' && fixture.awayId === 't30')
+    || (fixture.homeId === 't30' && fixture.awayId === 't1')
+  ));
+  assert.ok(humanFixture);
+
+  const futureLeague = {
+    teams,
+    schedule: [humanFixture],
+    currentDate: '2026-07-31',
+    matchHistory: [],
+  };
+  const futureHtml = renderCalendarView({ league: futureLeague, selectedDate: humanFixture.date, canAdvance: true, activeManagerTeamId: 't1' });
+  assert.match(futureHtml, /data-action="create-match-lobby-fixture"/);
+  assert.doesNotMatch(futureHtml, /data-action="open-live-match"/);
+
+  const todayLeague = { ...futureLeague, currentDate: humanFixture.date };
+  const todayHtml = renderCalendarView({ league: todayLeague, selectedDate: humanFixture.date, canAdvance: true, activeManagerTeamId: 't1' });
+  assert.match(todayHtml, /data-action="create-match-lobby-fixture"/);
+
+  const cpuTeams = teams.map((team) => ({ ...team }));
+  cpuTeams.find((team) => team.id === 't30').managerType = 'cpu';
+  const cpuLeague = { ...todayLeague, teams: cpuTeams };
+  const cpuHtml = renderCalendarView({ league: cpuLeague, selectedDate: humanFixture.date, canAdvance: true, activeManagerTeamId: 't1' });
+  assert.match(cpuHtml, /data-action="create-match-lobby-fixture"/);
+
+  const completedLeague = { ...todayLeague, schedule: [{ ...humanFixture, status: 'completed', homeScore: 0, awayScore: 0 }] };
+  const completedHtml = renderCalendarView({ league: completedLeague, selectedDate: humanFixture.date, canAdvance: true, activeManagerTeamId: 't1' });
+  assert.doesNotMatch(completedHtml, /data-action="create-match-lobby-fixture"/);
 });
 
 test('calendar view includes next matches, selected day, transfer deadlines, league progress, open human games, standings table, and trophy-style human aura controls', () => {
@@ -41,7 +88,8 @@ test('calendar view includes next matches, selected day, transfer deadlines, lea
   assert.match(html, /human-aura-card/);
   assert.match(html, /trophy-shimmer-sweep/);
   assert.match(html, /data-action="approve-human-fixture"/);
-  assert.match(html, /data-action="launch-pes-fixture"/);
+  assert.doesNotMatch(html, /data-action="launch-pes-fixture"/);
+  assert.doesNotMatch(html, /fifa15/i);
   assert.match(html, /career-week-ribbon/);
 });
 

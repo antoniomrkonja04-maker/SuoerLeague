@@ -1,8 +1,12 @@
 import { icon } from './icons.mjs';
 import { rankTeamsFromResults, calculatePlayerMarketValue } from './transfer-core.mjs';
 import { getTeamRoster, getTeamSquad, evaluateSlotFit, SQUAD_SLOTS } from './squad-core.mjs';
-import { getPlayerSeasonStats, simulateFixtureMultiSeed } from './calendar-core.mjs';
+import { getPlayerSeasonStats, simulateFixture, simulateFixtureMultiSeed } from './calendar-core.mjs';
 import { getTeamFinanceSummary } from './mail-finance-agent.mjs';
+import { renderPlayerPortrait } from './player-faces.mjs';
+import { isHolo90Rating, renderCollectorPlayerCard } from './superdesign-ui.mjs';
+import { hasClubCustomCrest, renderClubCrest } from './club-crests.mjs';
+import { getPlayerScoutingReport } from './scouting-talent-core.mjs';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -26,6 +30,8 @@ export function renderClubPageView({
   teamId,
   activeTab = 'overview',
   playerPool = [],
+  activeManagerTeamId = '',
+  canEdit = undefined,
 }) {
   if (!league || !Array.isArray(league.teams)) {
     return `<div class="panel empty-state"><h3>Keine Ligadaten gefunden</h3></div>`;
@@ -35,6 +41,11 @@ export function renderClubPageView({
   if (!team) {
     return `<div class="panel empty-state"><h3>Verein nicht gefunden</h3></div>`;
   }
+
+  const canEditCrest = typeof canEdit === 'boolean'
+    ? canEdit
+    : (activeManagerTeamId ? activeManagerTeamId === team.id : team.managerType === 'human');
+  const hasCustomCrest = hasClubCustomCrest(team, league);
 
   const standings = rankTeamsFromResults(league.teams, league.matchHistory ?? []);
   const standingRow = standings.find((r) => r.teamId === team.id) || {
@@ -46,9 +57,61 @@ export function renderClubPageView({
   const squad = getTeamSquad(league, team.id);
   const finance = getTeamFinanceSummary(league, team.id);
 
+  // Enforce FM Scouting Fog-of-War whenever a logged-in manager views a RIVAL club
+  const enforceRivalFog = Boolean(activeManagerTeamId && activeManagerTeamId !== team.id);
+  const posSortOrder = { GK: 0, LB: 1, CB: 2, RB: 3, DM: 4, CDM: 4, CM: 5, CAM: 6, LW: 7, RW: 8, ST: 9 };
+  const getClubPlayerFogView = (p) => {
+    if (!enforceRivalFog) {
+      return {
+        isFullyScouted: true,
+        displayedOvr: String(p.rating || 75),
+        isHolo: isHolo90Rating(p.rating),
+        maskedStats: null,
+        report: null,
+        primaryAction: null,
+      };
+    }
+    const report = getPlayerScoutingReport(league, activeManagerTeamId, p);
+    const maskedStats = report.isFullyScouted
+      ? null
+      : [
+          { key: 'TEM', val: report.hexagonDisplay?.PAC ?? '??' },
+          { key: 'SCH', val: report.hexagonDisplay?.SHO ?? '??' },
+          { key: 'PAS', val: report.hexagonDisplay?.PAS ?? '??' },
+          { key: 'DRI', val: report.hexagonDisplay?.DRI ?? '??' },
+          { key: 'DEF', val: report.hexagonDisplay?.DEF ?? '??' },
+          { key: 'PHY', val: report.hexagonDisplay?.PHY ?? '??' },
+        ];
+    const primaryAction = report.isFullyScouted
+      ? null
+      : report.isScoutingActive
+        ? {
+            label: `Unterwegs (${report.assignmentProgressPct}% · ${report.daysRemaining}T)`,
+            action: 'scout-player',
+            disabled: true,
+            className: 'button light small sd-card-cta',
+          }
+        : {
+            label: report.level === 1 ? `Abschluss (${report.estimatedDays}T)` : `Scouten (${report.estimatedDays}T)`,
+            action: 'scout-player',
+            className: 'button primary small sd-card-cta',
+          };
+    return {
+      isFullyScouted: report.isFullyScouted,
+      displayedOvr: report.displayedOvr,
+      isHolo: report.isFullyScouted && isHolo90Rating(p.rating),
+      maskedStats,
+      report,
+      primaryAction,
+    };
+  };
+
   // Total roster market value
   const totalMarketValue = roster.reduce((sum, p) => sum + calculatePlayerMarketValue(p), 0);
   const avgOvr = roster.length ? Math.round(roster.reduce((sum, p) => sum + (Number(p.rating) || 75), 0) / roster.length) : 75;
+  const displayedAvgOvr = enforceRivalFog
+    ? `${Math.max(55, avgOvr - 4)}–${Math.min(95, avgOvr + 4)}`
+    : String(avgOvr);
 
   // Club fixtures (played and upcoming)
   const clubFixtures = (league.schedule ?? []).filter((f) => f.homeId === team.id || f.awayId === team.id);
@@ -106,25 +169,56 @@ export function renderClubPageView({
   let tabContentHtml = '';
 
   if (activeTab === 'overview') {
-    // Top 3 Scorers of this club
+    const seasonLabel = league.season || '2026/27';
+    const sortedStars = (enforceRivalFog
+      ? [...roster].sort((a, b) => (getPlayerSeasonStats(league, b.id).goals - getPlayerSeasonStats(league, a.id).goals) || String(a.name).localeCompare(String(b.name)))
+      : [...roster].sort((a, b) => (Number(b.rating) || 75) - (Number(a.rating) || 75))
+    ).slice(0, 4);
+
+    const starCardsHtml = sortedStars.length ? sortedStars.map((p, idx) => {
+      const pStats = getPlayerSeasonStats(league, p.id);
+      const shirtNo = squad.shirtNumbers?.[p.id] || p.shirtNumber || (idx + 7);
+      const mVal = calculatePlayerMarketValue(p);
+      const fog = getClubPlayerFogView(p);
+      return renderCollectorPlayerCard(p, {
+        league,
+        shirtNumber: shirtNo,
+        clubLabel: team.name,
+        stageBadge: fog.isFullyScouted ? formatEur(mVal) : (fog.report?.statusLabel || 'Ungescoutet'),
+        isFullyScouted: fog.isFullyScouted,
+        displayedOvr: fog.displayedOvr,
+        stats: fog.maskedStats,
+        subMeta: `${pStats.matches} Sp · ${pStats.goals} Tore · ${pStats.assists} Vorl.`,
+        primaryAction: fog.primaryAction,
+        secondaryAction: { label: 'Profil & Hexagon', action: 'open-pes-player' },
+      });
+    }).join('') : '<div class="empty-state-sm">Noch keine Kaderspieler vorhanden.</div>';
+
+    // Top Scorers of this club
     const clubScorers = roster.map((p) => {
       const stats = getPlayerSeasonStats(league, p.id);
       return { ...p, ...stats };
     }).filter((p) => p.goals > 0).sort((a, b) => b.goals - a.goals || b.assists - a.assists).slice(0, 5);
 
-    const scorersListHtml = clubScorers.length ? clubScorers.map((p, idx) => `
+    const scorersListHtml = clubScorers.length ? clubScorers.map((p, idx) => {
+      const fog = getClubPlayerFogView(p);
+      return `
       <div class="club-scorer-row">
         <span class="club-scorer-rank">#${idx + 1}</span>
+        ${renderPlayerPortrait(p, { className: 'club-scorer-portrait', size: 40, alt: p.name })}
         <div class="club-scorer-info">
-          <strong>${escapeHtml(p.name)}</strong>
-          <small>${escapeHtml(p.position || '—')} · OVR ${p.rating || 75}</small>
+          <button type="button" class="table-player-link" data-action="open-pes-player" data-player-id="${escapeHtml(p.id)}">
+            <strong>${escapeHtml(p.name)}</strong>
+          </button>
+          <small>${escapeHtml(p.position || '—')} · <span class="${fog.isHolo ? 'sd-holo-mini-tag' : ''}">OVR ${escapeHtml(fog.displayedOvr)}</span></small>
         </div>
         <div class="club-scorer-stats">
           <span class="club-stat-badge"><strong>${p.goals}</strong> Tore</span>
           <span class="club-stat-sub">${p.assists} Vorlagen · Ø ${p.averageRating || '—'}</span>
         </div>
       </div>
-    `).join('') : '<div class="empty-state-sm">Noch keine Ligatore erzielt.</div>';
+    `;
+    }).join('') : '<div class="empty-state-sm">Noch keine Ligatore erzielt.</div>';
 
     // Recent 5 played matches
     const recentMatches = [...completedFixtures].slice(-5).reverse();
@@ -132,6 +226,8 @@ export function renderClubPageView({
       const isHome = f.homeId === team.id;
       const oppId = isHome ? f.awayId : f.homeId;
       const opp = league.teams.find((t) => t.id === oppId);
+      const homeClub = isHome ? team : (opp || { id: f.homeId, name: 'Gegner' });
+      const awayClub = isHome ? (opp || { id: f.awayId, name: 'Gegner' }) : team;
       const teamScore = isHome ? f.homeScore : f.awayScore;
       const oppScore = isHome ? f.awayScore : f.homeScore;
       const resultClass = teamScore > oppScore ? 'is-win' : teamScore === oppScore ? 'is-draw' : 'is-loss';
@@ -141,7 +237,13 @@ export function renderClubPageView({
           <div class="club-match-main">
             <span class="club-res-pill is-${resultLetter.toLowerCase()}">${resultLetter}</span>
             <div class="club-match-teams">
-              <strong>${isHome ? escapeHtml(team.name) : escapeHtml(opp?.name || 'Gegner')} ${teamScore} : ${oppScore} ${isHome ? escapeHtml(opp?.name || 'Gegner') : escapeHtml(team.name)}</strong>
+              <strong style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                ${renderClubCrest(homeClub, { league, size: 20 })}
+                <span>${escapeHtml(homeClub.name)}</span>
+                <span>${f.homeScore} : ${f.awayScore}</span>
+                <span>${escapeHtml(awayClub.name)}</span>
+                ${renderClubCrest(awayClub, { league, size: 20 })}
+              </strong>
               <small>Spieltag ${f.round} · ${escapeHtml(f.date)}</small>
             </div>
           </div>
@@ -154,6 +256,19 @@ export function renderClubPageView({
 
     tabContentHtml = `
       <div class="club-overview-grid">
+        <section class="panel club-stars-showcase">
+          <div class="panel-header">
+            <div>
+              <h3>Vereins-Superstars &amp; Collector Cards</h3>
+              <small>Top-Spieler von ${escapeHtml(team.name)} · 90+ OVR mit prismatischem Holo-Effekt</small>
+            </div>
+            <span>SAISON ${escapeHtml(seasonLabel)}</span>
+          </div>
+          <div class="sd-collector-grid is-club-stars" style="padding-top:8px;">
+            ${starCardsHtml}
+          </div>
+        </section>
+
         <section class="panel club-metrics-panel">
           <div class="panel-header"><h3>Saison-Kennzahlen</h3><span>LIGAPHASE</span></div>
           <div class="club-stat-cards-grid">
@@ -185,7 +300,7 @@ export function renderClubPageView({
         </section>
 
         <section class="panel club-scorers-panel">
-          <div class="panel-header"><h3>Vereins-Toptorjäger</h3><span>SAISON 2026/27</span></div>
+          <div class="panel-header"><h3>Vereins-Toptorjäger</h3><span>SAISON ${escapeHtml(seasonLabel)}</span></div>
           <div class="club-scorers-list">
             ${scorersListHtml}
           </div>
@@ -200,22 +315,60 @@ export function renderClubPageView({
       </div>
     `;
   } else if (activeTab === 'roster') {
-    const sortedRoster = [...roster].sort((a, b) => (Number(b.rating) || 75) - (Number(a.rating) || 75));
+    const sortedRoster = enforceRivalFog
+      ? [...roster].sort((a, b) => {
+          const pa = posSortOrder[String(a.position || '').toUpperCase()] ?? 5;
+          const pb = posSortOrder[String(b.position || '').toUpperCase()] ?? 5;
+          if (pa !== pb) return pa - pb;
+          return (Number(squad.shirtNumbers?.[a.id] || a.shirtNumber) || 99) - (Number(squad.shirtNumbers?.[b.id] || b.shirtNumber) || 99);
+        })
+      : [...roster].sort((a, b) => (Number(b.rating) || 75) - (Number(a.rating) || 75));
+    const revealedHoloCount = sortedRoster.filter((p) => getClubPlayerFogView(p).isHolo).length;
+    const collectorRosterHtml = sortedRoster.map((p, idx) => {
+      const stats = getPlayerSeasonStats(league, p.id);
+      const mVal = calculatePlayerMarketValue(p);
+      const shirtNo = squad.shirtNumbers?.[p.id] || p.shirtNumber || (idx + 1);
+      const fog = getClubPlayerFogView(p);
+      return renderCollectorPlayerCard(p, {
+        league,
+        shirtNumber: shirtNo,
+        clubLabel: team.name,
+        stageBadge: fog.isFullyScouted ? formatEur(mVal) : (fog.report?.statusLabel || 'Ungescoutet'),
+        isFullyScouted: fog.isFullyScouted,
+        displayedOvr: fog.displayedOvr,
+        stats: fog.maskedStats,
+        subMeta: `${stats.matches} Sp · ${stats.goals} T · ${stats.assists} V · Ø ${stats.averageRating > 0 ? stats.averageRating : '—'}`,
+        primaryAction: fog.primaryAction,
+        secondaryAction: { label: 'Profil', action: 'open-pes-player' },
+      });
+    }).join('');
+
     const rosterRowsHtml = sortedRoster.map((p, idx) => {
       const stats = getPlayerSeasonStats(league, p.id);
       const mVal = calculatePlayerMarketValue(p);
       const shirtNo = squad.shirtNumbers?.[p.id] || p.shirtNumber || (idx + 1);
+      const fog = getClubPlayerFogView(p);
+      const scoutActionBtn = enforceRivalFog && !fog.isFullyScouted
+        ? (fog.report?.isScoutingActive
+            ? `<button type="button" class="button light small" disabled>${icon('radar', { size: 12 })} <span>Unterwegs (${fog.report.assignmentProgressPct}% · ${fog.report.daysRemaining}T)</span></button>`
+            : `<button type="button" class="button primary small" data-action="scout-player" data-player-id="${escapeHtml(p.id)}">${icon('radar', { size: 12 })} <span>Scouten (${fog.report?.estimatedDays || 9}T)</span></button>`)
+        : '';
       return `
         <tr class="club-roster-row">
           <td class="col-num">#${shirtNo}</td>
           <td class="col-name">
-            <strong>${escapeHtml(p.name)}</strong>
-            <small>${escapeHtml(p.nation || '—')} · ${p.age || 24} J.</small>
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${renderPlayerPortrait(p, { className: 'club-scorer-portrait', size: 36, alt: p.name })}
+              <div>
+                <strong>${escapeHtml(p.name)}</strong>
+                <small style="display:block;">${escapeHtml(p.nation || p.nationality || '—')} · ${p.age || 24} J.</small>
+              </div>
+            </div>
           </td>
           <td><span class="pos-badge">${escapeHtml(p.position || 'CM')}</span></td>
           <td>
-            <button type="button" class="squad-slot-ovr-btn" data-action="open-pes-player" data-player-id="${escapeHtml(p.id)}" title="FIFA 17 Attribute ansehen">
-              OVR ${p.rating || 75}
+            <button type="button" class="squad-slot-ovr-btn ${fog.isHolo ? 'is-holo-ovr-pill' : ''}" data-action="open-pes-player" data-player-id="${escapeHtml(p.id)}" title="FIFA 16 Attribute ansehen">
+              OVR ${escapeHtml(fog.displayedOvr)}
             </button>
           </td>
           <td>${stats.matches}</td>
@@ -224,20 +377,35 @@ export function renderClubPageView({
           <td><strong>${stats.averageRating > 0 ? stats.averageRating : '—'}</strong></td>
           <td>${formatEur(mVal)}</td>
           <td>
-            <button type="button" class="button light small" data-action="open-pes-player" data-player-id="${escapeHtml(p.id)}">
-              ${icon('eye', { size: 12 })} <span>Profil</span>
-            </button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${scoutActionBtn}
+              <button type="button" class="button light small" data-action="open-pes-player" data-player-id="${escapeHtml(p.id)}">
+                ${icon('eye', { size: 12 })} <span>Profil</span>
+              </button>
+            </div>
           </td>
         </tr>
       `;
     }).join('');
 
     tabContentHtml = `
+      <section class="panel club-roster-panel" style="margin-bottom:18px;">
+        <div class="panel-header">
+          <div>
+            <h3>Kader Collector-Deck (${roster.length} Spieler)</h3>
+            <small>Kaderwert: ${formatEur(totalMarketValue)} · Ø OVR: ${escapeHtml(displayedAvgOvr)} · ${revealedHoloCount}x 90+ Holo Icons${enforceRivalFog ? ' (Scouting-Nebel aktiv)' : ''}</small>
+          </div>
+        </div>
+        <div class="sd-collector-grid" style="padding:12px 2px 6px;">
+          ${collectorRosterHtml}
+        </div>
+      </section>
+
       <section class="panel club-roster-panel">
         <div class="panel-header">
           <div>
-            <h3>Kaderübersicht (${roster.length} Spieler)</h3>
-            <small>Kaderwert: ${formatEur(totalMarketValue)} · Ø OVR: ${avgOvr}</small>
+            <h3>Kaderübersicht &amp; Saison-Telemetrie (${roster.length} Spieler)</h3>
+            <small>Alle Einsätze, Tore, Vorlagen, Durchschnittsnoten &amp; Marktwerte</small>
           </div>
         </div>
         <div class="table-scroll">
@@ -271,11 +439,14 @@ export function renderClubPageView({
       const shirtNo = player ? (squad.shirtNumbers?.[player.id] || '') : '';
       const fit = player ? evaluateSlotFit(player.position, slot.id) : null;
       const fitBadge = fit ? `<span class="squad-slot-fit is-${fit.status}">${fit.fit}% Fit</span>` : '';
+      const fog = player ? getClubPlayerFogView(player) : null;
+      const isHolo = Boolean(fog?.isHolo);
       return `
-        <div class="squad-slot is-readonly ${player ? 'is-filled' : 'is-empty'}" style="--slot-x:${slot.x}%;--slot-y:${slot.y}%;">
+        <div class="squad-slot is-readonly ${player ? 'is-filled' : 'is-empty'} ${isHolo ? 'is-holo-90' : ''}" ${isHolo ? 'data-holo-card="1"' : ''} style="--slot-x:${slot.x}%;--slot-y:${slot.y}%;">
           <span class="squad-slot-role">${escapeHtml(slot.label)}${shirtNo ? ` · #${shirtNo}` : ''}</span>
+          ${player ? renderPlayerPortrait(player, { className: 'club-pitch-portrait', size: 36, alt: player.name }) : ''}
           <span class="squad-player-name">${player ? escapeHtml(player.name) : 'Offen'}</span>
-          ${player ? `<span class="squad-player-meta">${escapeHtml(player.position)} ${fitBadge} · <button type="button" class="squad-slot-ovr-btn" data-action="open-pes-player" data-player-id="${escapeHtml(player.id)}">OVR ${player.rating}</button></span>` : ''}
+          ${player ? `<span class="squad-player-meta">${escapeHtml(player.position)} ${fitBadge} · <button type="button" class="squad-slot-ovr-btn ${isHolo ? 'is-holo-ovr-pill' : ''}" data-action="open-pes-player" data-player-id="${escapeHtml(player.id)}">OVR ${escapeHtml(fog.displayedOvr)}</button></span>` : ''}
         </div>
       `;
     }).join('');
@@ -308,7 +479,7 @@ export function renderClubPageView({
             <div class="club-tactic-info-card">
               <div class="info-row"><span>Taktik-Stil:</span><strong>${escapeHtml(squad.tacticalPreset || 'Ballbesitz-Dominanz')}</strong></div>
               <div class="info-row"><span>Formation:</span><strong>${escapeHtml(squad.formation || '4-3-3')}</strong></div>
-              <div class="info-row"><span>Kaderstärke:</span><strong>${avgOvr} OVR</strong></div>
+              <div class="info-row"><span>Kaderstärke:</span><strong>${escapeHtml(displayedAvgOvr)} OVR</strong></div>
               <div class="info-row"><span>Heimvorteil:</span><strong>Aktiv (+0.22)</strong></div>
             </div>
           </aside>
@@ -341,6 +512,9 @@ export function renderClubPageView({
         `;
       }
 
+      const homeClub = isHome ? team : (opp || { id: f.homeId, name: 'Gegner' });
+      const awayClub = isHome ? (opp || { id: f.awayId, name: 'Gegner' }) : team;
+
       return `
         <div class="club-fixture-item ${isCompleted ? 'is-completed' : ''}">
           <div class="club-fixture-meta">
@@ -348,10 +522,12 @@ export function renderClubPageView({
             <time class="fixture-date">${escapeHtml(f.date)}</time>
             <span class="fixture-side ${isHome ? 'is-home' : 'is-away'}">${isHome ? 'HEIM' : 'AUSWÄRTS'}</span>
           </div>
-          <div class="club-fixture-duel">
-            <strong>${escapeHtml(isHome ? team.name : (opp?.name || 'Gegner'))}</strong>
+          <div class="club-fixture-duel" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            ${renderClubCrest(homeClub, { league, size: 20 })}
+            <strong>${escapeHtml(homeClub.name)}</strong>
             <span>vs</span>
-            <strong>${escapeHtml(isHome ? (opp?.name || 'Gegner') : team.name)}</strong>
+            <strong>${escapeHtml(awayClub.name)}</strong>
+            ${renderClubCrest(awayClub, { league, size: 20 })}
           </div>
           ${scoreSnippet}
           <div class="club-fixture-actions">
@@ -394,7 +570,7 @@ export function renderClubPageView({
       <!-- Club Hero Header -->
       <header class="club-hero-card">
         <div class="club-hero-crest">
-          <span class="club-crest-text">${escapeHtml(team.name.slice(0, 3).toUpperCase())}</span>
+          ${renderClubCrest(team, { league, size: 64, className: 'club-hero-crest-badge', alt: `${team.name} Wappen` })}
         </div>
         <div class="club-hero-main">
           <div class="club-hero-title-row">
@@ -402,6 +578,19 @@ export function renderClubPageView({
             <span class="club-manager-tag ${team.managerType === 'human' ? 'is-human' : 'is-cpu'}">
               ${team.managerType === 'human' ? `Manager: ${escapeHtml(team.managerName || 'Human')}` : 'CPU-Gesteuert'}
             </span>
+            ${canEditCrest ? `
+              <div class="sl-crest-upload-controls" style="display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;">
+                <label class="sl-crest-upload-btn button light small" style="position:relative;cursor:pointer;display:inline-flex;align-items:center;gap:6px;" title="Eigenes Vereinswappen (PNG, JPEG oder WebP) hochladen">
+                  <input type="file" accept="image/png,image/jpeg,image/webp" data-action="upload-club-crest" data-team-id="${escapeHtml(team.id)}" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;">
+                  <span>Eigenes Wappen hochladen</span>
+                </label>
+                ${hasCustomCrest ? `
+                  <button type="button" class="button light small sl-crest-reset-btn" data-action="reset-club-crest" data-team-id="${escapeHtml(team.id)}" title="Standard-Vereinswappen wiederherstellen">
+                    Wappen zurücksetzen
+                  </button>
+                ` : ''}
+              </div>
+            ` : ''}
           </div>
           <div class="club-hero-sub-row">
             <span>Platz <strong>#${standingRow.rank}</strong> in der Ligatabelle</span>
@@ -430,7 +619,7 @@ export function renderClubPageView({
   `;
 }
 
-export function renderMatchReportModal(league, fixtureId) {
+export function renderMatchReportModal(league, fixtureId, { activeManagerTeamId = '' } = {}) {
   if (!league) return '';
   const fixture = (league.schedule ?? []).find((f) => f.id === fixtureId)
     || (league.matchHistory ?? []).find((m) => (m.matchId ?? m.fixtureId) === fixtureId);
@@ -479,12 +668,16 @@ export function renderMatchReportModal(league, fixtureId) {
     </div>
   `).join('') : '<div class="report-no-events">Keine Tore in dieser Partie gefallen.</div>';
 
-  // Lineups & Ratings
-  const homeLineup = fixture.lineups?.home || [];
-  const awayLineup = fixture.lineups?.away || [];
+  // Lineups & Ratings (reconstructed on demand if compacted out of persisted schedule)
+  const fallbackSim = (!fixture.lineups?.home?.length || !fixture.lineups?.away?.length)
+    ? simulateFixture(league, fixture)
+    : null;
+  const homeLineup = fixture.lineups?.home?.length ? fixture.lineups.home : (fallbackSim?.lineups?.home || []);
+  const awayLineup = fixture.lineups?.away?.length ? fixture.lineups.away : (fallbackSim?.lineups?.away || []);
 
-  const renderLineupRows = (lineup) => {
+  const renderLineupRows = (lineup, sideTeamId = '') => {
     if (!lineup.length) return '<tr><td colspan="5" class="empty-state-sm">Keine Aufstellungsdaten</td></tr>';
+    const maskSideOvr = Boolean(activeManagerTeamId && sideTeamId && sideTeamId !== activeManagerTeamId);
     return lineup.map((p) => {
       const isMotm = fixture.manOfTheMatch?.id === p.id;
       const rating = Number(p.matchRating) || 6.5;
@@ -492,6 +685,9 @@ export function renderMatchReportModal(league, fixtureId) {
       const pXg = p.xG !== undefined ? Number(p.xG).toFixed(2) : '0.00';
       const pPasses = p.passesCompleted !== undefined ? `${p.passesCompleted}/${p.passesAttempted}` : '—';
       const pDist = p.distanceKm !== undefined ? `${Number(p.distanceKm).toFixed(1)} km` : '';
+      const displayedOvr = maskSideOvr
+        ? getPlayerScoutingReport(league, activeManagerTeamId, p).displayedOvr
+        : String(p.rating ?? '—');
       return `
         <tr class="report-player-row ${isMotm ? 'is-motm-row' : ''}">
           <td class="col-num">#${p.shirtNumber || 10}</td>
@@ -499,7 +695,7 @@ export function renderMatchReportModal(league, fixtureId) {
             <button type="button" class="table-player-link" data-action="open-pes-player" data-player-id="${escapeHtml(p.id)}">
               <strong>${escapeHtml(p.name)}</strong>
             </button>
-            <small>${escapeHtml(p.position)} · OVR ${p.rating}${pDist ? ` · ${pDist}` : ''}</small>
+            <small>${escapeHtml(p.position)} · OVR ${escapeHtml(displayedOvr)}${pDist ? ` · ${pDist}` : ''}</small>
           </td>
           <td class="col-telemetry">
             <small>xG ${pXg} · Pässe ${pPasses}</small>
@@ -529,7 +725,8 @@ export function renderMatchReportModal(league, fixtureId) {
           </div>
           <div class="report-scoreboard">
             <div class="report-team is-home">
-              <button type="button" class="report-team-btn" data-action="open-club-page" data-team-id="${escapeHtml(fixture.homeId)}">
+              <button type="button" class="report-team-btn" data-action="open-club-page" data-team-id="${escapeHtml(fixture.homeId)}" style="display:inline-flex;align-items:center;gap:10px;">
+                ${renderClubCrest(home || { id: fixture.homeId, name: 'Heim' }, { league, size: 38 })}
                 <h2>${escapeHtml(home?.name || 'Heim')}</h2>
               </button>
               <small>Ø Team-Rating: <strong>${Number(stats.teamRating?.home || 6.8).toFixed(2)}</strong></small>
@@ -540,8 +737,9 @@ export function renderMatchReportModal(league, fixtureId) {
               <span class="report-score">${awayScore}</span>
             </div>
             <div class="report-team is-away">
-              <button type="button" class="report-team-btn" data-action="open-club-page" data-team-id="${escapeHtml(fixture.awayId)}">
+              <button type="button" class="report-team-btn" data-action="open-club-page" data-team-id="${escapeHtml(fixture.awayId)}" style="display:inline-flex;align-items:center;gap:10px;">
                 <h2>${escapeHtml(away?.name || 'Gast')}</h2>
+                ${renderClubCrest(away || { id: fixture.awayId, name: 'Gast' }, { league, size: 38 })}
               </button>
               <small>Ø Team-Rating: <strong>${Number(stats.teamRating?.away || 6.7).toFixed(2)}</strong></small>
             </div>
@@ -551,7 +749,8 @@ export function renderMatchReportModal(league, fixtureId) {
         <!-- Man of the Match Hero Badge -->
         ${motm ? `
           <div class="report-motm-banner">
-            <span class="motm-icon">${icon('trophy', { size: 16 })}</span>
+            <span class="motm-icon">${icon('knockout', { size: 16 })}</span>
+            ${renderPlayerPortrait(motm, { className: 'club-scorer-portrait', size: 42, alt: motm.name })}
             <div class="motm-text">
               <strong>SPIELER DES SPIELS: ${escapeHtml(motm.name)} (${escapeHtml(motm.teamName || '')})</strong>
               <small>Match-Rating: <b>${Number(motm.matchRating).toFixed(1)}</b>${motm.goals ? ` · ${motm.goals} Tore` : ''}${motm.assists ? ` · ${motm.assists} Vorlagen` : ''}${motm.xG ? ` · xG ${Number(motm.xG).toFixed(2)}` : ''}</small>
@@ -615,13 +814,13 @@ export function renderMatchReportModal(league, fixtureId) {
             <div class="report-lineup-col">
               <h4>${escapeHtml(home?.name || 'Heim')}</h4>
               <table class="report-player-table">
-                <tbody>${renderLineupRows(homeLineup)}</tbody>
+                <tbody>${renderLineupRows(homeLineup, fixture.homeId)}</tbody>
               </table>
             </div>
             <div class="report-lineup-col">
               <h4>${escapeHtml(away?.name || 'Gast')}</h4>
               <table class="report-player-table">
-                <tbody>${renderLineupRows(awayLineup)}</tbody>
+                <tbody>${renderLineupRows(awayLineup, fixture.awayId)}</tbody>
               </table>
             </div>
           </div>

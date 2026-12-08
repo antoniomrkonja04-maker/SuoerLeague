@@ -1,0 +1,1952 @@
+﻿/* ============================================================================
+   DRAFT WALKOUT (v3.2 Pass 2) — 3D Stadium Tunnel + Broadcast Monolith Clues + Squad-Hub 3D Flip Card
+   Motion Craft:
+     Enter  : cubic-bezier(0.16, 1, 0.3, 1)
+     Spring : cubic-bezier(0.34, 1.56, 0.64, 1)
+     Exit   : cubic-bezier(0.7, 0, 0.84, 0)
+   Strictly GPU-composited (transform, opacity). Full reduced-motion support.
+   ============================================================================ */
+
+#draft-walkout-root:empty {
+  display: none;
+}
+
+html:has(.dw-root),
+body:has(.dw-root) {
+  overflow: hidden !important;
+}
+
+body.is-walkout-open .stadium-motion-canvas,
+body.is-walkout-open #stadium-motion-canvas {
+  animation: none !important;
+  visibility: hidden;
+}
+
+.dw-root {
+  --dw-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dw-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dw-ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --dw-act-delay: 0ms;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: hidden;
+  background: #02050d;
+  color: #f8fafc;
+  font-family: 'Satoshi', 'General Sans', system-ui, sans-serif;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: dwRootFadeIn 240ms var(--dw-ease-out) both;
+}
+
+.dw-root *,
+.dw-root *::before,
+.dw-root *::after {
+  box-sizing: border-box;
+}
+
+@keyframes dwRootFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Cinema broadcast letterbox bars */
+.dw-root::before,
+.dw-root::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 32px;
+  background: #010308;
+  z-index: 40;
+  pointer-events: none;
+}
+.dw-root::before { top: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.dw-root::after { bottom: 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+
+/* ------------------------------------------------------------------ 3D Stage & Ambient Fallback */
+.dw-ambient-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 75% 52% at 50% 44%, color-mix(in srgb, var(--dw-accent) 16%, transparent) 0%, transparent 68%),
+    radial-gradient(ellipse 95% 55% at 50% 100%, color-mix(in srgb, var(--dw-club) 18%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, #02050d 0%, #071226 54%, #030712 100%);
+}
+
+.dw-fallback-horizon {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 48%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--dw-accent), transparent);
+  opacity: 0.34;
+  filter: blur(2px);
+}
+
+.dw-fallback-floor {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: 0;
+  height: 44%;
+  background:
+    radial-gradient(ellipse 46% 58% at 50% 18%, var(--dw-glow), transparent 72%),
+    linear-gradient(180deg, rgba(4, 9, 20, 0) 0%, rgba(2, 5, 13, 0.92) 100%);
+}
+
+.dw-webgl-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.dw-webgl-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.dw-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(ellipse 84% 78% at 50% 48%, transparent 46%, rgba(1, 3, 9, 0.78) 100%);
+}
+
+/* ------------------------------------------------------------------ Multiplayer LIVE WALKOUT Pill */
+.dw-live-pill {
+  position: absolute;
+  top: 46px;
+  left: 34px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 99px;
+  background: rgba(5, 10, 22, 0.86);
+  border: 1px solid color-mix(in srgb, var(--dw-accent) 44%, rgba(255, 255, 255, 0.18));
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+
+.dw-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444, 0 0 18px rgba(239, 68, 68, 0.65);
+  animation: dwLivePulse 1.3s ease-in-out infinite;
+}
+
+.dw-live-pill strong {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: #f8fafc;
+}
+
+.dw-live-sep {
+  width: 1px;
+  height: 11px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.dw-live-pill em {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--dw-accent);
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes dwLivePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(0.78); }
+}
+
+/* ------------------------------------------------------------------ Top Tier Kicker */
+.dw-top-kicker {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity 420ms var(--dw-ease-out), transform 420ms var(--dw-ease-out);
+}
+
+.dw-root.is-manual-seek .dw-top-kicker,
+.dw-root.is-manual-seek .dw-lower-third,
+.dw-root.is-manual-seek .dw-cta-btn {
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+}
+
+.dw-root[data-act="doors"] .dw-top-kicker,
+.dw-root[data-act="nation"] .dw-top-kicker,
+.dw-root[data-act="position"] .dw-top-kicker,
+.dw-root[data-act="club"] .dw-top-kicker,
+.dw-root[data-act="reveal"] .dw-top-kicker,
+.dw-root[data-act="settle"] .dw-top-kicker {
+  opacity: 1;
+  transform: none;
+}
+
+.dw-top-kicker strong {
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.44em;
+  padding-left: 0.44em;
+  color: var(--dw-accent);
+  text-shadow: 0 0 22px var(--dw-glow), 0 2px 10px rgba(0, 0, 0, 0.85);
+}
+
+.dw-kicker-line {
+  width: 68px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--dw-accent));
+  opacity: 0.85;
+}
+.dw-kicker-line.is-right {
+  transform: scaleX(-1);
+}
+
+/* ------------------------------------------------------------------ Act 2: UEFA / EA Broadcast Monolith Clues */
+.dw-clue-stage {
+  position: absolute;
+  inset: 32px 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.dw-clue-card {
+  grid-area: 1 / 1;
+  position: relative;
+  width: min(444px, 88vw);
+  min-height: 344px;
+  padding: 22px 30px 24px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background:
+    radial-gradient(ellipse 76% 52% at 50% 48%, color-mix(in srgb, var(--dw-accent) 16%, transparent) 0%, transparent 66%),
+    radial-gradient(ellipse 84% 46% at 50% 0%, color-mix(in srgb, var(--dw-accent) 18%, transparent) 0%, transparent 64%),
+    radial-gradient(ellipse 74% 42% at 50% 100%, color-mix(in srgb, var(--dw-club) 22%, transparent) 0%, transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 22px),
+    linear-gradient(180deg, rgba(7, 13, 28, 0.92) 0%, rgba(3, 7, 17, 0.96) 100%);
+  border: 1px solid color-mix(in srgb, var(--dw-accent) 34%, rgba(255, 255, 255, 0.16));
+  box-shadow:
+    0 38px 96px rgba(0, 0, 0, 0.86),
+    0 0 64px color-mix(in srgb, var(--dw-accent) 22%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  opacity: 0;
+  transform: scale(1.42) translateY(16px);
+  will-change: transform, opacity;
+  overflow: hidden;
+}
+
+.dw-clue-card::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Razor-thin metallic corner ticks */
+.dw-clue-corners {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.dw-clue-corners i {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--dw-accent);
+  border-style: solid;
+  border-width: 0;
+  opacity: 0.95;
+  filter: drop-shadow(0 0 8px var(--dw-glow));
+}
+.dw-clue-corners i:nth-child(1) { top: 8px; left: 8px; border-top-width: 2px; border-left-width: 2px; }
+.dw-clue-corners i:nth-child(2) { top: 8px; right: 8px; border-top-width: 2px; border-right-width: 2px; }
+.dw-clue-corners i:nth-child(3) { bottom: 8px; left: 8px; border-bottom-width: 2px; border-left-width: 2px; }
+.dw-clue-corners i:nth-child(4) { bottom: 8px; right: 8px; border-bottom-width: 2px; border-right-width: 2px; }
+
+/* Animated top & bottom beveled metallic light-bars */
+.dw-clue-scanbar,
+.dw-clue-basebar {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--dw-accent) 26%, #ffffff 50%, var(--dw-secondary) 74%, transparent 100%);
+  box-shadow: 0 0 20px var(--dw-glow);
+  transform: scaleX(0);
+  transform-origin: center;
+  z-index: 5;
+}
+.dw-clue-scanbar { top: 0; }
+.dw-clue-basebar {
+  bottom: 0;
+  opacity: 0.78;
+}
+
+.dw-root[data-act="nation"] .dw-clue-card[data-clue="nation"] .dw-clue-scanbar,
+.dw-root[data-act="position"] .dw-clue-card[data-clue="position"] .dw-clue-scanbar,
+.dw-root[data-act="club"] .dw-clue-card[data-clue="club"] .dw-clue-scanbar,
+.dw-root[data-act="nation"] .dw-clue-card[data-clue="nation"] .dw-clue-basebar,
+.dw-root[data-act="position"] .dw-clue-card[data-clue="position"] .dw-clue-basebar,
+.dw-root[data-act="club"] .dw-clue-card[data-clue="club"] .dw-clue-basebar {
+  animation: dwScanbarExpand 620ms var(--dw-ease-out) calc(70ms + var(--dw-act-delay)) forwards;
+}
+
+@keyframes dwScanbarExpand {
+  from { transform: scaleX(0); opacity: 0.2; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+.dw-clue-head {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dw-clue-step {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(226, 232, 240, 0.86);
+}
+
+.dw-clue-eyebrow {
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.44em;
+  padding-left: 0.44em;
+  color: var(--dw-accent);
+  text-shadow: 0 0 16px var(--dw-glow);
+}
+
+.dw-clue-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dw-clue-pips i {
+  display: block;
+  width: 14px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.dw-clue-pips i.is-lit {
+  background: var(--dw-accent);
+  box-shadow: 0 0 10px var(--dw-glow);
+}
+
+.dw-clue-body {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  width: 100%;
+  min-height: 186px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.dw-clue-flag-frame {
+  position: relative;
+  padding: 6px;
+  border-radius: 8px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.05) 55%, color-mix(in srgb, var(--dw-accent) 42%, transparent));
+  box-shadow:
+    0 24px 54px rgba(0, 0, 0, 0.78),
+    0 0 44px color-mix(in srgb, var(--dw-accent) 30%, transparent);
+}
+
+.dw-clue-flag-frame::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 4px;
+  background: linear-gradient(128deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%, rgba(0, 0, 0, 0.16) 100%);
+  pointer-events: none;
+}
+
+.dw-clue-flag-wrap .dw-flag-svg {
+  display: block;
+  width: 218px;
+  height: 146px;
+  border-radius: 4px;
+}
+
+.dw-clue-pos-wrap {
+  gap: 22px;
+}
+
+.dw-clue-pos-rule {
+  width: 48px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--dw-accent));
+  box-shadow: 0 0 12px var(--dw-glow);
+  opacity: 0.92;
+}
+.dw-clue-pos-rule:last-child {
+  transform: scaleX(-1);
+}
+
+.dw-clue-pos-wrap b {
+  font-size: 126px;
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  background: linear-gradient(180deg, #ffffff 10%, #e2e8f0 42%, var(--dw-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 12px 30px var(--dw-glow)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9));
+}
+
+.dw-clue-pos-wrap[data-pos-len="3"] b {
+  font-size: 94px;
+}
+
+.dw-clue-pos-wrap[data-pos-len="4"] b,
+.dw-clue-pos-wrap[data-pos-len="5"] b {
+  font-size: 72px;
+}
+
+.dw-clue-crest-wrap {
+  position: relative;
+  gap: 28px;
+}
+
+.dw-clue-crest-halo {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--dw-club) 34%, transparent) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.dw-clue-crest-wrap .sl-club-crest,
+.dw-clue-crest-wrap img {
+  position: relative;
+  z-index: 2;
+  width: 142px !important;
+  height: 142px !important;
+  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.82));
+}
+
+/* Sculpted Metallic Jersey Shield Badge for Shirt Number Tease */
+.dw-clue-club-sep {
+  position: relative;
+  z-index: 2;
+  width: 1px;
+  height: 98px;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
+  flex-shrink: 0;
+}
+
+.dw-clue-shirt-badge {
+  position: relative;
+  z-index: 2;
+  width: 112px;
+  height: 126px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 22px color-mix(in srgb, var(--dw-accent) 26%, transparent));
+}
+
+.dw-clue-jersey-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.dw-clue-shirt-badge small {
+  position: relative;
+  z-index: 2;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  padding-left: 0.28em;
+  color: rgba(226, 232, 240, 0.84);
+  margin-bottom: 3px;
+}
+
+.dw-clue-shirt-badge b {
+  position: relative;
+  z-index: 2;
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 18%, var(--dw-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dw-clue-foot {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: center;
+}
+
+.dw-clue-label {
+  display: block;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+}
+
+/* Sequential one-at-a-time enter & zoom-through exit */
+@keyframes dwClueSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.42) translateY(18px);
+  }
+  26% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes dwClueExit {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18) translateY(-10px);
+  }
+}
+
+.dw-root[data-act="nation"] .dw-clue-card[data-clue="nation"],
+.dw-root[data-act="position"] .dw-clue-card[data-clue="position"],
+.dw-root[data-act="club"] .dw-clue-card[data-clue="club"] {
+  animation: dwClueSlam 580ms var(--dw-spring) var(--dw-act-delay) forwards;
+}
+
+.dw-root[data-act="position"] .dw-clue-card[data-clue="nation"],
+.dw-root[data-act="club"] .dw-clue-card[data-clue="position"],
+.dw-root[data-act="reveal"] .dw-clue-card[data-clue="club"] {
+  animation: dwClueExit 260ms var(--dw-ease-exit) var(--dw-act-delay) forwards;
+}
+
+/* ------------------------------------------------------------------ Act 3 & 4: Cinema-Grade Squad-Hub Hero Card */
+.dw-hero-stage {
+  position: absolute;
+  inset: 78px 0 46px;
+  z-index: 22;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.dw-shockwave {
+  grid-area: 1 / 1;
+  width: 350px;
+  height: 350px;
+  border-radius: 50%;
+  border: 3px solid var(--dw-accent);
+  box-shadow: 0 0 46px var(--dw-glow), inset 0 0 34px var(--dw-glow);
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+}
+
+.dw-root[data-act="reveal"] .dw-shockwave {
+  animation: dwShockwaveOut 900ms var(--dw-ease-out) var(--dw-act-delay) forwards;
+}
+
+@keyframes dwShockwaveOut {
+  0% {
+    opacity: 0.92;
+    transform: scale(0.42);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.65);
+  }
+}
+
+/* Squad-Hub Showcase Card Shell */
+.dw-sq-card {
+  --dw-tilt-x: 0deg;
+  --dw-tilt-y: 0deg;
+  --dw-glare-x: 50%;
+  --dw-glare-y: 30%;
+  --holo-x: 50%;
+  --holo-y: 32%;
+  --holo-angle: 128deg;
+  grid-area: 1 / 1;
+  position: relative;
+  width: min(382px, 88vw);
+  height: min(544px, calc(100vh - 150px));
+  min-height: 472px;
+  perspective: 1350px;
+  opacity: 0;
+  transform: perspective(1350px) scale(1.62) translateY(-16px);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.dw-root[data-act="reveal"] .dw-sq-card {
+  pointer-events: auto;
+  animation: dwSqCardSlam 720ms var(--dw-spring) var(--dw-act-delay) forwards;
+}
+
+.dw-root[data-act="settle"] .dw-sq-card {
+  pointer-events: auto;
+  opacity: 1;
+  transform: perspective(1350px) rotateX(var(--dw-tilt-x)) rotateY(var(--dw-tilt-y));
+  transition: transform 220ms var(--dw-ease-out);
+}
+
+@keyframes dwSqCardSlam {
+  0% {
+    opacity: 0;
+    transform: perspective(1350px) scale(1.62) translateY(-18px) rotate(-2.4deg);
+  }
+  24% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1350px) scale(1) translateY(0) rotate(0deg);
+  }
+}
+
+.dw-sq-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.dw-sq-card.is-flipped .dw-sq-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.dw-sq-card:not(.is-flipped) .dw-sq-face.is-back {
+  pointer-events: none;
+}
+
+.dw-sq-card.is-flipped .dw-sq-face.is-front {
+  pointer-events: none;
+}
+
+.dw-sq-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px 22px 32px 32px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 20px 18px;
+  border: 2px solid rgba(148, 184, 255, 0.45);
+  box-shadow:
+    0 36px 86px rgba(2, 5, 16, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Precision inner metallic collector bevel hairline */
+.dw-sq-face::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 16px 16px 26px 26px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.dw-sq-face.is-back {
+  transform: rotateY(180deg);
+  padding: 20px 22px 18px;
+  gap: 11px;
+}
+
+/* ---------------- Deep Obsidian Squad Hub Tier Finishes (Zero Milky Washout) ---------------- */
+
+/* 1. Cobalt Pro (<84) */
+.dw-sq-card.is-cobalt-pro .dw-sq-face {
+  background:
+    radial-gradient(66% 44% at 50% 26%, rgba(59, 130, 246, 0.28) 0%, rgba(15, 29, 64, 0.5) 48%, rgba(5, 10, 24, 0) 80%),
+    linear-gradient(164deg, #0d1d40 0%, #070e22 52%, #040814 100%);
+  border-color: rgba(96, 165, 250, 0.68);
+  box-shadow:
+    0 36px 84px rgba(2, 5, 16, 0.88),
+    0 0 42px rgba(59, 130, 246, 0.24),
+    inset 0 1px 0 rgba(191, 219, 254, 0.4);
+}
+
+/* 2. Gold Rare (84-89) */
+.dw-sq-card.is-gold-rare .dw-sq-face {
+  background:
+    radial-gradient(66% 44% at 50% 24%, rgba(250, 204, 21, 0.26) 0%, rgba(161, 98, 7, 0.24) 44%, rgba(11, 11, 20, 0) 78%),
+    linear-gradient(164deg, #1d1607 0%, #0d0d17 52%, #06070f 100%);
+  border-color: rgba(250, 204, 21, 0.82);
+  box-shadow:
+    0 36px 84px rgba(0, 0, 0, 0.86),
+    0 0 44px rgba(234, 179, 8, 0.26),
+    inset 0 1px 0 rgba(254, 249, 195, 0.52);
+}
+
+.dw-sq-card.is-gold-rare .dw-sq-face::before {
+  border-color: rgba(250, 204, 21, 0.22);
+}
+
+/* 3. 90+ OVR Holo Icon (Deep Squad Hub .fut-card.is-holo-90 Obsidian-Sapphire) */
+.dw-sq-card.is-holo-90 .dw-sq-face {
+  background:
+    radial-gradient(66% 46% at var(--holo-x, 50%) var(--holo-y, 32%), rgba(56, 189, 248, 0.24) 0%, rgba(244, 114, 182, 0.14) 36%, rgba(234, 179, 8, 0.14) 60%, rgba(7, 11, 24, 0) 80%),
+    linear-gradient(158deg, #131c3d 0%, #080c1e 52%, #150e2b 100%);
+  border-color: rgba(253, 224, 71, 0.92);
+  box-shadow:
+    0 38px 92px rgba(1, 4, 14, 0.92),
+    0 0 44px rgba(56, 189, 248, 0.3),
+    0 0 68px rgba(244, 114, 182, 0.18),
+    inset 0 0 22px rgba(253, 224, 71, 0.16),
+    inset 0 1px 0 rgba(254, 249, 195, 0.64);
+}
+
+.dw-sq-card.is-holo-90 .dw-sq-face::before {
+  border-color: rgba(253, 224, 71, 0.24);
+}
+
+/* 4. Wonderkid Deep Midnight-Emerald Obsidian Foil */
+.dw-sq-card.is-wonderkid .dw-sq-face {
+  background:
+    radial-gradient(64% 46% at var(--holo-x, 50%) var(--holo-y, 28%), rgba(52, 211, 153, 0.28) 0%, rgba(16, 185, 129, 0.14) 38%, rgba(4, 13, 18, 0) 76%),
+    radial-gradient(74% 34% at 50% 0%, rgba(253, 224, 71, 0.14) 0%, transparent 62%),
+    linear-gradient(164deg, #06211e 0%, #040d15 52%, #040910 100%);
+  border-color: rgba(52, 211, 153, 0.92);
+  box-shadow:
+    0 38px 92px rgba(1, 6, 10, 0.92),
+    0 0 46px rgba(52, 211, 153, 0.34),
+    0 0 70px rgba(253, 224, 71, 0.16),
+    inset 0 0 22px rgba(52, 211, 153, 0.18),
+    inset 0 1px 0 rgba(167, 243, 208, 0.62);
+}
+
+.dw-sq-card.is-wonderkid .dw-sq-face::before {
+  border-color: rgba(52, 211, 153, 0.24);
+}
+
+/* 5. Pick #1 Franchise Royal Obsidian-Sapphire + Champagne Gold & Cyan Foil */
+.dw-sq-card.is-franchise-pick1 .dw-sq-face {
+  background:
+    radial-gradient(72% 48% at var(--holo-x, 50%) var(--holo-y, 28%), rgba(56, 189, 248, 0.26) 0%, rgba(37, 99, 235, 0.22) 34%, rgba(254, 240, 138, 0.14) 56%, rgba(7, 12, 28, 0) 78%),
+    radial-gradient(84% 36% at 50% 0%, rgba(254, 240, 138, 0.22) 0%, transparent 62%),
+    linear-gradient(162deg, #122149 0%, #081028 48%, #040712 100%);
+  border-color: rgba(254, 240, 138, 0.95);
+  box-shadow:
+    0 40px 96px rgba(1, 3, 10, 0.94),
+    0 0 48px rgba(254, 240, 138, 0.36),
+    0 0 74px rgba(56, 189, 248, 0.24),
+    inset 0 0 24px rgba(254, 240, 138, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.dw-sq-card.is-franchise-pick1 .dw-sq-face::before {
+  border-color: rgba(254, 240, 138, 0.26);
+}
+
+/* Delicate Prismatic Holo Foil Layer (Glassy Screen Blend — Never Milky!) */
+.dw-sq-holo-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2;
+}
+
+.dw-sq-card.is-holo-90 .dw-sq-holo-foil {
+  opacity: 0.66;
+  background:
+    conic-gradient(
+      from var(--holo-angle, 128deg) at var(--holo-x, 50%) var(--holo-y, 38%),
+      rgba(56, 189, 248, 0.15),
+      rgba(253, 224, 71, 0.16),
+      rgba(244, 114, 182, 0.15),
+      rgba(52, 211, 153, 0.12),
+      rgba(167, 139, 250, 0.16),
+      rgba(56, 189, 248, 0.15)
+    ),
+    repeating-linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0) 7px,
+      rgba(255, 255, 255, 0.045) 8px,
+      rgba(255, 255, 255, 0) 9px
+    );
+  mix-blend-mode: screen;
+  animation: dwSqHoloShift 6.5s linear infinite alternate;
+}
+
+.dw-sq-card.is-wonderkid .dw-sq-holo-foil {
+  opacity: 0.62;
+  background:
+    conic-gradient(
+      from var(--holo-angle, 128deg) at var(--holo-x, 50%) var(--holo-y, 36%),
+      rgba(52, 211, 153, 0.18),
+      rgba(253, 224, 71, 0.14),
+      rgba(45, 212, 191, 0.16),
+      rgba(16, 185, 129, 0.08),
+      rgba(52, 211, 153, 0.18)
+    ),
+    repeating-linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0) 7px,
+      rgba(167, 243, 208, 0.05) 8px,
+      rgba(255, 255, 255, 0) 9px
+    );
+  mix-blend-mode: screen;
+  animation: dwSqHoloShift 6s linear infinite alternate;
+}
+
+.dw-sq-card.is-franchise-pick1 .dw-sq-holo-foil {
+  opacity: 0.68;
+  background:
+    conic-gradient(
+      from var(--holo-angle, 128deg) at var(--holo-x, 50%) var(--holo-y, 36%),
+      rgba(254, 240, 138, 0.17),
+      rgba(56, 189, 248, 0.16),
+      rgba(255, 255, 255, 0.11),
+      rgba(250, 204, 21, 0.15),
+      rgba(56, 189, 248, 0.14),
+      rgba(254, 240, 138, 0.17)
+    ),
+    repeating-linear-gradient(
+      118deg,
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0) 7px,
+      rgba(255, 255, 255, 0.05) 8px,
+      rgba(255, 255, 255, 0) 9px
+    );
+  mix-blend-mode: screen;
+  animation: dwSqHoloShift 5.8s linear infinite alternate;
+}
+
+.dw-sq-face.is-back .dw-sq-holo-foil {
+  opacity: 0.36 !important;
+}
+
+.dw-sq-card.is-gold-rare .dw-sq-holo-foil {
+  opacity: 0.45;
+  background:
+    repeating-linear-gradient(
+      122deg,
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0) 8px,
+      rgba(254, 240, 138, 0.05) 9px,
+      rgba(255, 255, 255, 0) 10px
+    );
+}
+
+@keyframes dwSqHoloShift {
+  0% { filter: hue-rotate(0deg) brightness(1); }
+  100% { filter: hue-rotate(24deg) brightness(1.08); }
+}
+
+/* Diagonal Light Sweep Sheen */
+.dw-sq-sweep {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(
+    114deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.24) 47%,
+    color-mix(in srgb, var(--dw-accent) 38%, #ffffff) 50%,
+    rgba(56, 189, 248, 0.18) 53%,
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+  transform: translateX(-120%) rotate(8deg);
+}
+
+.dw-root[data-act="reveal"] .dw-sq-sweep {
+  animation: dwSqSweepOnce 1150ms var(--dw-ease-out) calc(380ms + var(--dw-act-delay)) both;
+}
+
+.dw-root[data-act="settle"] .dw-sq-sweep {
+  animation: dwSqSweepAmbient 5.4s ease-in-out 0.6s infinite;
+}
+
+@keyframes dwSqSweepOnce {
+  from { transform: translateX(-120%) rotate(8deg); opacity: 0.85; }
+  to { transform: translateX(120%) rotate(8deg); opacity: 0; }
+}
+
+@keyframes dwSqSweepAmbient {
+  0%, 58% { transform: translateX(-120%) rotate(8deg); opacity: 0.2; }
+  86%, 100% { transform: translateX(120%) rotate(8deg); opacity: 0.62; }
+}
+
+.dw-sq-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    220px circle at var(--dw-glare-x) var(--dw-glare-y),
+    rgba(255, 255, 255, 0.14) 0%,
+    transparent 66%
+  );
+}
+
+/* ---------------- Squad Hub Front Face: Top Crown ---------------- */
+.dw-sq-crown {
+  position: relative;
+  z-index: 7;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dw-sq-rating-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  line-height: 1;
+}
+
+/* Exact upscaled Squad Hub beveled dark-obsidian OVR badge */
+.dw-sq-ovr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 66px;
+  padding: 6px 11px 5px;
+  border-radius: 10px;
+  background: rgba(4, 9, 20, 0.82);
+  border: 1.5px solid color-mix(in srgb, var(--dw-accent) 62%, rgba(255, 255, 255, 0.18));
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 14px var(--dw-glow);
+}
+
+.dw-sq-pos {
+  padding-left: 4px;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--dw-accent);
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+.dw-sq-shirt {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(5, 10, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace;
+  font-size: 13px;
+  font-weight: 800;
+  color: #e2e8f0;
+  letter-spacing: 0.04em;
+}
+
+.dw-sq-crown-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+}
+
+.dw-sq-crown-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dw-sq-chip {
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #fde047, #38bdf8, #f472b6);
+  color: #030712;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: 0 0 16px rgba(253, 224, 71, 0.45);
+  white-space: nowrap;
+}
+
+.dw-sq-card.is-wonderkid .dw-sq-chip {
+  background: linear-gradient(90deg, #34d399, #fde047);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.5);
+}
+
+.dw-sq-card.is-franchise-pick1 .dw-sq-chip {
+  background: linear-gradient(90deg, #ffffff, #fef08a, #38bdf8);
+  box-shadow: 0 0 18px rgba(254, 240, 138, 0.58);
+}
+
+.dw-sq-card.is-gold-rare .dw-sq-chip {
+  background: linear-gradient(90deg, #fef08a, #f59e0b);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.42);
+}
+
+.dw-sq-card.is-cobalt-pro .dw-sq-chip {
+  background: linear-gradient(90deg, #93c5fd, #3b82f6);
+  color: #030712;
+  box-shadow: 0 0 12px rgba(96, 165, 250, 0.4);
+}
+
+.dw-sq-flip-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(5, 10, 22, 0.86);
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(8px);
+  transition: transform 180ms var(--dw-ease-out), background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.dw-sq-flip-btn:hover,
+.dw-sq-flip-btn:focus-visible {
+  background: var(--dw-accent);
+  border-color: #ffffff;
+  color: #040814;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.dw-sq-flip-btn:hover .dw-sq-flip-icon {
+  transform: rotate(90deg);
+}
+
+.dw-sq-flip-icon {
+  display: block;
+  transition: transform 240ms var(--dw-ease-out);
+}
+
+.dw-sq-crown-emblems {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dw-sq-flag .dw-flag-svg {
+  display: block;
+  width: 36px;
+  height: 24px;
+  border-radius: 4px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.dw-sq-crest .sl-club-crest,
+.dw-sq-crest img {
+  display: block;
+  width: 34px !important;
+  height: 34px !important;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.65));
+}
+
+/* ---------------- Squad Hub Front Face: Heroic Cutout Portrait Stage ---------------- */
+.dw-sq-portrait-stage {
+  position: relative;
+  z-index: 4;
+  flex: 1;
+  min-height: 236px;
+  margin: -56px -12px -12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Subtle etched watermark anchored low behind shoulders (never above head!) */
+.dw-sq-watermark {
+  position: absolute;
+  left: 50%;
+  bottom: -52px;
+  transform: translateX(-50%);
+  opacity: 0.055;
+  filter: saturate(0.7);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dw-sq-watermark .sl-club-crest,
+.dw-sq-watermark img {
+  width: 224px !important;
+  height: 224px !important;
+}
+
+.dw-sq-portrait-halo {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  width: 230px;
+  height: 210px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  opacity: 0.44;
+  background: radial-gradient(circle, var(--dw-glow) 0%, color-mix(in srgb, var(--dw-club) 24%, transparent) 44%, transparent 72%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dw-sq-portrait-stage .sl-player-portrait {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 280px;
+  height: 280px;
+}
+
+.dw-sq-portrait-stage .sl-player-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  display: block;
+  transform: translateY(10px) scale(1.06);
+  transform-origin: bottom center;
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.88)) contrast(1.06) saturate(1.06);
+}
+
+.dw-sq-portrait-stage .sl-player-portrait.is-fallback .sl-player-portrait-img {
+  display: none;
+}
+
+.dw-sq-portrait-stage .sl-player-portrait-fallback {
+  display: none;
+  width: 82%;
+  height: 82%;
+  align-items: flex-end;
+  justify-content: center;
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.dw-sq-portrait-stage .sl-player-portrait.is-fallback .sl-player-portrait-fallback,
+.dw-sq-portrait-stage .sl-player-portrait:not(:has(img)) .sl-player-portrait-fallback {
+  display: inline-flex;
+}
+
+/* ---------------- Squad Hub Front Face: Obsidian Nameplate ---------------- */
+.dw-sq-nameplate {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 11px 14px 10px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(4, 8, 19, 0.95), rgba(10, 18, 36, 0.92), rgba(4, 8, 19, 0.95));
+  border-top: 1.5px solid color-mix(in srgb, var(--dw-accent) 68%, rgba(255, 255, 255, 0.22));
+  border-bottom: 1px solid rgba(148, 184, 255, 0.22);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.56);
+  text-align: center;
+}
+
+.dw-sq-name {
+  display: block;
+  width: 100%;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.08;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dw-sq-meta {
+  display: block;
+  width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(203, 213, 225, 0.86);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------- Squad Hub Front Face: Horizontal 6-Stat Strip ---------------- */
+.dw-sq-mini-stats {
+  position: relative;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 9px;
+  padding: 9px 4px 8px;
+  border-radius: 10px;
+  background: rgba(3, 7, 17, 0.84);
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  text-align: center;
+}
+
+.dw-sq-mini-stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  line-height: 1;
+}
+
+.dw-sq-mini-stat + .dw-sq-mini-stat::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 16%;
+  bottom: 16%;
+  width: 1px;
+  background: rgba(148, 184, 255, 0.16);
+}
+
+.dw-sq-mini-stat i {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.dw-sq-mini-stat b {
+  font-size: 20px;
+  font-weight: 900;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-sq-card.is-holo-90 .dw-sq-mini-stat b,
+.dw-sq-card.is-gold-rare .dw-sq-mini-stat b,
+.dw-sq-card.is-franchise-pick1 .dw-sq-mini-stat b {
+  color: #fef9c3;
+}
+
+.dw-sq-mini-stat.is-elite b {
+  color: var(--dw-accent);
+  text-shadow: 0 0 12px var(--dw-glow);
+}
+
+/* ---------------- Squad Hub 3D Back Face Anatomy ---------------- */
+.dw-sq-back-head {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(148, 184, 255, 0.22);
+}
+
+.dw-sq-back-identity {
+  min-width: 0;
+}
+
+.dw-sq-back-name {
+  display: block;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.12;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dw-sq-back-head small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--dw-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-sq-back-emblems {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.dw-sq-back-flag .dw-flag-svg {
+  display: block;
+  width: 30px;
+  height: 20px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+.dw-sq-back-crest .sl-club-crest,
+.dw-sq-back-crest img {
+  display: block;
+  width: 34px !important;
+  height: 34px !important;
+}
+
+.dw-sq-back-section-label {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: rgba(203, 213, 225, 0.78);
+}
+
+.dw-sq-back-section-label em {
+  font-style: normal;
+  color: var(--dw-accent);
+  letter-spacing: 0.16em;
+}
+
+/* 6 Animated Squad Hub Progress Stat Bars */
+.dw-sq-back-bars {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: rgba(3, 8, 19, 0.82);
+  border: 1px solid rgba(148, 184, 255, 0.18);
+}
+
+.dw-sq-stat-bar-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 30px;
+  align-items: center;
+  gap: 10px;
+}
+
+.dw-sq-stat-bar-row > i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #cbd5e1;
+}
+
+.dw-sq-stat-bar-track {
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.dw-sq-stat-bar-fill {
+  display: block;
+  height: 100%;
+  width: var(--stat-pct, 75%);
+  border-radius: 99px;
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 540ms var(--dw-ease-out) calc(180ms + var(--bar-delay, 0ms));
+}
+
+.dw-sq-card.is-flipped .dw-sq-stat-bar-fill {
+  transform: scaleX(1);
+}
+
+.dw-sq-stat-bar-fill.is-elite {
+  background: linear-gradient(90deg, #fde047, #38bdf8, #f472b6);
+  box-shadow: 0 0 12px var(--dw-glow);
+}
+
+.dw-sq-card.is-wonderkid .dw-sq-stat-bar-fill.is-elite {
+  background: linear-gradient(90deg, #34d399, #fde047);
+}
+
+.dw-sq-stat-bar-row > b {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 900;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.dw-sq-stat-bar-row > b.is-elite {
+  color: var(--dw-accent);
+  text-shadow: 0 0 10px var(--dw-glow);
+}
+
+/* Profile Metadata Spec Tiles */
+.dw-sq-back-meta-grid {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1;
+  align-content: center;
+}
+
+.dw-sq-back-tile {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(4, 10, 22, 0.84);
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  min-width: 0;
+}
+
+.dw-sq-back-tile span {
+  display: block;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #94a3b8;
+  margin-bottom: 3px;
+}
+
+.dw-sq-back-tile strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Flip-Back Button */
+.dw-sq-flip-back-btn {
+  position: relative;
+  z-index: 6;
+  appearance: none;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dw-accent) 22%, rgba(8, 14, 28, 0.94)), rgba(15, 28, 56, 0.9));
+  border: 1px solid color-mix(in srgb, var(--dw-accent) 62%, rgba(255, 255, 255, 0.25));
+  color: #fef9c3;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 180ms ease, color 180ms ease, transform 180ms var(--dw-ease-out);
+}
+
+.dw-sq-flip-back-btn:hover,
+.dw-sq-flip-back-btn:focus-visible {
+  background: var(--dw-accent);
+  color: #040814;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+/* ------------------------------------------------------------------ Broadcast Lower-Third */
+.dw-lower-third {
+  position: absolute;
+  left: 36px;
+  bottom: 48px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 18px 11px 14px;
+  border-left: 4px solid var(--dw-club);
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(90deg, rgba(4, 9, 20, 0.93) 0%, rgba(4, 9, 20, 0.78) 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.11);
+  border-right: 1px solid rgba(255, 255, 255, 0.11);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-36px);
+  transition: opacity 420ms var(--dw-ease-out), transform 520ms var(--dw-ease-out);
+}
+
+.dw-root[data-act="reveal"] .dw-lower-third,
+.dw-root[data-act="settle"] .dw-lower-third {
+  opacity: 1;
+  transform: none;
+}
+
+.dw-lt-crest .sl-club-crest,
+.dw-lt-crest img {
+  width: 42px !important;
+  height: 42px !important;
+}
+
+.dw-lt-meta small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: var(--dw-club);
+}
+
+.dw-lt-meta strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.dw-lt-meta em {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  color: rgba(226, 232, 240, 0.72);
+}
+
+.dw-lt-badge {
+  margin-left: 6px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: rgba(248, 250, 252, 0.9);
+  border: 1px solid color-mix(in srgb, var(--dw-accent) 44%, rgba(255, 255, 255, 0.16));
+  background: rgba(8, 15, 32, 0.76);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dw-lt-badge b {
+  color: var(--dw-accent);
+  font-weight: 900;
+}
+
+/* ------------------------------------------------------------------ Dark Smoked Obsidian Glass HUD Controls */
+.dw-top-controls {
+  position: absolute;
+  top: 46px;
+  right: 34px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dw-ctrl-btn {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border-radius: 99px;
+  font-family: 'Satoshi', 'General Sans', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #f8fafc;
+  background: linear-gradient(180deg, rgba(11, 18, 34, 0.84) 0%, rgba(5, 9, 20, 0.92) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  transition: transform 180ms var(--dw-ease-out), background 180ms ease, border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+
+.dw-ctrl-btn kbd {
+  font: inherit;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: rgba(248, 250, 252, 0.88);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dw-mute-btn {
+  padding: 8px 11px;
+}
+.dw-mute-btn .dw-mute-x { display: none; }
+.dw-mute-btn.is-muted .dw-mute-x { display: block; }
+.dw-mute-btn.is-muted .dw-mute-waves { display: none; }
+
+.dw-ctrl-btn:hover,
+.dw-ctrl-btn:focus-visible {
+  background: linear-gradient(180deg, rgba(20, 32, 58, 0.94) 0%, rgba(9, 15, 32, 0.96) 100%);
+  border-color: var(--dw-accent);
+  color: #ffffff;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.68),
+    0 0 22px color-mix(in srgb, var(--dw-accent) 28%, transparent);
+  transform: translateY(-1.5px);
+  outline: none;
+}
+
+.dw-cta-btn {
+  appearance: none;
+  cursor: pointer;
+  position: absolute;
+  right: 36px;
+  bottom: 50px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 26px;
+  border-radius: 99px;
+  font-family: 'Satoshi', 'General Sans', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fef9c3;
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 0%, color-mix(in srgb, var(--dw-accent) 24%, transparent), transparent 72%),
+    linear-gradient(180deg, rgba(13, 21, 40, 0.92) 0%, rgba(5, 9, 20, 0.96) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--dw-accent) 78%, rgba(255, 255, 255, 0.25));
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.72),
+    0 0 28px color-mix(in srgb, var(--dw-accent) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: transform 180ms var(--dw-ease-out), background 180ms ease, color 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.dw-cta-arrow {
+  display: block;
+  color: var(--dw-accent);
+  transition: transform 180ms var(--dw-ease-out), color 180ms ease;
+}
+
+.dw-root[data-act="reveal"] .dw-cta-btn,
+.dw-root[data-act="settle"] .dw-cta-btn {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity 380ms var(--dw-ease-out) 220ms, transform 480ms var(--dw-spring) 220ms, background 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.dw-cta-btn:hover,
+.dw-cta-btn:focus-visible {
+  background: linear-gradient(135deg, #ffffff 0%, var(--dw-accent) 100%);
+  border-color: #ffffff;
+  color: #050a16;
+  box-shadow:
+    0 16px 42px rgba(0, 0, 0, 0.76),
+    0 0 34px var(--dw-glow);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.dw-cta-btn:hover .dw-cta-arrow,
+.dw-cta-btn:focus-visible .dw-cta-arrow {
+  color: #050a16;
+  transform: translateX(3px);
+}
+
+.dw-ctrl-btn:active,
+.dw-cta-btn:active {
+  transform: scale(0.97);
+}
+
+/* ------------------------------------------------------------------ Impact Flash */
+.dw-impact-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 34;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 68% 58% at 50% 48%, #ffffff 0%, rgba(255, 255, 255, 0.35) 52%, transparent 100%);
+}
+
+.dw-impact-flash.is-active {
+  animation: dwImpactFlash 440ms var(--dw-ease-out);
+}
+
+@keyframes dwImpactFlash {
+  from { opacity: var(--dw-flash-alpha, 0.5); }
+  to { opacity: 0; }
+}
+
+/* ------------------------------------------------------------------ Draft Room: CPU Auto-Draft Bar, 1s/3s/5s Speed Pills & Zero-Flicker Live Tick */
+.view-root.is-live-draft-tick,
+.view-root.is-live-draft-tick *,
+.view-root.is-live-draft-tick > * {
+  animation: none !important;
+}
+
+.turn-banner-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.cpu-auto-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(248, 250, 252, 0.94);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.cpu-auto-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 10px #4ade80;
+  animation: dwCpuPulse 1.2s ease-in-out infinite;
+}
+
+.cpu-auto-status.is-paused i {
+  background: #94a3b8;
+  box-shadow: none;
+  animation: none;
+}
+
+.cpu-auto-status b {
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+  display: inline-block;
+  text-align: right;
+}
+
+/* Segmented 1s / 3s / 5s CPU Auto-Draft Speed Pills */
+.cpu-speed-group,
+.cpu-speed-pills,
+.cpu-draft-speed-group,
+.cpu-auto-speed-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 99px;
+  background: rgba(5, 11, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.turn-banner-right .cpu-speed-pill,
+.turn-banner-right [data-action="set-cpu-draft-speed"] {
+  appearance: none;
+  cursor: pointer;
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.84);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.turn-banner-right .cpu-speed-pill:hover,
+.turn-banner-right [data-action="set-cpu-draft-speed"]:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.turn-banner-right .cpu-speed-pill.is-active,
+.turn-banner-right [data-action="set-cpu-draft-speed"].is-active,
+.turn-banner-right [data-action="set-cpu-draft-speed"][aria-pressed="true"] {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+  color: #060b16;
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes dwCpuPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.76); }
+}
+
+/* ------------------------------------------------------------------ Responsive & Reduced Motion */
+@media (max-width: 1120px) {
+  .dw-lt-badge {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .dw-live-pill {
+    top: 44px;
+    left: 16px;
+    padding: 5px 10px;
+  }
+  .dw-top-controls {
+    top: 44px;
+    right: 16px;
+  }
+  .dw-top-kicker {
+    top: 86px;
+  }
+  .dw-lower-third {
+    left: 16px;
+    right: 16px;
+    bottom: 98px;
+  }
+  .dw-cta-btn {
+    left: 50%;
+    right: auto;
+    bottom: 44px;
+    transform: translate(-50%, 12px);
+  }
+  .dw-root[data-act="reveal"] .dw-cta-btn,
+  .dw-root[data-act="settle"] .dw-cta-btn {
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dw-root *,
+  .dw-root *::before,
+  .dw-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .dw-sq-stat-bar-fill {
+    transform: scaleX(1) !important;
+  }
+}
+
+.dw-root.is-reduced .dw-clue-stage,
+.dw-root.is-reduced .dw-webgl-stage {
+  display: none;
+}
+
+.dw-root.is-reduced .dw-sq-card,
+.dw-root.is-reduced .dw-lower-third,
+.dw-root.is-reduced .dw-cta-btn,
+.dw-root.is-reduced .dw-top-kicker {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}

@@ -1,7 +1,322 @@
 import { evaluateSlotFit, FORMATION_PRESETS, getFormationSlots, TACTICAL_PRESETS } from './squad-core.mjs';
+import { renderPlayerPortrait } from './player-faces.mjs';
+import { derivePesProfile } from './pes-core.mjs';
+import { renderClubCrest } from './club-crests.mjs';
+import { icon } from './icons.mjs';
+
+const flippedCardKeys = new Set();
+
+const FUT_FORMATION_COORDS = {
+  '4-3-3': {
+    GK: { x: 50, y: 86 },
+    LB: { x: 15, y: 68 },
+    LCB: { x: 37, y: 69 },
+    RCB: { x: 63, y: 69 },
+    RB: { x: 85, y: 68 },
+    LCM: { x: 30, y: 42 },
+    DM: { x: 50, y: 50 },
+    RCM: { x: 70, y: 42 },
+    LW: { x: 16, y: 18 },
+    ST: { x: 50, y: 13 },
+    RW: { x: 84, y: 18 },
+  },
+  '4-2-3-1': {
+    GK: { x: 50, y: 86 },
+    LB: { x: 15, y: 68 },
+    LCB: { x: 37, y: 70 },
+    RCB: { x: 63, y: 70 },
+    RB: { x: 85, y: 68 },
+    LCM: { x: 33, y: 46 },
+    DM: { x: 50, y: 36 },
+    RCM: { x: 67, y: 46 },
+    LW: { x: 16, y: 21 },
+    ST: { x: 50, y: 12 },
+    RW: { x: 84, y: 21 },
+  },
+  '4-4-2': {
+    GK: { x: 50, y: 86 },
+    LB: { x: 15, y: 68 },
+    LCB: { x: 37, y: 69 },
+    RCB: { x: 63, y: 69 },
+    RB: { x: 85, y: 68 },
+    LW: { x: 15, y: 41 },
+    LCM: { x: 37, y: 45 },
+    RCM: { x: 63, y: 45 },
+    RW: { x: 85, y: 41 },
+    DM: { x: 37, y: 15 },
+    ST: { x: 63, y: 15 },
+  },
+  '3-5-2': {
+    GK: { x: 50, y: 86 },
+    LB: { x: 24, y: 65 },
+    LCB: { x: 50, y: 63 },
+    RCB: { x: 76, y: 65 },
+    LW: { x: 12, y: 40 },
+    LCM: { x: 32, y: 42 },
+    DM: { x: 50, y: 37 },
+    RCM: { x: 68, y: 42 },
+    RB: { x: 88, y: 40 },
+    RW: { x: 36, y: 14 },
+    ST: { x: 64, y: 14 },
+  },
+};
 
 function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
+
+function extractClubInitials(name = '') {
+  return String(name || '')
+    .replace(/[^A-Za-zÄÖÜäöüß0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0] ?? '')
+    .slice(0, 3)
+    .join('')
+    .toUpperCase() || 'FUT';
+}
+
+function extractSurname(name = '') {
+  const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : 'Spieler';
+}
+
+function extractPrimaryPos(position = '', fallback = 'CM') {
+  const token = String(position || '').split(/[,/\s-]+/).map((s) => s.trim()).filter(Boolean)[0];
+  return (token || fallback).toUpperCase().slice(0, 4);
+}
+
+function formatGermanDateDe(value = '') {
+  const raw = String(value || '').trim();
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
+  return raw;
+}
+
+function defaultRoleForOvr(rating = 76) {
+  const ovr = Number(rating) || 76;
+  if (ovr >= 86) return 'Schlüsselspieler';
+  if (ovr >= 81) return 'Wichtig';
+  if (ovr >= 75) return 'Rotation';
+  return 'Perspektivspieler';
+}
+
+function resolvePlayerCardStatus(player, league) {
+  const today = String(league?.gameSession?.currentDate || league?.currentDate || '').slice(0, 10);
+  const dyn = league?.playerDynamics?.[player?.id] || null;
+  const contract = league?.contracts?.[player?.id] || null;
+  const moraleEntry = league?.playerMorale?.[player?.id] || null;
+
+  const injuries = Array.isArray(league?.injuries) ? league.injuries : [];
+  const injuryRec = injuries.find((entry) => (
+    entry
+    && entry.playerId === player?.id
+    && entry.returnDate
+    && (!today || String(entry.returnDate).slice(0, 10) > today)
+  ));
+  const directUntil = String(player?.injuredUntil || '').slice(0, 10);
+  const hasDirectInjury = Boolean(directUntil && (!today || directUntil > today));
+
+  const injury = injuryRec
+    ? {
+      returnDate: String(injuryRec.returnDate).slice(0, 10),
+      dateDe: formatGermanDateDe(injuryRec.returnDate),
+      type: injuryRec.type || injuryRec.injury || 'Verletzung',
+    }
+    : (hasDirectInjury
+      ? {
+        returnDate: directUntil,
+        dateDe: formatGermanDateDe(directUntil),
+        type: player?.injuryType || 'Verletzung',
+      }
+      : null);
+
+  const gmTrustRaw = dyn?.gmTrust ?? moraleEntry?.gmTrust ?? player?.gmTrust;
+  const gmTrust = Number.isFinite(Number(gmTrustRaw)) ? Math.max(0, Math.min(100, Math.round(Number(gmTrustRaw)))) : null;
+  const promisedRole = String(dyn?.promisedRole || contract?.promisedRole || player?.promisedRole || (league ? defaultRoleForOvr(player?.rating) : ''));
+  const transferListed = Boolean(dyn?.transferListed ?? moraleEntry?.transferListed ?? player?.transferListed);
+
+  return { injury, gmTrust, promisedRole, transferListed };
+}
+
+export function getFutCardTierMeta(ratingValue) {
+  const rating = Number(ratingValue) || 0;
+  const isHolo90 = rating >= 90;
+  const tierClass = isHolo90
+    ? 'is-toty-holo'
+    : rating >= 84
+      ? 'is-gold-rare'
+      : 'is-cobalt-pro';
+  return { rating, isHolo90, tierClass };
+}
+
+function resolveFutSlotCoords(formation, slot) {
+  const presetMap = FUT_FORMATION_COORDS[formation];
+  const mapped = presetMap?.[slot.id];
+  if (mapped) return mapped;
+  return { x: Number(slot.x) || 50, y: Number(slot.y) || 50 };
+}
+
+function renderSixStatBars(hex) {
+  const axes = [
+    ['PAC', hex.PAC],
+    ['SHO', hex.SHO],
+    ['PAS', hex.PAS],
+    ['DRI', hex.DRI],
+    ['DEF', hex.DEF],
+    ['PHY', hex.PHY],
+  ];
+  return axes.map(([label, raw]) => {
+    const val = Math.max(40, Math.min(99, Math.round(Number(raw) || 70)));
+    const pct = Math.max(12, Math.min(100, Math.round(((val - 35) / 64) * 100)));
+    const elite = val >= 90 ? ' is-elite' : '';
+    return `<span class="fut-stat-bar-row"><i>${label}</i><span class="fut-stat-bar-track"><span class="fut-stat-bar-fill${elite}" style="--stat-pct:${pct}%"></span></span><b>${val}</b></span>`;
+  }).join('');
+}
+
+function computeSquadKpis(roster, starterPlayers) {
+  const sample = starterPlayers.length ? starterPlayers : roster.slice(0, 11);
+  if (!sample.length) {
+    return { teamOvr: '—', attOvr: '—', midOvr: '—', defOvr: '—' };
+  }
+  const avg = (items, fallback) => (items.length
+    ? Math.round(items.reduce((sum, p) => sum + (Number(p.rating) || 76), 0) / items.length)
+    : fallback);
+
+  const enriched = sample.map((p) => ({
+    rating: Number(p.rating) || 76,
+    role: p.role || derivePesProfile(p)?.role || 'CM',
+  }));
+  const teamOvr = avg(enriched, 78);
+  const attackers = enriched.filter((p) => ['ST', 'WG', 'AM'].includes(p.role));
+  const midfielders = enriched.filter((p) => ['CM', 'DM', 'AM'].includes(p.role));
+  const defenders = enriched.filter((p) => ['CB', 'FB', 'GK'].includes(p.role));
+
+  return {
+    teamOvr,
+    attOvr: avg(attackers, teamOvr),
+    midOvr: avg(midfielders, teamOvr),
+    defOvr: avg(defenders, teamOvr),
+  };
+}
+
+export function toggleFutCardElement(cardEl) {
+  if (!cardEl) return false;
+  const nextFlipped = !cardEl.classList.contains('is-flipped');
+  cardEl.classList.toggle('is-flipped', nextFlipped);
+  const key = cardEl.dataset?.futCardKey;
+  if (key) {
+    if (nextFlipped) flippedCardKeys.add(key);
+    else flippedCardKeys.delete(key);
+  }
+  const btn = cardEl.querySelector?.('[data-fut-flip]');
+  if (btn) btn.setAttribute('aria-pressed', nextFlipped ? 'true' : 'false');
+  return nextFlipped;
+}
+
+if (typeof document !== 'undefined' && !document.__slFutSquadFlipBound) {
+  document.__slFutSquadFlipBound = true;
+
+  // Capture-phase click handler ensures flipping a card NEVER bubbles/triggers slot selection or assignment
+  document.addEventListener('click', (event) => {
+    const flipTrigger = event.target?.closest?.('[data-fut-flip]');
+    if (!flipTrigger) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const card = flipTrigger.closest('.fut-card');
+    toggleFutCardElement(card);
+  }, true);
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const roleBtn = event.target?.closest?.('.fut-squad-hub [role="button"][data-action]');
+    if (!roleBtn) return;
+    event.preventDefault();
+    roleBtn.click();
+  });
+
+  document.addEventListener('pointermove', (event) => {
+    const holoCard = event.target?.closest?.('.fut-card.is-holo-90');
+    if (!holoCard) return;
+    const rect = holoCard.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const xPct = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+    const yPct = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+    const angle = Math.round(110 + ((xPct - 50) * 0.9) + ((yPct - 50) * 0.5));
+    holoCard.style.setProperty('--holo-x', `${xPct.toFixed(1)}%`);
+    holoCard.style.setProperty('--holo-y', `${yPct.toFixed(1)}%`);
+    holoCard.style.setProperty('--holo-angle', `${angle}deg`);
+  }, { passive: true });
+}
+
+function renderFutCardFaces({
+  player,
+  profile,
+  rating,
+  posShort,
+  shirtNo,
+  isHolo90,
+  slotLabel = '',
+  fitBadge = '',
+  isBench = false,
+  statusMeta = null,
+}) {
+  const hex = profile?.hexagon || { PAC: 75, SHO: 75, PAS: 75, DRI: 75, DEF: 75, PHY: 75 };
+  const foot = player.preferredFoot || profile?.preferredFoot || profile?.foot || 'Rechts';
+  const age = Number(player.age || profile?.age) || 24;
+  const styleLabel = player.playingStyle || profile?.playingStyle || 'Allrounder';
+  const clubLabel = player.originClub || player.currentClub || profile?.originClub || profile?.currentClub || 'Super League';
+  const displaySurname = extractSurname(player.name);
+  const portraitHtml = renderPlayerPortrait(player, {
+    className: 'fut-card-portrait',
+    size: 78,
+    alt: player.name,
+  });
+
+  const ovrBadgeHtml = isBench
+    ? `<span class="squad-player-rating" role="button" tabindex="0" data-action="open-pes-player" data-player-id="${escapeHtml(player.id)}" title="Auf OVR klicken für detaillierte FIFA 16 Attribute (40–99)"><small>OVR</small>${rating || '—'}</span>`
+    : `<span class="squad-slot-ovr-btn" role="button" tabindex="0" data-action="open-pes-player" data-player-id="${escapeHtml(player.id)}" title="Auf OVR klicken für detaillierte FIFA 16 Attribute (40–99)">${rating || '—'}</span>`;
+
+  const rightCrownHtml = isHolo90
+    ? '<span class="fut-holo-chip">90+ HOLO</span>'
+    : (slotLabel ? `<span class="squad-slot-role">${escapeHtml(slotLabel)}</span>` : '');
+
+  const metaHtml = isBench
+    ? `<span class="squad-player-meta">${shirtNo ? `#${escapeHtml(shirtNo)}` : escapeHtml(posShort)}</span>`
+    : `<span class="squad-player-meta">${fitBadge}</span>`;
+
+  const frontStatusBadges = [];
+  if (statusMeta?.injury) {
+    frontStatusBadges.push(`<span class="fut-status-badge is-injured" title="${escapeHtml(`${statusMeta.injury.type} bis ${statusMeta.injury.dateDe}`)}">Verletzt bis ${escapeHtml(statusMeta.injury.dateDe)}</span>`);
+  }
+  if (statusMeta?.transferListed) {
+    frontStatusBadges.push('<span class="fut-status-badge is-transfer-listed" title="Auf der Transferliste">Transferliste</span>');
+  }
+  const frontStatusHtml = frontStatusBadges.length
+    ? `<span class="fut-card-status-strip">${frontStatusBadges.join('')}</span>`
+    : '';
+
+  const backStatusBits = [];
+  if (statusMeta?.promisedRole) {
+    backStatusBits.push(`<span>Rolle: ${escapeHtml(statusMeta.promisedRole)}</span>`);
+  }
+  if (statusMeta?.gmTrust !== null && statusMeta?.gmTrust !== undefined) {
+    backStatusBits.push(`<span>GM-Trust: ${statusMeta.gmTrust}/100</span>`);
+  }
+  if (statusMeta?.transferListed) {
+    backStatusBits.push('<span class="fut-back-flag is-transfer-listed">Transferliste</span>');
+  }
+  if (statusMeta?.injury) {
+    backStatusBits.push(`<span class="fut-back-flag is-injured">Verletzt bis ${escapeHtml(statusMeta.injury.dateDe)}</span>`);
+  }
+
+  return `<span class="fut-card-flip-inner"><span class="fut-card-face fut-card-front"><span class="fut-holo-foil" aria-hidden="true"></span><span class="fut-card-crown"><span class="fut-rating-stack">${ovrBadgeHtml}<span class="fut-pos-code">${escapeHtml(posShort)}</span>${shirtNo ? `<span class="fut-shirt-tag">#${escapeHtml(shirtNo)}</span>` : ''}</span>${rightCrownHtml}</span><span class="fut-portrait-stage">${portraitHtml}</span>${frontStatusHtml}<span class="fut-nameplate"><span class="squad-player-name" title="${escapeHtml(player.name)}">${escapeHtml(displaySurname)}</span>${metaHtml}</span><span class="fut-mini-stats" aria-label="Kernattribute"><span><i>PAC</i><b>${hex.PAC}</b></span><span><i>SHO</i><b>${hex.SHO}</b></span><span><i>PAS</i><b>${hex.PAS}</b></span><span><i>DRI</i><b>${hex.DRI}</b></span><span><i>DEF</i><b>${hex.DEF}</b></span><span><i>PHY</i><b>${hex.PHY}</b></span></span></span><span class="fut-card-face fut-card-back"><span class="fut-holo-foil" aria-hidden="true"></span><span class="fut-back-head"><strong class="fut-back-fullname">${escapeHtml(player.name)}</strong><small>OVR ${rating || '—'} · ${escapeHtml(posShort)}${shirtNo ? ` · #${escapeHtml(shirtNo)}` : ''}</small></span><span class="fut-back-bars">${renderSixStatBars(hex)}</span><span class="fut-back-meta"><span>${age} J. · Fuß: ${escapeHtml(foot)}</span><span>${escapeHtml(styleLabel)}</span>${backStatusBits.join('')}<span class="fut-back-club">${escapeHtml(clubLabel)}</span></span><span class="squad-slot-ovr-btn" role="button" tabindex="0" data-action="open-pes-player" data-player-id="${escapeHtml(player.id)}" title="Komplettes Spielerprofil öffnen">Vollprofil</span></span></span>`;
 }
 
 export function renderSquadView({
@@ -12,6 +327,7 @@ export function renderSquadView({
   canEdit,
   selectedPlayerId = '',
   shirtNumbers = {},
+  league = null,
 }) {
   const starterIds = new Set(Object.values(squad.starters).filter(Boolean));
   const playersById = new Map(roster.map((player) => [player.id, player]));
@@ -20,25 +336,77 @@ export function renderSquadView({
   const activePreset = squad.tacticalPreset || 'gegenpressing';
   const effectiveSlots = slots && activeFormation === '4-3-3' ? slots : getFormationSlots(activeFormation);
 
+  const starterPlayers = effectiveSlots
+    .map((slot) => playersById.get(squad.starters[slot.id] || ''))
+    .filter(Boolean);
+  const { teamOvr, attOvr, midOvr, defOvr } = computeSquadKpis(roster, starterPlayers);
+
   const pitchSlots = effectiveSlots.map((slot) => {
     const playerId = squad.starters[slot.id] || '';
     const player = playersById.get(playerId);
     const action = !canEdit ? '' : (selectedPlayerId || !player ? 'assign-squad-slot' : 'select-squad-slot-player');
     const title = player ? `${player.name}, ${slot.label}` : `${slot.label}: Platz frei`;
     const selected = playerId && playerId === selectedPlayerId ? ' is-selected' : '';
-    const shirtNo = player ? (shirtNumbers[player.id] || player.shirtNumber || '') : '';
-    const slotFit = player ? evaluateSlotFit(player.position, slot.id) : null;
-    const fitBadge = slotFit ? `<span class="squad-slot-fit is-${slotFit.status}" title="${escapeHtml(slotFit.roleLabel)} (${slotFit.fit}% Passung)">${slotFit.fit}% Fit</span>` : '';
-    return `<button type="button" class="squad-slot ${player ? 'is-filled' : 'is-empty'}${selected}" style="--slot-x:${Number(slot.x)}%;--slot-y:${Number(slot.y)}%" data-slot-id="${escapeHtml(slot.id)}" ${playerId ? `data-player-id="${escapeHtml(playerId)}"` : ''} ${action ? `data-action="${action}"` : ''} ${canEdit ? 'data-drop-target="true"' : ''} aria-label="${escapeHtml(title)}" ${canEdit ? 'aria-dropeffect="move"' : (!player ? 'disabled' : '')} ${player && canEdit ? 'draggable="true"' : ''}><span class="squad-slot-role">${escapeHtml(slot.label)}${shirtNo ? ` · #${shirtNo}` : ''}</span><span class="squad-player-name">${player ? escapeHtml(player.name) : (canEdit ? 'Spieler wählen' : 'Offen')}</span>${player ? `<span class="squad-player-meta">${escapeHtml(player.position || '—')} ${fitBadge} · <span class="squad-slot-ovr-btn" role="button" tabindex="0" data-action="open-pes-player" data-player-id="${escapeHtml(player.id)}" title="Auf OVR klicken für detaillierte FIFA 17 Attribute (40–99)">OVR ${Number(player.rating) || '—'}</span></span>` : ''}</button>`;
+    const coords = resolveFutSlotCoords(activeFormation, slot);
+    const anchorStyle = `--fut-x:${coords.x}%;--fut-y:${coords.y}%;--slot-x:${Number(slot.x)}%;--slot-y:${Number(slot.y)}%`;
+
+    if (!player) {
+      return `<div class="fut-slot-anchor" style="${anchorStyle}"><button type="button" class="squad-slot is-empty" style="--slot-x:${Number(slot.x)}%;--slot-y:${Number(slot.y)}%" data-slot-id="${escapeHtml(slot.id)}" ${action ? `data-action="${action}"` : ''} ${canEdit ? 'data-drop-target="true"' : ''} aria-label="${escapeHtml(title)}" ${canEdit ? 'aria-dropeffect="move"' : 'disabled'}><span class="fut-empty-crest" aria-hidden="true">+</span><span class="squad-slot-role">${escapeHtml(slot.id)}</span><span class="fut-empty-role-sub">${escapeHtml(slot.label.trim())}</span><span class="squad-player-name">${canEdit ? (selectedPlayerId ? 'Hier aufstellen' : 'Spieler wählen') : 'Offen'}</span></button></div>`;
+    }
+
+    const profile = player.hexagon ? player : derivePesProfile(player);
+    const { rating, isHolo90, tierClass } = getFutCardTierMeta(player.rating ?? profile?.rating);
+    const shirtNo = shirtNumbers[player.id] || player.shirtNumber || '';
+    const posShort = extractPrimaryPos(player.position, slot.id);
+    const slotFit = evaluateSlotFit(player.position, slot.id);
+    const fitBadge = `<span class="squad-slot-fit is-${slotFit.status}" title="${escapeHtml(slotFit.roleLabel)} (${slotFit.fit}% Passung)">${slotFit.fit}% Fit</span>`;
+    const cardKey = `slot:${slot.id}:${player.id}`;
+    const isFlipped = flippedCardKeys.has(cardKey);
+
+    const statusMeta = resolvePlayerCardStatus(player, league);
+    const facesHtml = renderFutCardFaces({
+      player,
+      profile,
+      rating,
+      posShort,
+      shirtNo,
+      isHolo90,
+      slotLabel: slot.id,
+      fitBadge,
+      isBench: false,
+      statusMeta,
+    });
+
+    return `<div class="fut-slot-anchor" style="${anchorStyle}"><div class="fut-card is-pitch-card ${tierClass}${isHolo90 ? ' is-holo-90' : ''}${isFlipped ? ' is-flipped' : ''}${selected ? ' is-selected-card' : ''}${statusMeta.injury ? ' is-injured-card' : ''}" ${isHolo90 ? 'data-holo-card="1"' : ''} data-fut-card="1" data-fut-card-key="${escapeHtml(cardKey)}"><button type="button" class="squad-slot is-filled${selected}" style="--slot-x:${Number(slot.x)}%;--slot-y:${Number(slot.y)}%" data-slot-id="${escapeHtml(slot.id)}" data-player-id="${escapeHtml(playerId)}" ${action ? `data-action="${action}"` : ''} ${canEdit ? 'data-drop-target="true"' : ''} aria-label="${escapeHtml(title)}" ${canEdit ? 'aria-dropeffect="move"' : ''} ${canEdit ? 'draggable="true"' : ''}>${facesHtml}</button><button type="button" class="fut-flip-trigger" data-fut-flip="1" aria-pressed="${isFlipped ? 'true' : 'false'}" title="Karte umdrehen für Detail-Stats">↻</button></div></div>`;
   }).join('');
 
   const bench = roster.filter((player) => !starterIds.has(player.id));
   const benchCards = bench.length ? bench.map((player) => {
+    const profile = player.hexagon ? player : derivePesProfile(player);
+    const { rating, isHolo90, tierClass } = getFutCardTierMeta(player.rating ?? profile?.rating);
     const shirtNo = shirtNumbers[player.id] || player.shirtNumber || '';
-    const posLabel = `${shirtNo ? `#${shirtNo} · ` : ''}${player.position || 'Position offen'}`;
-    return canEdit
-      ? `<button type="button" class="squad-player-card${player.id === selectedPlayerId ? ' is-selected' : ''}" data-action="select-squad-player" data-player-id="${escapeHtml(player.id)}" draggable="true" aria-pressed="${player.id === selectedPlayerId}"><span class="squad-player-rating" role="button" tabindex="0" data-action="open-pes-player" data-player-id="${escapeHtml(player.id)}" title="Auf OVR klicken für detaillierte FIFA 17 Attribute (40–99)"><small>OVR</small>${Number(player.rating) || '—'}</span><span class="squad-player-copy"><strong>${escapeHtml(player.name)}</strong><small>${escapeHtml(posLabel)}</small></span><span class="squad-player-grip" aria-hidden="true">⋮⋮</span></button>`
-      : `<div class="squad-player-card is-readonly"><button type="button" class="squad-player-rating" data-action="open-pes-player" data-player-id="${escapeHtml(player.id)}" title="Auf OVR klicken für detaillierte FIFA 17 Attribute (40–99)"><small>OVR</small>${Number(player.rating) || '—'}</button><span class="squad-player-copy"><strong>${escapeHtml(player.name)}</strong><small>${escapeHtml(posLabel)}</small></span></div>`;
+    const posShort = extractPrimaryPos(player.position, 'SUB');
+    const isSelected = player.id === selectedPlayerId;
+    const cardKey = `bench:${player.id}`;
+    const isFlipped = flippedCardKeys.has(cardKey);
+    const statusMeta = resolvePlayerCardStatus(player, league);
+
+    const facesHtml = renderFutCardFaces({
+      player,
+      profile,
+      rating,
+      posShort,
+      shirtNo,
+      isHolo90,
+      isBench: true,
+      statusMeta,
+    });
+
+    const interactiveWrap = canEdit
+      ? `<button type="button" class="squad-player-card${isSelected ? ' is-selected' : ''}" data-action="select-squad-player" data-player-id="${escapeHtml(player.id)}" draggable="true" aria-pressed="${isSelected}" aria-label="${escapeHtml(player.name)}">${facesHtml}</button>`
+      : `<div class="squad-player-card is-readonly" aria-label="${escapeHtml(player.name)}">${facesHtml}</div>`;
+
+    return `<div class="fut-card is-bench-card ${tierClass}${isHolo90 ? ' is-holo-90' : ''}${isFlipped ? ' is-flipped' : ''}${isSelected ? ' is-selected-card' : ''}${statusMeta.injury ? ' is-injured-card' : ''}" ${isHolo90 ? 'data-holo-card="1"' : ''} data-fut-card="1" data-fut-card-key="${escapeHtml(cardKey)}">${interactiveWrap}<button type="button" class="fut-flip-trigger" data-fut-flip="1" aria-pressed="${isFlipped ? 'true' : 'false'}" title="Karte umdrehen für Detail-Stats">↻</button></div>`;
   }).join('')
     : '<div class="squad-empty-bench">Noch keine Bankspieler.</div>';
 
@@ -51,7 +419,7 @@ export function renderSquadView({
   `).join('');
 
   const selectedPlayer = playersById.get(selectedPlayerId) || roster[0] || null;
-  const selectedPlayerShirt = selectedPlayer ? (shirtNumbers[selectedPlayer.id] || 10) : 10;
+  const selectedPlayerShirt = selectedPlayer ? (shirtNumbers[selectedPlayer.id] || selectedPlayer.shirtNumber || 10) : 10;
 
   const tacticsToolbarHtml = canEdit ? `
     <div class="squad-tactics-toolbar" aria-label="Formation, Taktik und Rückennummern">
@@ -60,12 +428,12 @@ export function renderSquadView({
         <div class="pes-mode-pills">${formationButtons}</div>
       </div>
       <div class="squad-tactics-group">
-        <label class="squad-toolbar-label" for="squad-preset-select">TAKTIK-STIL (FIFA 17)</label>
+        <label class="squad-toolbar-label" for="squad-preset-select">TAKTIK-STIL (FIFA 16)</label>
         <select id="squad-preset-select" data-squad-preset-select>${presetOptions}</select>
       </div>
       ${selectedPlayer ? `
         <div class="squad-tactics-group">
-          <label class="squad-toolbar-label" for="squad-shirt-number">TRIKOT-NR. (${escapeHtml(selectedPlayer.name.split(' ').at(-1))})</label>
+          <label class="squad-toolbar-label" for="squad-shirt-number">TRIKOT-NR. (${escapeHtml(extractSurname(selectedPlayer.name))})</label>
           <div style="display:flex;gap:6px;align-items:center">
             <input id="squad-shirt-number" type="number" min="1" max="99" value="${Number(selectedPlayerShirt)}" data-squad-shirt-player="${escapeHtml(selectedPlayer.id)}" style="width:68px">
             <button type="button" class="button light small" data-action="save-shirt-number" data-player-id="${escapeHtml(selectedPlayer.id)}">Nr. speichern</button>
@@ -73,10 +441,17 @@ export function renderSquadView({
         </div>
       ` : ''}
       <div class="squad-tactics-group" style="margin-left:auto">
-        <button type="button" class="button primary small" data-action="auto-fill-squad">Beste 11 automatisch aufstellen</button>
+        <button type="button" class="button primary small fut-autofill-cta" data-action="auto-fill-squad">Beste 11 automatisch aufstellen</button>
       </div>
     </div>
   ` : '';
 
-  return `<section class="squad-hub"><header class="squad-heading"><div><div class="eyebrow">KADER · AUFSTELLUNG · FIFA 17 ONLINE-SYNC</div><h2>${escapeHtml(team.name)}</h2><p>${roster.length} Spieler im Kader · ${startersCount}/11 Startplätze besetzt · ${escapeHtml(activeFormation)}</p></div>${canEdit ? '<span class="squad-edit-status">AUFSTELLUNG BEARBEITEN</span>' : '<span class="squad-edit-status is-readonly">NUR ANSEHEN</span>'}</header>${tacticsToolbarHtml}<div class="squad-layout"><section class="squad-pitch-panel" aria-label="Aufstellung"><div class="squad-formation-label">${escapeHtml(activeFormation)} <span>FORMATION</span></div><div class="squad-pitch" role="group" aria-label="Fußballfeld mit elf Aufstellungsplätzen"><div class="pitch-line pitch-halfway"></div><div class="pitch-circle"></div><div class="pitch-box pitch-box-top"></div><div class="pitch-box pitch-box-bottom"></div>${pitchSlots}</div></section><aside class="squad-bench" aria-label="Bankspieler"><header><div><span class="bench-kicker">KADER</span><h3>BANK (${bench.length})</h3></div><span class="bench-roster-count">${roster.length} Spieler</span></header>${canEdit ? '<p class="squad-instruction">Spieler auf einen Platz ziehen oder antippen. Tipp auf <strong>OVR</strong> öffnet detaillierte FIFA 17 Attribute.</p>' : '<p class="squad-instruction">Aufstellung des Teams. Tipp auf <strong>OVR</strong> öffnet detaillierte FIFA 17 Attribute.</p>'}<div class="squad-bench-list">${benchCards}</div></aside></div></section>`;
+  const clubCrestHtml = renderClubCrest(team, {
+    league,
+    size: 48,
+    className: 'fut-club-crest-badge',
+    alt: `${team?.name || 'Verein'} Wappen`,
+  });
+
+  return `<section class="squad-hub fut-squad-hub${selectedPlayerId ? ' has-active-selection' : ''}" data-testid="fut-squad-hub"><header class="squad-heading fut-command-ribbon"><div class="fut-club-identity"><div class="fut-club-crest" style="background:transparent;clip-path:none;box-shadow:none;">${clubCrestHtml}</div><div class="fut-club-copy"><div class="eyebrow">ULTIMATE TEAM · SQUAD BUILDER</div><h2>${escapeHtml(team.name)}</h2><p>${roster.length} Spieler im Kader · ${startersCount}/11 Startplätze besetzt · ${escapeHtml(activeFormation)}</p></div></div><div class="fut-team-kpis" aria-label="Team-Stärke"><div class="fut-ovr-shield" title="Team-Gesamtstärke"><small>TEAM OVR</small><strong>${teamOvr}</strong></div><div class="fut-sector-pills"><span><small>ATT</small><b>${attOvr}</b></span><span><small>MID</small><b>${midOvr}</b></span><span><small>DEF</small><b>${defOvr}</b></span></div>${canEdit ? '<span class="squad-edit-status">AUFSTELLUNG BEARBEITEN</span>' : '<span class="squad-edit-status is-readonly">NUR ANSEHEN</span>'}</div></header>${tacticsToolbarHtml}<div class="squad-layout fut-stage-layout"><section class="squad-pitch-panel fut-pitch-stage" aria-label="Aufstellung"><div class="squad-formation-label fut-pitch-topbar"><div class="fut-formation-tag">${escapeHtml(activeFormation)} <span>FORMATION</span></div><div class="fut-pitch-legend"><span class="fut-legend-item is-holo">${icon('star', { size: 11 })} 90+ HOLO ICON</span><span class="fut-legend-item is-gold">84–89 GOLD RARE</span><span class="fut-legend-item is-flip">KARTE UMDREHEN</span></div></div><div class="squad-pitch fut-stadium-turf" role="group" aria-label="Fußballfeld mit elf Aufstellungsplätzen"><div class="fut-turf-glow" aria-hidden="true"></div><div class="pitch-line pitch-halfway"></div><div class="pitch-circle"></div><div class="pitch-center-spot" aria-hidden="true"></div><div class="pitch-box pitch-box-top"></div><div class="pitch-goal-box pitch-goal-box-top" aria-hidden="true"></div><div class="pitch-arc pitch-arc-top" aria-hidden="true"></div><div class="pitch-box pitch-box-bottom"></div><div class="pitch-goal-box pitch-goal-box-bottom" aria-hidden="true"></div><div class="pitch-arc pitch-arc-bottom" aria-hidden="true"></div>${pitchSlots}</div></section><aside class="squad-bench fut-bench-dock" aria-label="Bankspieler"><header><div><span class="bench-kicker">ULTIMATE RESERVES</span><h3>BANK (${bench.length})</h3></div><span class="bench-roster-count">${roster.length} Spieler</span></header>${canEdit ? '<p class="squad-instruction">Karten per Drag &amp; Drop oder Klick aufstellen. <strong>↻</strong> dreht die Karte, <strong>OVR</strong> öffnet das Vollprofil.</p>' : '<p class="squad-instruction">Aufstellung des Teams. <strong>↻</strong> dreht Karten für Detail-Stats, <strong>OVR</strong> öffnet das Vollprofil.</p>'}<div class="squad-bench-list fut-bench-grid">${benchCards}</div></aside></div></section>`;
 }

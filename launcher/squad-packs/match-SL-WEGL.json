@@ -1,0 +1,376 @@
+{
+  "schema": "super-league-match-pack-v1",
+  "generatedAt": "2026-12-06T17:01:55.829Z",
+  "lobbyCode": "SL-WEGL",
+  "fixtureId": "2026/27-r7-club-7-club-1",
+  "round": 7,
+  "hostSide": "home",
+  "home": {
+    "teamId": "club-7",
+    "teamName": "Real Madrid",
+    "managerName": "Admin",
+    "formation": "4-2-3-1",
+    "tacticalPreset": "gegenpressing",
+    "overall": 82,
+    "starters": [
+      {
+        "slot": "GK",
+        "playerId": "fm26-43252073",
+        "name": "Gianluigi Donnarumma",
+        "position": "GK",
+        "rating": 89,
+        "shirtNumber": 1
+      },
+      {
+        "slot": "LB",
+        "playerId": "fm26-fm26-fc-80170",
+        "name": "Wesley",
+        "position": "LB",
+        "rating": 81,
+        "shirtNumber": 2
+      },
+      {
+        "slot": "LCB",
+        "playerId": "fm26-98031331",
+        "name": "Manuel Akanji",
+        "position": "CB",
+        "rating": 82,
+        "shirtNumber": 4
+      },
+      {
+        "slot": "RCB",
+        "playerId": "fm26-fm26-fc-198141",
+        "name": "Bartra",
+        "position": "CB",
+        "rating": 76,
+        "shirtNumber": 27
+      },
+      {
+        "slot": "RB",
+        "playerId": "t2-club-2-p8",
+        "name": "Hugo Medina",
+        "position": "RB",
+        "rating": 77,
+        "shirtNumber": 25
+      },
+      {
+        "slot": "LCM",
+        "playerId": "fm26-fm26-fc-235353",
+        "name": "Ismaïla Sarr",
+        "position": "RW",
+        "rating": 81,
+        "shirtNumber": 11
+      },
+      {
+        "slot": "DM",
+        "playerId": "fm26-fm26-fc-235794",
+        "name": "Eberechi Eze",
+        "position": "CAM",
+        "rating": 84,
+        "shirtNumber": 10
+      },
+      {
+        "slot": "RCM",
+        "playerId": "fm26-43201830",
+        "name": "Lucas Torreira",
+        "position": "CDM",
+        "rating": 81,
+        "shirtNumber": 6
+      },
+      {
+        "slot": "LW",
+        "playerId": "fm26-28115996",
+        "name": "Morgan Rogers",
+        "position": "CAM",
+        "rating": 84,
+        "shirtNumber": 8
+      },
+      {
+        "slot": "ST",
+        "playerId": "fm26-fm26-fc-242458",
+        "name": "Artem Dovbyk",
+        "position": "ST",
+        "rating": 79,
+        "shirtNumber": 9
+      },
+      {
+        "slot": "RW",
+        "playerId": "fm26-49056282",
+        "name": "Bradley Barcola",
+        "position": "LW",
+        "rating": 85,
+        "shirtNumber": 7
+      }
+    ],
+    "bench": [
+      {
+        "playerId": "fm26-83169226",
+        "name": "Diogo Costa",
+        "position": "GK",
+        "rating": 86,
+        "shirtNumber": 12
+      },
+      {
+        "playerId": "fm26-fm26-fc-259480",
+        "name": "Ismael Saibari",
+        "position": "CAM",
+        "rating": 83,
+        "shirtNumber": 14
+      },
+      {
+        "playerId": "fm26-28066083",
+        "name": "Serge Gnabry",
+        "position": "CAM",
+        "rating": 83,
+        "shirtNumber": 21
+      },
+      {
+        "playerId": "t2-club-2-p1",
+        "name": "Sam Palmer",
+        "position": "GK",
+        "rating": 82,
+        "shirtNumber": 23
+      },
+      {
+        "playerId": "fm26-fm26-fc-272500",
+        "name": "Carlos Baleba",
+        "position": "CDM",
+        "rating": 80,
+        "shirtNumber": 13
+      },
+      {
+        "playerId": "fm26-fm26-fc-233049",
+        "name": "Jadon Sancho",
+        "position": "LW",
+        "rating": 80,
+        "shirtNumber": 17
+      },
+      {
+        "playerId": "fm26-fm26-fc-258580",
+        "name": "Muhammed Aktürkoğlu",
+        "position": "LW",
+        "rating": 80,
+        "shirtNumber": 22
+      },
+      {
+        "playerId": "fm26-83137935",
+        "name": "Francisco Trincão",
+        "position": "AMR, AMC",
+        "rating": 79,
+        "shirtNumber": 3
+      },
+      {
+        "playerId": "fm26-fm26-fc-240734",
+        "name": "Matthew O'Riley",
+        "position": "Olympique de Marseille",
+        "rating": 79,
+        "shirtNumber": 18
+      },
+      {
+        "playerId": "fm26-14094572",
+        "name": "Rodrigo Bentancur",
+        "position": "CDM",
+        "rating": 79,
+        "shirtNumber": 5
+      },
+      {
+        "playerId": "fm26-fm26-fc-224179",
+        "name": "Borja Iglesias",
+        "position": "ST",
+        "rating": 78,
+        "shirtNumber": 19
+      },
+      {
+        "playerId": "fm26-fm26-fc-236499",
+        "name": "Douglas Luiz",
+        "position": "CDM",
+        "rating": 78,
+        "shirtNumber": 15
+      }
+    ]
+  },
+  "away": {
+    "teamId": "club-1",
+    "teamName": "Manchester City",
+    "managerName": "Manager 2",
+    "formation": "4-3-3",
+    "tacticalPreset": "gegenpressing",
+    "overall": 83,
+    "starters": [
+      {
+        "slot": "GK",
+        "playerId": "fm26-19058734",
+        "name": "Alisson",
+        "position": "GK",
+        "rating": 86,
+        "shirtNumber": 1
+      },
+      {
+        "slot": "LB",
+        "playerId": "fm26-83261910",
+        "name": "Nuno Mendes",
+        "position": "LB",
+        "rating": 89,
+        "shirtNumber": 2
+      },
+      {
+        "slot": "LCB",
+        "playerId": "fm26-14167329",
+        "name": "Lisandro Martínez",
+        "position": "CB",
+        "rating": 82,
+        "shirtNumber": 4
+      },
+      {
+        "slot": "RCB",
+        "playerId": "fm26-48032198",
+        "name": "Evan N'Dicka",
+        "position": "DC",
+        "rating": 78,
+        "shirtNumber": 15
+      },
+      {
+        "slot": "RB",
+        "playerId": "fm26-67211695",
+        "name": "Theo Hernández",
+        "position": "LB",
+        "rating": 82,
+        "shirtNumber": 3
+      },
+      {
+        "slot": "LCM",
+        "playerId": "fm26-14110846",
+        "name": "Exequiel Palacios",
+        "position": "CM",
+        "rating": 83,
+        "shirtNumber": 8
+      },
+      {
+        "slot": "DM",
+        "playerId": "fm26-fm26-fc-259240",
+        "name": "Adam Wharton",
+        "position": "CM",
+        "rating": 82,
+        "shirtNumber": 13
+      },
+      {
+        "slot": "RCM",
+        "playerId": "fm26-fm26-fc-258601",
+        "name": "Mamadou Sangaré",
+        "position": "CM",
+        "rating": 81,
+        "shirtNumber": 18
+      },
+      {
+        "slot": "LW",
+        "playerId": "fm26-48042658",
+        "name": "Bryan Mbeumo",
+        "position": "RM",
+        "rating": 84,
+        "shirtNumber": 6
+      },
+      {
+        "slot": "ST",
+        "playerId": "fm26-fm26-fc-244176",
+        "name": "Deniz Undav",
+        "position": "ST",
+        "rating": 85,
+        "shirtNumber": 9
+      },
+      {
+        "slot": "RW",
+        "playerId": "fm26-14044150",
+        "name": "Paulo Dybala",
+        "position": "CAM",
+        "rating": 84,
+        "shirtNumber": 10
+      }
+    ],
+    "bench": [
+      {
+        "playerId": "fm26-fm26-fc-220710",
+        "name": "Harry Wilson",
+        "position": "RW",
+        "rating": 81,
+        "shirtNumber": 7
+      },
+      {
+        "playerId": "fm26-fm26-fc-231652",
+        "name": "Simon Banza",
+        "position": "ST",
+        "rating": 81,
+        "shirtNumber": 19
+      },
+      {
+        "playerId": "fm26-fm26-fc-254796",
+        "name": "Chukwunonso Madueke",
+        "position": "RW",
+        "rating": 80,
+        "shirtNumber": 11
+      },
+      {
+        "playerId": "t2-club-1-p18",
+        "name": "Iker Roca",
+        "position": "RW",
+        "rating": 80,
+        "shirtNumber": 17
+      },
+      {
+        "playerId": "fm26-fm26-fc-226110",
+        "name": "Nicolas Pépé",
+        "position": "RW",
+        "rating": 80,
+        "shirtNumber": 22
+      },
+      {
+        "playerId": "fm26-61043456",
+        "name": "Andrew Robertson",
+        "position": "LB",
+        "rating": 79,
+        "shirtNumber": 16
+      },
+      {
+        "playerId": "fm26-fm26-fc-266097",
+        "name": "Geny Catamo",
+        "position": "RM",
+        "rating": 79,
+        "shirtNumber": 5
+      },
+      {
+        "playerId": "fm26-fm26-fc-248793",
+        "name": "Mats Wieffer",
+        "position": "RB",
+        "rating": 79,
+        "shirtNumber": 25
+      },
+      {
+        "playerId": "fm26-fm26-fc-228092",
+        "name": "Sander Berge",
+        "position": "CDM",
+        "rating": 79,
+        "shirtNumber": 12
+      },
+      {
+        "playerId": "fm26-fm26-fc-228579",
+        "name": "Benjamin Henrichs",
+        "position": "RB",
+        "rating": 78,
+        "shirtNumber": 14
+      },
+      {
+        "playerId": "fm26-fm26-fc-273463",
+        "name": "João Gomes",
+        "position": "CDM",
+        "rating": 78,
+        "shirtNumber": 20
+      },
+      {
+        "playerId": "fm26-28103590",
+        "name": "Mason Mount",
+        "position": "CAM",
+        "rating": 78,
+        "shirtNumber": 21
+      }
+    ]
+  }
+}

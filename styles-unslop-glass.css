@@ -1,0 +1,1370 @@
+/* ============================================================================
+   SUPER LEAGUE — UNSLOP DESIGN SYSTEM
+   Deeper-Dark Midnight Obsidian + True Frosted Glassmorphism
+   Anti-Box-in-Box Craftsmanship + 100% Unified Satoshi Typography
+   Loaded LAST in index.html to unify every view cleanly.
+   ============================================================================ */
+
+:root {
+  /* Unified Font System — Satoshi + General Sans everywhere inside the app */
+  --unslop-font: 'Satoshi', 'General Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--unslop-font);
+  --font-display: var(--unslop-font);
+  --font-athletic: var(--unslop-font);
+  --font-panchang: var(--unslop-font);
+
+  /* Deeper Midnight Obsidian Canvas */
+  --bg: #02050d;
+  --bg-deep: #010308;
+  --navy-950: #030712;
+  --navy-900: #060c1a;
+  --navy-800: #0a1328;
+  --navy-700: #111e3a;
+  --sd-obsidian: #02050d;
+  --sd-obsidian-elevated: #050a18;
+
+  /* True Frosted Glassmorphism Tokens */
+  --unslop-glass-bg: rgba(6, 12, 26, 0.56);
+  --unslop-glass-bg-elevated: rgba(8, 15, 32, 0.68);
+  --unslop-glass-border: rgba(255, 255, 255, 0.065);
+  --unslop-glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --unslop-glass-blur: blur(22px) saturate(135%);
+
+  /* Subtle Surface & Hairline Divider Tokens (Anti-Box-in-Box) */
+  --unslop-inner-surface: rgba(255, 255, 255, 0.022);
+  --unslop-inner-surface-hover: rgba(255, 255, 255, 0.045);
+  --unslop-divider: rgba(255, 255, 255, 0.05);
+  --unslop-divider-strong: rgba(255, 255, 255, 0.09);
+  --unslop-active-border: rgba(232, 255, 0, 0.45);
+  --unslop-active-bg: rgba(232, 255, 0, 0.065);
+
+  /* Smooth Gradient-Blended Surface Tokens (Widgets melt into Obsidian; Buttons stay crisp & tactile) */
+  --unslop-widget-grad: radial-gradient(ellipse 76% 74% at 50% 42%, rgba(18, 36, 76, 0.42) 0%, rgba(8, 18, 40, 0.20) 54%, rgba(2, 5, 13, 0) 96%);
+  --unslop-widget-grad-hover: radial-gradient(ellipse 80% 78% at 50% 42%, rgba(24, 48, 98, 0.50) 0%, rgba(11, 24, 52, 0.26) 56%, rgba(2, 5, 13, 0) 98%);
+  --unslop-widget-feather: none;
+  --unslop-inner-grad: radial-gradient(ellipse 78% 76% at 50% 45%, rgba(18, 36, 76, 0.26) 0%, rgba(8, 16, 36, 0.10) 56%, rgba(2, 5, 13, 0) 96%);
+  --unslop-inner-grad-hover: radial-gradient(ellipse 82% 80% at 50% 45%, rgba(26, 52, 106, 0.36) 0%, rgba(12, 24, 54, 0.16) 58%, rgba(2, 5, 13, 0) 98%);
+  --unslop-btn-grad: linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.035) 100%);
+  --unslop-btn-grad-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.07) 100%);
+  --unslop-btn-primary-grad: linear-gradient(135deg, rgba(59, 130, 246, 0.42) 0%, rgba(29, 78, 216, 0.24) 100%);
+  --unslop-btn-primary-hover: linear-gradient(135deg, rgba(59, 130, 246, 0.58) 0%, rgba(37, 99, 235, 0.36) 100%);
+
+  /* Map legacy panel/border tokens onto the unslop glass system */
+  --panel: var(--unslop-glass-bg);
+  --panel-elevated: var(--unslop-glass-bg-elevated);
+  --panel-soft: var(--unslop-inner-surface);
+  --glass-border: var(--unslop-glass-border);
+  --glass-border-strong: rgba(255, 255, 255, 0.14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --line: var(--unslop-divider);
+  --line-strong: var(--unslop-divider-strong);
+  --sd-border-subtle: var(--unslop-glass-border);
+  --sd-border-hover: var(--unslop-active-border);
+  --sd-glass-surface: var(--unslop-glass-bg);
+  --sd-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sd-shadow-elevated: var(--unslop-glass-shadow);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
+  --shadow-card: var(--unslop-glass-shadow);
+  --blur-glass: var(--unslop-glass-blur);
+}
+
+/* ============================================================================
+   1. DEEPER-DARK MIDNIGHT OBSIDIAN BACKDROP & STADIUM SCRIM
+   ============================================================================ */
+
+html,
+body {
+  background: #02050d;
+  color: #f8fafc;
+  font-family: var(--unslop-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.ambient-stadium-bg {
+  background: #02050d;
+}
+
+body[data-state="app"] .stadium-photo-backdrop {
+  filter: brightness(0.42) contrast(1.08) saturate(0.82);
+}
+
+body[data-state="app"] .stadium-scrim-overlay {
+  background:
+    radial-gradient(circle at 50% 30%, rgba(3, 7, 18, 0.72) 0%, rgba(2, 5, 13, 0.90) 64%, rgba(1, 3, 8, 0.97) 100%),
+    linear-gradient(180deg, rgba(2, 5, 13, 0.86) 0%, rgba(3, 7, 18, 0.78) 48%, rgba(1, 3, 8, 0.95) 100%);
+}
+
+body[data-state="app"] .floodlight-tower {
+  opacity: 0.42;
+}
+
+body[data-state="app"] .floodlight-fog-container {
+  opacity: 0.45;
+}
+
+body[data-state="app"] .ambient-grid-mesh {
+  opacity: 0.22;
+}
+
+/* ============================================================================
+   2. SHELL CHROME & SMOOTH GRADIENT-BLENDED FROSTED GLASSMORPHISM PANELS
+   ============================================================================ */
+
+.sidebar {
+  background: linear-gradient(90deg, rgba(3, 7, 18, 0.86) 0%, rgba(3, 7, 18, 0.62) 84%, rgba(2, 5, 13, 0) 100%);
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  border-right: 1px solid transparent;
+  box-shadow: 18px 0 48px rgba(2, 5, 13, 0.62);
+}
+
+.topbar {
+  background: linear-gradient(180deg, rgba(3, 7, 18, 0.84) 0%, rgba(3, 7, 18, 0.54) 76%, rgba(2, 5, 13, 0) 100%);
+  backdrop-filter: var(--unslop-glass-blur);
+  -webkit-backdrop-filter: var(--unslop-glass-blur);
+  border-bottom: 1px solid transparent;
+  box-shadow: 0 14px 36px rgba(2, 5, 13, 0.45);
+}
+
+.app-footer {
+  border-top: 1px solid transparent;
+  background: linear-gradient(0deg, rgba(3, 7, 18, 0.52) 0%, rgba(2, 5, 13, 0) 100%);
+  color: rgba(148, 163, 184, 0.72);
+}
+
+/* Primary Outer Glass Surfaces: zero hard border/edge, smooth radial dissolve into #02050d */
+.panel,
+.widget-card,
+.dashboard-widgets-grid .widget-card,
+.magic-bento__card,
+.club-hero-card,
+.standings-panel,
+.welcome-card,
+.form-panel,
+.setup-summary,
+.dynamics-view > .panel,
+.tf-split-panel,
+.tf-cashflow-card,
+.tf-payroll-panel,
+.tf-hub-header,
+.tx-bento-header,
+.scout-hero-strip,
+.scout-europe-map-shell,
+.scout-mission-panel,
+.fm-scouting-panel,
+.career-broadcast-hub,
+.calendar-month,
+.ko-projections-panel,
+.ko-locked-header-card,
+.newshub-left,
+.newshub-center,
+.newshub-feed-col,
+.newshub-right,
+.lm-shell,
+.lm-panel,
+.lm-ticker-card {
+  background: var(--unslop-widget-grad) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  transition: background 280ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Remove Magic Bento 1px rectangular rim & border masks completely */
+.magic-bento__rim,
+.magic-bento__border {
+  display: none !important;
+  opacity: 0 !important;
+  box-shadow: none !important;
+}
+
+.widget-card:hover,
+.dashboard-widgets-grid .widget-card:hover,
+.magic-bento__card:hover {
+  background: var(--unslop-widget-grad-hover) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.dashboard-widgets-grid .widget-card-header {
+  background: transparent !important;
+  border-bottom: 0 !important;
+}
+
+/* Calm sidebar nav items blending smoothly into the sidebar gradient */
+.nav-item {
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background 240ms ease, box-shadow 240ms ease, color 200ms ease;
+}
+
+.nav-item:hover:not(.active) {
+  background: linear-gradient(90deg, rgba(148, 185, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 68%, rgba(2, 5, 13, 0) 100%);
+  border-color: transparent;
+}
+
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(232, 255, 0, 0.14) 0%, rgba(232, 255, 0, 0.04) 55%, rgba(2, 5, 13, 0) 100%);
+  border-color: transparent;
+  box-shadow: inset 2px 0 0 rgba(232, 255, 0, 0.85), 0 0 22px rgba(232, 255, 0, 0.08);
+}
+
+/* ============================================================================
+   3. ANTI-BOX-IN-BOX: ELIMINATE HARSH NESTED BORDERS & HEAVY SUB-BOXES
+   ============================================================================ */
+
+/* Panels nested inside panels become clean borderless gradient sections */
+.panel .panel,
+.panel .widget-card,
+.widget-card .panel,
+.panel .form-panel,
+.panel .setup-summary,
+.widget-card .widget-card {
+  background: var(--unslop-inner-grad);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+/* Inner KPI tiles, stat cards, mini-cards, and sub-containers — feathered gradient into background */
+.metric,
+.dyn-hero-card,
+.dyn-kpi,
+.dynamics-bento-card,
+.dynamics-bento-card.is-ring-card,
+.dynamics-impact-pill,
+.dynamics-view .dynamics-tier-col,
+.dynamics-view .dynamics-player-card,
+.dynamics-pod-card,
+.dynamics-pod-member,
+.tf-kpi-tile,
+.tf-kpi-card,
+.tf-head-stat-pill,
+.scout-kpi,
+.scout-kpi-pill,
+.calendar-stat,
+.tiers-pyramid-card,
+.ko-zone-card,
+.ko-roadmap-card,
+.ko-lock-progress-box,
+.ko-playoff-card,
+.ko-match-card,
+.pes-team-kpi-pill,
+.pes-radar-card,
+.pes-attr-group-card,
+.pes-sync-status-box,
+.pes-hex-stat-chip,
+.human-aura-mini-card,
+.note-card,
+.setup-manager-card,
+.host-card,
+.summary-callout,
+.news-club-card,
+.news-widget,
+.news-leader-box,
+.news-post-card,
+.news-comments-box,
+.widget-news-item,
+.widget-fixture-row,
+.sd-stats-matrix,
+.lm-panel .lm-stat-row,
+.lm-panel .lm-ticker-item,
+.lm-panel .lm-sub-row,
+.lm-panel .lm-pen-row,
+.lm-telemetry-strip,
+.lm-penalties-strip,
+.squad-pes-inspector-strip,
+.career-pes-sync-strip,
+.tier-direct-strip {
+  background: var(--unslop-inner-grad);
+  border: 1px solid transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: background 240ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle hairline separation for stacked list rows inside cards/widgets */
+.widget-news-item + .widget-news-item,
+.widget-fixture-row + .widget-fixture-row,
+.news-post-card + .news-post-card,
+.dynamics-view .dynamics-player-card + .dynamics-player-card,
+.lm-panel .lm-ticker-item + .lm-ticker-item,
+.lm-panel .lm-sub-row + .lm-sub-row,
+.tf-hairline-row {
+  border-top: 1px solid var(--unslop-divider);
+}
+
+/* Remove decorative neon top-accent strips & heavy inner shadows on KPI tiles */
+.tf-kpi-tile::after,
+.tf-kpi-tile.is-cobalt::after,
+.tf-kpi-tile.is-volt::after,
+.tf-kpi-tile.is-cyan::after,
+.tf-kpi-tile.is-amber::after,
+.tf-kpi-sheen {
+  opacity: 0.18;
+}
+
+.sd-stats-matrix {
+  background: rgba(2, 5, 13, 0.36);
+  border-top: 1px solid var(--unslop-divider);
+  border-bottom: 1px solid var(--unslop-divider);
+  border-left: 0;
+  border-right: 0;
+}
+
+/* Calendar grid cells & ticker days: feathered gradient instead of loud boxes */
+.calendar-day,
+.career-ticker-day {
+  background: radial-gradient(120% 120% at 50% 0%, rgba(16, 30, 62, 0.22) 0%, rgba(2, 5, 13, 0) 100%);
+  border: 1px solid transparent;
+  box-shadow: none;
+  transition: background 220ms ease, box-shadow 220ms ease;
+}
+
+.calendar-day:hover,
+.career-ticker-day:hover,
+.metric:hover,
+.dynamics-bento-card:hover,
+.dynamics-view .dynamics-player-card:hover,
+.dynamics-pod-card:hover,
+.tf-kpi-tile:hover,
+.tf-kpi-card:hover,
+.scout-kpi-pill:hover,
+.scout-kpi:hover,
+.tiers-pyramid-card:hover,
+.widget-news-item:hover,
+.widget-fixture-row:hover {
+  background: var(--unslop-inner-grad-hover);
+  border-color: transparent;
+  box-shadow: 0 0 24px rgba(14, 32, 68, 0.24);
+}
+
+/* Smooth Electric Volt gradient glow ONLY on the active selection */
+.calendar-day.is-selected,
+.career-ticker-day.is-selected-day,
+.tiers-pyramid-card.is-selected,
+.tier-tab-btn.is-active,
+.speed-pill.is-active,
+.sd-seg-pill.is-active,
+.scout-seg-tab[aria-selected="true"] {
+  border-color: transparent;
+  background: radial-gradient(130% 140% at 50% 0%, rgba(232, 255, 0, 0.20) 0%, rgba(232, 255, 0, 0.06) 60%, rgba(2, 5, 13, 0) 100%);
+  box-shadow: 0 0 22px rgba(232, 255, 0, 0.14), inset 0 1px 10px rgba(232, 255, 0, 0.14);
+}
+
+/* Smooth gradient-blended buttons, pills, and controls (no sharp box outline) */
+/* Restored crisp frosted-glass buttons, pills, and interactive controls */
+.button,
+.button.light,
+.button.ghost,
+.widget-header-btn,
+.widget-header-action-btn,
+.widget-mini-link,
+.tf-mini-action-btn,
+.tier-tab-btn,
+.speed-pill,
+.sd-seg-pill,
+.scout-seg-tab,
+.news-action-btn {
+  background: var(--unslop-btn-grad);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: background 200ms ease, border-color 200ms ease, box-shadow 220ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease;
+}
+
+.button:hover:not(:disabled),
+.button.light:hover:not(:disabled),
+.button.ghost:hover:not(:disabled),
+.widget-header-btn:hover:not(:disabled),
+.widget-header-action-btn:hover:not(:disabled),
+.widget-mini-link:hover,
+.tf-mini-action-btn:hover:not(:disabled),
+.tier-tab-btn:hover:not(.is-active),
+.speed-pill:hover:not(.is-active),
+.sd-seg-pill:hover:not(.is-active),
+.scout-seg-tab:hover:not([aria-selected="true"]),
+.news-action-btn:hover:not(:disabled) {
+  background: var(--unslop-btn-grad-hover);
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.button.primary {
+  background: var(--unslop-btn-primary-grad);
+  border: 1px solid rgba(147, 197, 253, 0.48);
+  border-top-color: rgba(255, 255, 255, 0.52);
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(2, 8, 24, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.button.primary:hover:not(:disabled) {
+  background: var(--unslop-btn-primary-hover);
+  border-color: rgba(191, 219, 254, 0.78);
+  color: #ffffff;
+  box-shadow: 0 14px 32px rgba(37, 99, 235, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transform: translateY(-1px);
+}
+
+/* Crisp Electric Volt active selection on tabs & pills */
+.tier-tab-btn.is-active,
+.speed-pill.is-active,
+.sd-seg-pill.is-active,
+.scout-seg-tab[aria-selected="true"] {
+  border-color: var(--unslop-active-border);
+  background: var(--unslop-active-bg);
+  box-shadow: 0 0 16px rgba(232, 255, 0, 0.14);
+}
+
+/* FM Continue button: feathered neon-volt gradient aura melting into dark topbar */
+.fm-continue-btn {
+  border: 1px solid transparent;
+  box-shadow:
+    0 10px 28px -6px rgba(2, 5, 13, 0.84),
+    0 0 28px 3px rgba(232, 255, 0, 0.22),
+    inset 0 1px 10px rgba(255, 255, 255, 0.28);
+  transition: background 240ms ease, box-shadow 260ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fm-continue-btn:hover:not(:disabled) {
+  border-color: transparent;
+  box-shadow:
+    0 14px 34px -6px rgba(2, 5, 13, 0.86),
+    0 0 36px 5px rgba(232, 255, 0, 0.34),
+    inset 0 1px 12px rgba(255, 255, 255, 0.38);
+}
+
+/* Inputs & selects: smooth gradient recess instead of hard outlined box */
+.sd-search-input,
+.sd-filter-select,
+.dynamics-view .dynamics-form-field select,
+.lm-sub-select {
+  background: linear-gradient(180deg, rgba(14, 26, 54, 0.34) 0%, rgba(4, 9, 22, 0.14) 100%);
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 12px rgba(2, 5, 13, 0.55), 0 0 16px rgba(10, 22, 48, 0.18);
+  transition: background 220ms ease, box-shadow 220ms ease;
+}
+
+.sd-search-input:focus,
+.sd-filter-select:focus,
+.dynamics-view .dynamics-form-field select:focus,
+.lm-sub-select:focus {
+  border-color: transparent;
+  background: linear-gradient(180deg, rgba(20, 38, 76, 0.44) 0%, rgba(6, 12, 28, 0.22) 100%);
+  box-shadow: 0 0 20px rgba(232, 255, 0, 0.16), inset 0 1px 10px rgba(232, 255, 0, 0.08);
+  outline: none;
+}
+
+/* Clean hairline tables inside glass panels */
+.player-table thead th,
+.tf-payroll-table thead th,
+.widget-mini-table thead th {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+}
+
+.player-table tbody tr,
+.tf-payroll-table tbody tr,
+.widget-mini-table tbody tr {
+  border-bottom: 1px solid var(--unslop-divider);
+}
+
+.player-table tbody tr:hover,
+.tf-payroll-table tbody tr:hover,
+.widget-mini-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.032);
+}
+
+/* Generous breathing room inside panels and headers — no hard border line */
+.panel-header,
+.widget-card-header,
+.tf-panel-head,
+.dynamics-view .dynamics-section-head,
+.scout-map-header {
+  border-bottom: 0 !important;
+  background: transparent !important;
+}
+
+/* ============================================================================
+   4. 100% UNIFIED TYPOGRAPHY (SATOSHI + GENERAL SANS + TABULAR-NUMS)
+   ============================================================================ */
+
+body,
+button,
+input,
+select,
+textarea,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.page-heading h1,
+.page-heading h2,
+.widget-card-title,
+.eyebrow,
+.sl-kicker,
+.badge,
+.pill,
+.nav-label,
+.nav-count,
+.breadcrumb,
+.breadcrumb span,
+.breadcrumb strong,
+.tf-page-head h1,
+.tf-hub-header-copy h1,
+.tf-panel-head h2,
+.tf-deck-header h2,
+.tf-kpi-value,
+.tf-kpi-value strong,
+.tf-kpi-kicker,
+.tf-kpi-pill,
+.scout-hero-title,
+.scout-section-title,
+.scout-kpi-value,
+.scout-kpi-label,
+.dynamics-view .dynamics-hero-heading h2,
+.dynamics-ring-score,
+.dynamics-view .dynamics-metric-value,
+.dynamics-view .dynamics-metric-label,
+.dynamics-view .dynamics-tier-head h3,
+.tx-bento-header h1,
+.topps-ovr-medallion strong,
+.sd-ovr-value,
+.sd-ovr-label,
+.sd-first-name,
+.sd-last-name,
+.lm-score-digits,
+.lm-pen-kicker,
+.lm-pen-score-badge,
+.metric-value,
+.metric-label,
+.calendar-stat strong,
+.tiers-pyramid-card strong,
+.sl-join-drawer-head h3,
+.sl-footer-item strong {
+  font-family: var(--unslop-font);
+}
+
+/* Override legacy !important Panchang declarations on dashboard chrome & UI */
+.brand,
+.brand > span,
+.welcome-copy h1,
+.iphone-clock-brand,
+.sl-meta-label,
+.liquid-glass-btn .sl-cta-main,
+.dynamics-ring-score,
+.dynamics-view .dynamics-metric-value,
+.tx-bento-header h1,
+.lm-pen-kicker {
+  font-family: var(--unslop-font) !important;
+}
+
+/* Preserve Panchang exclusively for the title-screen hero wordmark */
+.sl-hero-wordmark,
+.sl-hero-wordmark .sl-word-mask,
+.sl-hero-wordmark .sl-word-inner {
+  font-family: 'Panchang', var(--unslop-font) !important;
+}
+
+/* Refined typographic hierarchy: crisp headings, calm tracking */
+.page-heading h1,
+.welcome-copy h1,
+.tf-page-head h1,
+.tf-hub-header-copy h1,
+.scout-hero-title,
+.tx-bento-header h1 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.brand,
+.brand > span {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.panel-header h2,
+.widget-card-title,
+.tf-panel-head h2,
+.tf-deck-header h2,
+.scout-section-title,
+.dynamics-view .dynamics-hero-heading h2 {
+  font-weight: 700;
+  letter-spacing: -0.018em;
+}
+
+.eyebrow,
+.sl-kicker,
+.scout-eyebrow,
+.scout-section-kicker,
+.tf-kpi-kicker,
+.dynamics-view .dynamics-metric-label,
+.metric-label,
+.scout-kpi-label {
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* Tabular numerals across all KPIs, scores, prices, percentages, and tables */
+table,
+td,
+th,
+.metric-value,
+.metric-trend,
+.dyn-kpi,
+.dynamics-ring-score,
+.dynamics-ring-max,
+.dynamics-view .dynamics-metric-value,
+.dynamics-ovr-chip,
+.dynamics-bond-row strong,
+.tf-kpi-value,
+.tf-kpi-value strong,
+.tf-kpi-compact-val,
+.tf-head-stat-pill strong,
+.tf-num-cell,
+.tf-ratio-badge,
+.scout-kpi-value,
+.calendar-stat,
+.calendar-stat strong,
+.calendar-day-number,
+.nav-count,
+.tier-rank-badge,
+.sd-ovr-value,
+.sd-stats-matrix,
+.topps-ovr-medallion strong,
+.lm-score-digits,
+.lm-clock-pill,
+.lm-ticker-min,
+.lm-pen-score-badge,
+.widget-slot-ovr {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* Crisp KPI number weight & tight tracking without stretched wide glyphs */
+.metric-value,
+.dynamics-ring-score,
+.dynamics-view .dynamics-metric-value,
+.tf-kpi-value strong,
+.scout-kpi-value,
+.calendar-stat strong,
+.tiers-pyramid-card strong {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* ============================================================================
+   5. CALENDAR MATCHDAY CARD — REAL BROADCAST CHROME-HOLO (ANTI-SLOP)
+   Matte obsidian card stock + razor-thin 1px prismatic titanium edge +
+   centered Club Crest Broadcast Stage + clean flat hairline controls.
+   ============================================================================ */
+
+@keyframes mdChromeGlint {
+  0% { transform: translateX(-120%) skewX(-24deg); opacity: 0; }
+  20% { opacity: 0.42; }
+  55% { opacity: 0.22; }
+  100% { transform: translateX(220%) skewX(-24deg); opacity: 0; }
+}
+
+.human-aura-card.sl-matchday-holo {
+  position: relative !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 14px !important;
+  border: 0 !important;
+  outline: none !important;
+  background:
+    radial-gradient(64% 110% at 50% 0%, rgba(165, 243, 252, 0.055) 0%, rgba(232, 255, 0, 0.03) 38%, transparent 72%),
+    linear-gradient(180deg, rgba(13, 18, 30, 0.82) 0%, rgba(5, 8, 16, 0.56) 100%) !important;
+  box-shadow: none !important;
+  animation: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  isolation: isolate;
+}
+
+/* Borderless seamless Matchday Widget (no outer frame) */
+.human-aura-card.sl-matchday-holo::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Subtle metallic refraction sweep across matte obsidian surface */
+.md-holo-sheen {
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(165, 243, 252, 0.08) 32%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(232, 255, 0, 0.08) 68%,
+    transparent 100%
+  );
+  animation: mdChromeGlint 9.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.md-holo-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.md-holo-meta-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.md-holo-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e8ff00;
+  box-shadow: 0 0 8px rgba(232, 255, 0, 0.55);
+  flex-shrink: 0;
+}
+
+.md-holo-dot.is-ready {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.5);
+}
+
+.md-holo-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+}
+
+.md-holo-status-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8b95a7;
+}
+
+.md-holo-status-label.is-ready {
+  color: #6ee7b7;
+}
+
+/* 3-Column Centered Stadium Broadcast Stage */
+.md-holo-stage {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  padding: 24px 26px;
+}
+
+.md-holo-side {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.md-holo-side.is-home {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.md-holo-side.is-away {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.md-holo-crest {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 5px;
+}
+
+.md-holo-club-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.md-holo-club-name {
+  display: block;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: #f8fafc;
+}
+
+.md-holo-club-name .table-team-link {
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  color: #f8fafc;
+  text-decoration: none;
+}
+
+.md-holo-club-name .table-team-link:hover {
+  color: #e8ff00;
+}
+
+.md-holo-mgr-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.md-holo-side.is-home .md-holo-mgr-row {
+  justify-content: flex-end;
+}
+
+.md-holo-mgr-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #8b95a7;
+}
+
+.md-holo-ready-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.03);
+  color: #9aa4b5;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.md-holo-ready-toggle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #f8fafc;
+}
+
+.md-holo-ready-toggle .consent-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+.md-holo-ready-toggle.is-approved {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #a7f3d0;
+}
+
+.md-holo-ready-toggle.is-approved .consent-dot {
+  background: #34d399;
+}
+
+/* Center Scoreboard Core */
+.md-holo-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 158px;
+}
+
+.md-holo-center-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6b7485;
+}
+
+.md-holo-vs-emblem {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: linear-gradient(125deg, #ffffff 10%, #bae6fd 50%, #e8ff00 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1;
+}
+
+.md-holo-center-hint {
+  font-size: 11px;
+  color: #6b7485;
+}
+
+.md-holo-final-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.md-holo-final-score i {
+  font-style: normal;
+  color: #64748b;
+}
+
+.md-holo-scoreboard-form {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.md-holo-score-inputs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.md-holo-score-inputs input[type="number"] {
+  width: 54px !important;
+  height: 44px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #06080d !important;
+  color: #ffffff !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-holo-score-inputs input[type="number"]:focus {
+  border-color: rgba(232, 255, 0, 0.72) !important;
+  outline: none;
+}
+
+.md-holo-score-inputs span {
+  font-size: 18px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.md-holo-save-btn {
+  border-radius: 7px !important;
+  padding: 5px 12px !important;
+  font-size: 11px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+}
+
+.md-holo-save-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.26) !important;
+}
+
+/* Recessed Flat Broadcast Action Footer */
+.md-holo-footer {
+  position: relative;
+  z-index: 2;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: wrap;
+  padding: 12px 22px !important;
+  background: rgba(4, 6, 11, 0.78);
+  border-top: 1px solid rgba(255, 255, 255, 0.065) !important;
+}
+
+.md-holo-actions-left,
+.md-holo-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sl-matchday-holo .md-holo-btn-main,
+.sl-matchday-holo .md-holo-btn-sub,
+.sl-matchday-holo .md-holo-save-btn,
+.button:not(.fm-continue-btn):not(.liquid-glass-btn),
+.button.light:not(.fm-continue-btn):not(.liquid-glass-btn),
+.button.primary:not(.fm-continue-btn):not(.liquid-glass-btn),
+.button.ghost:not(.fm-continue-btn):not(.liquid-glass-btn) {
+  border-radius: 9px !important;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.93) 0%,
+    rgba(232, 239, 249, 0.78) 100%
+  ) !important;
+  color: #090b10 !important;
+  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  border-top-color: rgba(255, 255, 255, 0.95) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(100, 116, 139, 0.24),
+    0 6px 18px -6px rgba(0, 0, 0, 0.48) !important;
+  text-shadow: none !important;
+  font-weight: 700 !important;
+  backdrop-filter: blur(14px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+}
+
+.button:not(.fm-continue-btn):not(.liquid-glass-btn) span,
+.button:not(.fm-continue-btn):not(.liquid-glass-btn) svg {
+  color: inherit !important;
+}
+
+.button:not(.fm-continue-btn):not(.liquid-glass-btn)::before,
+.button:not(.fm-continue-btn):not(.liquid-glass-btn)::after {
+  display: none !important;
+  content: none !important;
+}
+
+.sl-matchday-holo .md-holo-btn-main:hover:not(:disabled),
+.sl-matchday-holo .md-holo-btn-sub:hover:not(:disabled),
+.sl-matchday-holo .md-holo-save-btn:hover:not(:disabled),
+.button:not(.fm-continue-btn):not(.liquid-glass-btn):hover:not(:disabled),
+.button.light:not(.fm-continue-btn):not(.liquid-glass-btn):hover:not(:disabled),
+.button.primary:not(.fm-continue-btn):not(.liquid-glass-btn):hover:not(:disabled),
+.button.ghost:not(.fm-continue-btn):not(.liquid-glass-btn):hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    rgba(242, 255, 82, 0.96) 0%,
+    rgba(226, 249, 0, 0.84) 100%
+  ) !important;
+  border-color: rgba(246, 255, 140, 0.88) !important;
+  color: #090b10 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1px rgba(132, 148, 0, 0.25),
+    0 10px 24px -6px rgba(232, 255, 0, 0.28) !important;
+  transform: translateY(-1px);
+}
+
+.button:not(.fm-continue-btn):not(.liquid-glass-btn):disabled {
+  background: linear-gradient(
+    180deg,
+    rgba(244, 246, 250, 0.34) 0%,
+    rgba(220, 228, 240, 0.22) 100%
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: rgba(9, 11, 16, 0.72) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  opacity: 0.7 !important;
+  cursor: not-allowed;
+}
+
+.topbar-account-btn.is-authenticated {
+  background: linear-gradient(
+    180deg,
+    var(--club-peak, #f2ff52) 0%,
+    var(--club-accent, #e8ff00) 100%
+  ) !important;
+  border-color: rgba(var(--club-accent-rgb, 232, 255, 0), 0.85) !important;
+  color: var(--club-accent-ink, #090b10) !important;
+}
+
+/* ============================================================================
+   6. DYNAMIC TEAM-COLOR MENU THEME (SIDEBAR, HALFTONE, TOPBAR & ACCENTS)
+   Adapts live to the active manager's club colors (including custom branding).
+   ============================================================================ */
+
+:root {
+  --club-primary: #2563EB;
+  --club-primary-rgb: 37, 99, 235;
+  --club-secondary: #0E1F47;
+  --club-secondary-rgb: 14, 31, 71;
+  --club-accent: #E8FF00;
+  --club-accent-rgb: 232, 255, 0;
+  --club-accent-ink: #06090F;
+  --club-deep: #0B1733;
+  --club-deep-rgb: 11, 23, 51;
+  --club-peak: #F4FF52;
+}
+
+.sidebar.has-halftone-bg {
+  border-right-color: rgba(var(--club-accent-rgb), 0.28) !important;
+}
+
+.sidebar.has-halftone-bg .brand small {
+  color: var(--club-accent) !important;
+}
+
+.sidebar.has-halftone-bg .brand-mark {
+  background: linear-gradient(135deg, var(--club-deep) 0%, var(--club-primary) 64%, var(--club-accent) 142%) !important;
+  border-color: rgba(var(--club-accent-rgb), 0.56) !important;
+}
+
+.sidebar.has-halftone-bg .nav-item {
+  background: linear-gradient(135deg, rgba(var(--club-deep-rgb), 0.62) 0%, rgba(5, 9, 20, 0.50) 100%) !important;
+  border-color: rgba(var(--club-primary-rgb), 0.24) !important;
+}
+
+.sidebar.has-halftone-bg .nav-item:hover:not(.active) {
+  background: linear-gradient(135deg, rgba(var(--club-deep-rgb), 0.82) 0%, rgba(var(--club-primary-rgb), 0.28) 100%) !important;
+  border-color: rgba(var(--club-accent-rgb), 0.56) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 20px rgba(2, 6, 18, 0.45),
+    0 0 14px rgba(var(--club-accent-rgb), 0.14) !important;
+}
+
+.sidebar.has-halftone-bg .nav-item.active {
+  background: linear-gradient(125deg, rgba(var(--club-deep-rgb), 0.90) 0%, rgba(var(--club-primary-rgb), 0.38) 100%) !important;
+  border-color: rgba(var(--club-accent-rgb), 0.82) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 3px 0 0 var(--club-accent),
+    0 10px 24px rgba(2, 6, 18, 0.58) !important;
+}
+
+.sidebar.has-halftone-bg .nav-icon {
+  background: rgba(var(--club-deep-rgb), 0.72) !important;
+  color: var(--club-peak) !important;
+  border-color: rgba(var(--club-primary-rgb), 0.34) !important;
+}
+
+.sidebar.has-halftone-bg .nav-item:hover .nav-icon {
+  color: var(--club-accent) !important;
+  border-color: rgba(var(--club-accent-rgb), 0.56) !important;
+}
+
+.sidebar.has-halftone-bg .nav-item.active .nav-icon {
+  background: var(--club-accent) !important;
+  color: var(--club-accent-ink) !important;
+  border-color: var(--club-accent) !important;
+  box-shadow: 0 0 14px rgba(var(--club-accent-rgb), 0.46) !important;
+}
+
+.sidebar.has-halftone-bg .nav-count {
+  background: rgba(var(--club-deep-rgb), 0.76) !important;
+  border-color: rgba(var(--club-primary-rgb), 0.34) !important;
+}
+
+.sidebar.has-halftone-bg .nav-count.is-unlocked {
+  background: rgba(var(--club-accent-rgb), 0.22) !important;
+  border-color: rgba(var(--club-accent-rgb), 0.65) !important;
+  color: var(--club-peak) !important;
+}
+
+.sidebar.has-halftone-bg .host-card {
+  background: rgba(var(--club-deep-rgb), 0.64) !important;
+  border-color: rgba(var(--club-primary-rgb), 0.28) !important;
+}
+
+.sidebar.has-halftone-bg .host-avatar,
+.topbar .top-avatar {
+  background: linear-gradient(135deg, var(--club-primary) 0%, var(--club-deep) 100%) !important;
+  border-color: rgba(var(--club-accent-rgb), 0.56) !important;
+  color: var(--club-peak) !important;
+}
+
+.topbar .breadcrumb span {
+  color: var(--club-accent) !important;
+}
+
+.topbar .fm-continue-btn,
+.topbar .mp-sync-next-btn:not(.is-ready) {
+  background: linear-gradient(180deg, var(--club-peak) 0%, var(--club-accent) 100%) !important;
+  color: var(--club-accent-ink) !important;
+  border: 1px solid rgba(var(--club-accent-rgb), 0.85) !important;
+  box-shadow:
+    0 10px 26px -6px rgba(2, 5, 13, 0.82),
+    0 0 24px 2px rgba(var(--club-accent-rgb), 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52) !important;
+}
+
+.topbar .fm-continue-btn:hover:not(:disabled),
+.topbar .mp-sync-next-btn:not(.is-ready):hover:not(:disabled) {
+  box-shadow:
+    0 14px 32px -6px rgba(2, 5, 13, 0.86),
+    0 0 32px 4px rgba(var(--club-accent-rgb), 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+.topbar .fm-continue-btn svg,
+.topbar .fm-continue-btn span,
+.topbar .mp-sync-next-btn:not(.is-ready) svg,
+.topbar .mp-sync-next-btn:not(.is-ready) span {
+  color: var(--club-accent-ink) !important;
+}
+
+.topbar .mp-sync-admin-trigger {
+  border-color: rgba(var(--club-accent-rgb), 0.45) !important;
+  background: rgba(var(--club-deep-rgb), 0.75) !important;
+  color: var(--club-peak) !important;
+}
+
+.topbar .mp-sync-admin-trigger:hover {
+  border-color: rgba(var(--club-accent-rgb), 0.8) !important;
+  background: rgba(var(--club-primary-rgb), 0.32) !important;
+}
+
+.topbar .mp-sync-countdown-pill:not(.is-urgent) {
+  border-color: rgba(var(--club-primary-rgb), 0.38) !important;
+  color: var(--club-peak) !important;
+}
+
+/* Liquid-glass white buttons smoothly tint into your club's accent color on hover */
+.sl-matchday-holo .md-holo-btn-main:hover:not(:disabled),
+.sl-matchday-holo .md-holo-btn-sub:hover:not(:disabled),
+.sl-matchday-holo .md-holo-save-btn:hover:not(:disabled),
+.button:not(.fm-continue-btn):not(.liquid-glass-btn):hover:not(:disabled),
+.button.light:not(.fm-continue-btn):not(.liquid-glass-btn):hover:not(:disabled),
+.button.primary:not(.fm-continue-btn):not(.liquid-glass-btn):hover:not(:disabled),
+.button.ghost:not(.fm-continue-btn):not(.liquid-glass-btn):hover:not(:disabled) {
+  background: linear-gradient(
+    180deg,
+    var(--club-peak) 0%,
+    var(--club-accent) 100%
+  ) !important;
+  border-color: rgba(var(--club-accent-rgb), 0.88) !important;
+  color: var(--club-accent-ink) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 10px 24px -6px rgba(var(--club-accent-rgb), 0.30) !important;
+}
+
+.md-holo-dot:not(.is-ready) {
+  background: var(--club-accent) !important;
+  box-shadow: 0 0 8px rgba(var(--club-accent-rgb), 0.55) !important;
+}
+
+.career-ticker-day.is-gate-blocked {
+  box-shadow: inset 0 2px 0 var(--club-accent) !important;
+}
+
+.human-aura-mini-card.is-blocking-now {
+  box-shadow: inset 2px 0 0 var(--club-accent) !important;
+}
+
+.md-holo-unlocked,
+.md-holo-done-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6ee7b7;
+}
+
+/* Borderless Matchday Ticker Day & Calendar Month Cell */
+.career-ticker-day.has-human-aura,
+.calendar-day.has-human-trophy-aura {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(165, 243, 252, 0.10) 0%, rgba(232, 255, 0, 0.05) 45%, rgba(6, 10, 20, 0.35) 100%) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.career-ticker-day.is-gate-blocked {
+  border: 0 !important;
+  box-shadow: inset 0 2px 0 rgba(232, 255, 0, 0.72) !important;
+  animation: none !important;
+}
+
+.calendar-cell-aura-halo {
+  width: 45% !important;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(186, 230, 253, 0.1) 40%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(232, 255, 0, 0.08) 65%,
+    transparent 100%
+  ) !important;
+  animation: mdChromeGlint 8s ease-in-out infinite !important;
+}
+
+.calendar-fixture.is-human-match {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border: 0 !important;
+  color: #f8fafc !important;
+  box-shadow: none !important;
+}
+
+.human-aura-mini-card {
+  background: linear-gradient(180deg, rgba(13, 18, 30, 0.72) 0%, rgba(6, 9, 18, 0.42) 100%) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
+.human-aura-mini-card.is-blocking-now {
+  border: 0 !important;
+  box-shadow: inset 2px 0 0 rgba(232, 255, 0, 0.72) !important;
+  animation: none !important;
+}
+
+.md-mini-matchup {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.md-mini-matchup strong {
+  color: #f8fafc;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 820px) {
+  .md-holo-stage {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 18px;
+  }
+  .md-holo-side.is-home,
+  .md-holo-side.is-away {
+    justify-content: center;
+    text-align: center;
+  }
+  .md-holo-side.is-home .md-holo-mgr-row {
+    justify-content: center;
+  }
+}

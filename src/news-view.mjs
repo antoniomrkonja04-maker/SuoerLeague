@@ -24,6 +24,19 @@ function formatTime(isoString) {
   return date.toLocaleString('de-AT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 }
 
+function deterministicCommentLikes(postId, comment, idx = 0) {
+  if (comment && Number.isFinite(Number(comment.likes))) {
+    return Math.max(0, Math.round(Number(comment.likes)));
+  }
+  const seed = `${postId || ''}|${comment?.id || ''}|${comment?.authorName || ''}|${comment?.text || ''}|${idx}`;
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return 12 + ((hash >>> 0) % 298);
+}
+
 export function renderPhoneNewsView({
   league,
   activeCategory = 'all',
@@ -125,7 +138,7 @@ export function renderPhoneNewsView({
     const commentList = post.comments ?? [];
     const commentsOpen = expandedCommentsPostId === post.id;
     const commentsMarkup = commentsOpen ? `<div class="ios-comments-box">
-      ${commentList.length ? `<div class="ios-comment-list">${commentList.map((c) => `
+      ${commentList.length ? `<div class="ios-comment-list">${commentList.map((c, idx) => `
         <div class="ios-comment-item">
           <div class="ios-comment-head">
             <strong>${escapeHtml(c.authorName)}</strong>
@@ -133,7 +146,7 @@ export function renderPhoneNewsView({
             <small>${escapeHtml(c.authorHandle || `@${String(c.authorName).toLowerCase().replace(/[^a-z0-9]/g, '_')}`)} · ${formatTime(c.createdAt)}</small>
           </div>
           <p class="ios-comment-text">${escapeHtml(c.text)}</p>
-          <div class="ios-comment-foot"><span class="news-comment-likes">[L] ${c.likes ?? Math.floor(Math.random() * 180 + 12)} Likes</span></div>
+          <div class="ios-comment-foot"><span class="news-comment-likes">${icon('heart', { size: 12, className: 'news-comment-heart-icon' })} ${deterministicCommentLikes(post.id, c, idx)} Likes</span></div>
         </div>`).join('')}</div>` : '<p class="ios-empty-note">Noch keine Antworten.</p>'}
       <div class="ios-comment-more-wrap">
         <button type="button" class="ios-sub-btn" data-action="load-more-troll-comments" data-post-id="${escapeHtml(post.id)}">
@@ -229,7 +242,7 @@ export function renderNewsView({
     const commentList = post.comments ?? [];
     const commentsOpen = expandedCommentsPostId === post.id;
     const commentsMarkup = commentsOpen ? `<div class="news-comments-box">
-      ${commentList.length ? `<div class="news-comment-list">${commentList.map((c) => `
+      ${commentList.length ? `<div class="news-comment-list">${commentList.map((c, idx) => `
         <div class="news-comment-item">
           <div class="news-comment-head">
             <strong>${escapeHtml(c.authorName)}</strong>
@@ -240,7 +253,7 @@ export function renderNewsView({
           </div>
           <p class="news-comment-text">${escapeHtml(c.text)}</p>
           <div class="news-comment-foot">
-            <span class="news-comment-likes">[L] ${c.likes ?? Math.floor(Math.random() * 320 + 8)} Likes</span>
+            <span class="news-comment-likes">${icon('heart', { size: 12, className: 'news-comment-heart-icon' })} ${deterministicCommentLikes(post.id, c, idx)} Likes</span>
           </div>
         </div>`).join('')}</div>` : '<p class="draft-sub">Noch keine Antworten. Schreibe den ersten Kommentar.</p>'}
       <div class="news-comment-actions-bar">

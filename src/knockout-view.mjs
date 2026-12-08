@@ -84,16 +84,36 @@ function renderBracketSlot(teamEntry, score, isWinner, isLoser, placeholderLabel
   `;
 }
 
-function renderMatchupCard(match, selectedMatchId = '', matchIndex = 0, defaultAwayPlaceholder = 'Offen') {
+function formatMatchTiebreakTag(match) {
+  if (!match || match.status !== 'completed') return '';
+  if (match.decidedBy === 'penalties' && match.penaltyScore) {
+    return `<span class="ko-tiebreak-badge is-pen">${match.penaltyScore.home}:${match.penaltyScore.away} i.E.</span>`;
+  }
+  if (match.decidedBy === 'extra-time' || match.extraTime) {
+    return '<span class="ko-tiebreak-badge is-et">n.V.</span>';
+  }
+  return '';
+}
+
+function isCpuMatchup(league, match) {
+  if (!league?.teams || !match?.home || !match?.away) return false;
+  const h = league.teams.find((t) => t.id === match.home.teamId);
+  const a = league.teams.find((t) => t.id === match.away.teamId);
+  return h?.managerType === 'cpu' || a?.managerType === 'cpu';
+}
+
+function renderMatchupCard(match, selectedMatchId = '', matchIndex = 0, defaultAwayPlaceholder = 'Offen', { league = null, canControl = true } = {}) {
   const completed = match.status === 'completed';
   const homeWon = completed && match.winnerTeamId === match.home?.teamId;
   const awayWon = completed && match.winnerTeamId === match.away?.teamId;
   const canSelect = Boolean(match.home && match.away);
   const isSelected = selectedMatchId === match.id;
   const sideClass = match.side === 'east' ? 'is-right' : 'is-left';
+  const showLiveBtn = canControl && canSelect && !completed;
+  const vsCpu = isCpuMatchup(league, match);
 
   return `
-    <article class="ko-match-card ${completed ? 'is-completed' : ''} ${isSelected ? 'is-selected' : ''} ${sideClass}"
+    <article class="ko-match-card ${completed ? 'is-completed' : ''} ${isSelected ? 'is-selected' : ''} ${showLiveBtn ? 'is-live-playable' : ''} ${showLiveBtn && vsCpu ? 'is-cpu-playable' : ''} ${sideClass}"
       data-slot="${matchIndex}"
       ${canSelect ? `data-action="select-ko-match" data-match-id="${escapeHtml(match.id)}" role="button" tabindex="0" aria-label="K.-o.-Spiel ${escapeHtml(match.home?.teamName || 'TBD')} gegen ${escapeHtml(match.away?.teamName || 'TBD')}"` : ''}>
       <div class="ko-match-rows">
@@ -101,6 +121,15 @@ function renderMatchupCard(match, selectedMatchId = '', matchIndex = 0, defaultA
         <div class="ko-match-divider"></div>
         ${renderBracketSlot(match.away, match.awayScore, awayWon, homeWon, defaultAwayPlaceholder)}
       </div>
+      ${completed && formatMatchTiebreakTag(match) ? `<div class="ko-card-foot">${formatMatchTiebreakTag(match)}</div>` : ''}
+      ${showLiveBtn ? `
+        <div class="ko-card-foot">
+          <button type="button" class="ko-live-ticker-btn ${vsCpu ? 'is-cpu-live' : ''}" data-action="open-ko-live-match" data-match-id="${escapeHtml(match.id)}">
+            <span class="ko-live-dot" aria-hidden="true"></span>
+            Live-Ticker spielen${vsCpu ? ' (vs. CPU)' : ''}
+          </button>
+        </div>
+      ` : ''}
     </article>
   `;
 }
@@ -344,6 +373,11 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
             <strong>#${activeMatch.home.seed} ${escapeHtml(activeMatch.home.teamName)} <i>vs.</i> #${activeMatch.away.seed} ${escapeHtml(activeMatch.away.teamName)}</strong>
           </div>
           <div class="ko-score-inputs">
+            ${activeMatch.status !== 'completed' ? `
+              <button type="button" class="button accent small ko-score-live-cta" data-action="open-ko-live-match" data-match-id="${escapeHtml(activeMatch.id)}">
+                Live-Ticker spielen${isCpuMatchup(league, activeMatch) ? ' (vs. CPU)' : ''}
+              </button>
+            ` : ''}
             <label>
               <span>${escapeHtml(activeMatch.home.teamName)}</span>
               <input type="number" name="homeScore" min="0" max="99" required value="${activeMatch.homeScore ?? 2}" aria-label="Tore ${escapeHtml(activeMatch.home.teamName)}">
@@ -377,18 +411,28 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
             const homeWon = completed && m.winnerTeamId === m.home?.teamId;
             const awayWon = completed && m.winnerTeamId === m.away?.teamId;
             const isSelected = selectedMatchId === m.id;
+            const vsCpu = isCpuMatchup(league, m);
+            const showPlayoffLive = Boolean(canControl && !completed && m.home && m.away);
             return `
-              <div class="ko-playoff-card ${completed ? 'is-completed' : ''} ${isSelected ? 'is-selected' : ''}"
+              <div class="ko-playoff-card ${completed ? 'is-completed' : ''} ${isSelected ? 'is-selected' : ''} ${showPlayoffLive ? 'is-live-playable' : ''} ${showPlayoffLive && vsCpu ? 'is-cpu-playable' : ''}"
                 data-action="select-ko-match" data-match-id="${escapeHtml(m.id)}" role="button" tabindex="0">
                 <div class="ko-playoff-card-head">
                   <span class="ko-po-tag">${escapeHtml(m.label || `Play-off ${idx + 1}`)}</span>
-                  <span class="ko-po-dest">${m.nextMatchId ? `-> Achtelfinale` : ''}</span>
+                  <span class="ko-po-dest">${completed ? formatMatchTiebreakTag(m) || 'Beendet' : (m.nextMatchId ? '-> Achtelfinale' : '')}</span>
                 </div>
                 <div class="ko-match-rows">
                   ${renderBracketSlot(m.home, m.homeScore, homeWon, awayWon, 'Gesetzt (9-16)')}
                   <div class="ko-match-divider"></div>
                   ${renderBracketSlot(m.away, m.awayScore, awayWon, homeWon, 'Ungesetzt (17-24)')}
                 </div>
+                ${showPlayoffLive ? `
+                  <div class="ko-playoff-card-actions">
+                    <button type="button" class="ko-live-ticker-btn ${vsCpu ? 'is-cpu-live' : ''}" data-action="open-ko-live-match" data-match-id="${escapeHtml(m.id)}">
+                      <span class="ko-live-dot" aria-hidden="true"></span>
+                      Live-Ticker spielen${vsCpu ? ' (vs. CPU)' : ''}
+                    </button>
+                  </div>
+                ` : ''}
               </div>
             `;
           }).join('')}
@@ -437,19 +481,19 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
         <div class="nba-bracket-grid">
           <!-- LEFT COLUMN 1: ACHTELFINALE (4 Matchups) -->
           <div class="nba-col nba-col-r16 is-left">
-            ${r16Left.map((m, i) => renderMatchupCard(m, activeMatch?.id, i, 'Sieger Play-off')).join('')}
+            ${r16Left.map((m, i) => renderMatchupCard(m, activeMatch?.id, i, 'Sieger Play-off', { league, canControl })).join('')}
           </div>
 
           <!-- LEFT COLUMN 2: VIERTELFINALE (2 Matchups) -->
           <div class="nba-col nba-col-qf is-left">
             <div class="nba-qf-pair">
-              ${qfLeft.map((m, i) => renderMatchupCard(m, activeMatch?.id, i, 'Sieger AF')).join('')}
+              ${qfLeft.map((m, i) => renderMatchupCard(m, activeMatch?.id, i, 'Sieger AF', { league, canControl })).join('')}
             </div>
           </div>
 
           <!-- LEFT COLUMN 3: HALBFINALE (1 Matchup) -->
           <div class="nba-col nba-col-sf is-left">
-            ${sfLeft ? renderMatchupCard(sfLeft, activeMatch?.id, 0, 'Sieger VF') : ''}
+            ${sfLeft ? renderMatchupCard(sfLeft, activeMatch?.id, 0, 'Sieger VF', { league, canControl }) : ''}
           </div>
 
           <!-- CENTER STAGE: ANIMATED AURA & GLITTER TROPHY + GRAND FINAL + CHAMPION -->
@@ -482,7 +526,7 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
               </div>
             </div>
 
-            <div class="nba-finals-box ${finalCompleted ? 'is-completed' : ''} ${activeMatch?.id === finalMatch.id ? 'is-selected' : ''}"
+            <div class="nba-finals-box ${finalCompleted ? 'is-completed' : ''} ${activeMatch?.id === finalMatch.id ? 'is-selected' : ''} ${canControl && !finalCompleted && finalMatch.home && finalMatch.away ? 'is-live-playable' : ''} ${canControl && !finalCompleted && isCpuMatchup(league, finalMatch) ? 'is-cpu-playable' : ''}"
               ${finalMatch.home && finalMatch.away ? `data-action="select-ko-match" data-match-id="${escapeHtml(finalMatch.id)}" role="button" tabindex="0"` : ''}>
               <div class="ko-final-header">
                 <span>ENDSPIEL</span>
@@ -505,10 +549,20 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
                   <b class="ko-finalist-score ${finalAwayWon ? 'is-gold' : ''}">${finalMatch.awayScore ?? '-'}</b>
                 </div>
               </div>
+              ${finalCompleted && formatMatchTiebreakTag(finalMatch) ? `<div class="ko-card-foot">${formatMatchTiebreakTag(finalMatch)}</div>` : ''}
+              ${canControl && !finalCompleted && finalMatch.home && finalMatch.away ? `
+                <div class="ko-final-live-cta-wrap">
+                  <button type="button" class="ko-live-ticker-btn is-final ${isCpuMatchup(league, finalMatch) ? 'is-cpu-live' : ''}" data-action="open-ko-live-match" data-match-id="${escapeHtml(finalMatch.id)}">
+                    <span class="ko-live-dot" aria-hidden="true"></span>
+                    Finale im Live-Ticker spielen
+                  </button>
+                </div>
+              ` : ''}
             </div>
 
             <div class="nba-champions-plaque ${ko.champion ? 'is-crowned' : ''}">
               <span class="nba-champions-season">${seasonLabel} · TITELTRÄGER</span>
+              <span class="nba-champions-rule" aria-hidden="true"></span>
               <h2 class="nba-champions-word">CHAMPION</h2>
               <strong class="nba-champions-club">${escapeHtml(championName)}</strong>
             </div>
@@ -516,19 +570,19 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
 
           <!-- RIGHT COLUMN 3: HALBFINALE (1 Matchup) -->
           <div class="nba-col nba-col-sf is-right">
-            ${sfRight ? renderMatchupCard(sfRight, activeMatch?.id, 0, 'Sieger VF') : ''}
+            ${sfRight ? renderMatchupCard(sfRight, activeMatch?.id, 0, 'Sieger VF', { league, canControl }) : ''}
           </div>
 
           <!-- RIGHT COLUMN 2: VIERTELFINALE (2 Matchups) -->
           <div class="nba-col nba-col-qf is-right">
             <div class="nba-qf-pair">
-              ${qfRight.map((m, i) => renderMatchupCard(m, activeMatch?.id, i, 'Sieger AF')).join('')}
+              ${qfRight.map((m, i) => renderMatchupCard(m, activeMatch?.id, i, 'Sieger AF', { league, canControl })).join('')}
             </div>
           </div>
 
           <!-- RIGHT COLUMN 1: ACHTELFINALE (4 Matchups) -->
           <div class="nba-col nba-col-r16 is-right">
-            ${r16Right.map((m, i) => renderMatchupCard(m, activeMatch?.id, i, 'Sieger Play-off')).join('')}
+            ${r16Right.map((m, i) => renderMatchupCard(m, activeMatch?.id, i, 'Sieger Play-off', { league, canControl })).join('')}
           </div>
         </div>
       </div>

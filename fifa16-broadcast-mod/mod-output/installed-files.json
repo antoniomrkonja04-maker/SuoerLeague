@@ -1,0 +1,2043 @@
+{
+  "generatedAt": "2026-12-02T23:01:09.739Z",
+  "fifaDir": "D:\\OnlineCareer\\FIFA 16",
+  "files": [
+    {
+      "relPath": "data/ui/game/globalcomponents/overlaycomponents_9/overlaycomponents_9.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 917368,
+      "finalSize": 177784,
+      "sha256": "a6245ea6b0db0b760ac69d657cdea519427699ec80bbb4f5a0dee2199fd12225",
+      "replacedCount": 44,
+      "textures": [
+        {
+          "id": "overlaycomponents_9__40",
+          "role": "lower-third-swoosh-ribbon-gray",
+          "innerFile": "40",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.57
+        },
+        {
+          "id": "overlaycomponents_9__44",
+          "role": "lower-third-gold-swoosh-ribbon",
+          "innerFile": "44",
+          "kind": "DDS",
+          "width": 256,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.05
+        },
+        {
+          "id": "overlaycomponents_9__54",
+          "role": "lower-third-swoosh-specular",
+          "innerFile": "54",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.08
+        },
+        {
+          "id": "overlaycomponents_9__57",
+          "role": "scoreline-bar-main-plate",
+          "innerFile": "57",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.68
+        },
+        {
+          "id": "overlaycomponents_9__60",
+          "role": "lower-third-gold-bar-plate",
+          "innerFile": "60",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.56
+        },
+        {
+          "id": "overlaycomponents_9__64",
+          "role": "scoreline-bar-glass-sheen",
+          "innerFile": "64",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.06
+        },
+        {
+          "id": "overlaycomponents_9__67",
+          "role": "scoreline-bar-top-shadow",
+          "innerFile": "67",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.26
+        },
+        {
+          "id": "overlaycomponents_9__75",
+          "role": "scoreline-info-bottom-bg",
+          "innerFile": "75",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.62
+        },
+        {
+          "id": "overlaycomponents_9__78",
+          "role": "scoreline-info-edge-frame",
+          "innerFile": "78",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.25
+        },
+        {
+          "id": "overlaycomponents_9__89",
+          "role": "scoreline-info-accent-plate",
+          "innerFile": "89",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 3.81
+        },
+        {
+          "id": "overlaycomponents_9__95",
+          "role": "lower-third-ea-sports-badge",
+          "innerFile": "95",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 7.1
+        },
+        {
+          "id": "overlaycomponents_9__97",
+          "role": "lower-third-fut-header-strip",
+          "innerFile": "97",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 8.1
+        },
+        {
+          "id": "overlaycomponents_9__113",
+          "role": "lower-third-mid-bar-a",
+          "innerFile": "113",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.47
+        },
+        {
+          "id": "overlaycomponents_9__116",
+          "role": "lower-third-mid-bar-b",
+          "innerFile": "116",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.65
+        },
+        {
+          "id": "overlaycomponents_9__124",
+          "role": "lower-third-gold-stretch-a",
+          "innerFile": "124",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.61
+        },
+        {
+          "id": "overlaycomponents_9__126",
+          "role": "lower-third-gold-stretch-b",
+          "innerFile": "126",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.67
+        },
+        {
+          "id": "overlaycomponents_9__129",
+          "role": "lower-third-gold-slant-cap",
+          "innerFile": "129",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.52
+        },
+        {
+          "id": "overlaycomponents_9__135",
+          "role": "lower-third-sub-bar-a",
+          "innerFile": "135",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.56
+        },
+        {
+          "id": "overlaycomponents_9__138",
+          "role": "lower-third-sub-bar-b",
+          "innerFile": "138",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.57
+        },
+        {
+          "id": "overlaycomponents_9__156",
+          "role": "crest-housing-glass-ring",
+          "innerFile": "156",
+          "kind": "DDS",
+          "width": 128,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.72
+        },
+        {
+          "id": "overlaycomponents_9__158",
+          "role": "crest-housing-gold-disk",
+          "innerFile": "158",
+          "kind": "DDS",
+          "width": 128,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 5.94
+        },
+        {
+          "id": "overlaycomponents_9__162",
+          "role": "crest-housing-dark-core",
+          "innerFile": "162",
+          "kind": "DDS",
+          "width": 128,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.3
+        },
+        {
+          "id": "overlaycomponents_9__173",
+          "role": "lower-third-top-volt-glow-bar",
+          "innerFile": "173",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.13
+        },
+        {
+          "id": "overlaycomponents_9__184",
+          "role": "lower-third-split-panel-corner",
+          "innerFile": "184",
+          "kind": "DDS",
+          "width": 128,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 3.78
+        },
+        {
+          "id": "overlaycomponents_9__191",
+          "role": "lower-third-gold-bevel-corner",
+          "innerFile": "191",
+          "kind": "DDS",
+          "width": 128,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.08
+        },
+        {
+          "id": "overlaycomponents_9__214",
+          "role": "lower-third-upper-swoosh-white",
+          "innerFile": "214",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.86
+        },
+        {
+          "id": "overlaycomponents_9__217",
+          "role": "lower-third-upper-swoosh-glass",
+          "innerFile": "217",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 0.65
+        },
+        {
+          "id": "overlaycomponents_9__228",
+          "role": "stats-panel-large-glass-bg",
+          "innerFile": "228",
+          "kind": "DDS",
+          "width": 128,
+          "height": 256,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.45
+        },
+        {
+          "id": "overlaycomponents_9__235",
+          "role": "stats-panel-header-bar",
+          "innerFile": "235",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.7
+        },
+        {
+          "id": "overlaycomponents_9__247",
+          "role": "stats-panel-dark-strip",
+          "innerFile": "247",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.82
+        },
+        {
+          "id": "overlaycomponents_9__269",
+          "role": "stats-panel-row-bar",
+          "innerFile": "269",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.49
+        },
+        {
+          "id": "overlaycomponents_9__285",
+          "role": "lower-third-thin-accent-arc",
+          "innerFile": "285",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 3.57
+        },
+        {
+          "id": "overlaycomponents_9__288",
+          "role": "lower-third-bold-accent-arc",
+          "innerFile": "288",
+          "kind": "DDS",
+          "width": 256,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.36
+        },
+        {
+          "id": "overlaycomponents_9__291",
+          "role": "lower-third-wide-gold-swoosh",
+          "innerFile": "291",
+          "kind": "DDS",
+          "width": 512,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.35
+        },
+        {
+          "id": "overlaycomponents_9__313",
+          "role": "lower-third-corner-bevel-cap",
+          "innerFile": "313",
+          "kind": "DDS",
+          "width": 64,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.64
+        },
+        {
+          "id": "overlaycomponents_9__316",
+          "role": "lower-third-diagonal-glass-plate",
+          "innerFile": "316",
+          "kind": "DDS",
+          "width": 128,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.6
+        },
+        {
+          "id": "overlaycomponents_9__319",
+          "role": "lower-third-wide-brand-banner",
+          "innerFile": "319",
+          "kind": "DDS",
+          "width": 512,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.32
+        },
+        {
+          "id": "overlaycomponents_9__321",
+          "role": "lower-third-emblem-trapezoid",
+          "innerFile": "321",
+          "kind": "DDS",
+          "width": 256,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.03
+        },
+        {
+          "id": "overlaycomponents_9__344",
+          "role": "lower-third-top-highlight-plate",
+          "innerFile": "344",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 10.92
+        },
+        {
+          "id": "overlaycomponents_9__347",
+          "role": "lower-third-bar-backing",
+          "innerFile": "347",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.77
+        },
+        {
+          "id": "overlaycomponents_9__352",
+          "role": "lower-third-wide-dark-bar",
+          "innerFile": "352",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.82
+        },
+        {
+          "id": "overlaycomponents_9__365",
+          "role": "lower-third-wide-bevel-bar",
+          "innerFile": "365",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.41
+        },
+        {
+          "id": "overlaycomponents_9__395",
+          "role": "lower-third-gold-card-plate",
+          "innerFile": "395",
+          "kind": "DDS",
+          "width": 128,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.61
+        },
+        {
+          "id": "overlaycomponents_9__402",
+          "role": "lower-third-wide-shadow-bar",
+          "innerFile": "402",
+          "kind": "DDS",
+          "width": 256,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.82
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_9002.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 87616,
+      "finalSize": 18272,
+      "sha256": "78a812278767e3e83f6b0d46549b0917f3afce1a281c075cde5d9ec8fc04fe75",
+      "replacedCount": 25,
+      "textures": [
+        {
+          "id": "overlay_9002__2",
+          "role": "scorebug-outer-shadow-bar",
+          "innerFile": "2",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 3.29
+        },
+        {
+          "id": "overlay_9002__7",
+          "role": "scorebug-left-slant-glass-cap",
+          "innerFile": "7",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.13
+        },
+        {
+          "id": "overlay_9002__8",
+          "role": "scorebug-center-glass-bar",
+          "innerFile": "8",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.55
+        },
+        {
+          "id": "overlay_9002__15",
+          "role": "scorebug-team-bar-backing-tile",
+          "innerFile": "15",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.66
+        },
+        {
+          "id": "overlay_9002__16",
+          "role": "scorebug-team-bar-slant-cap",
+          "innerFile": "16",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.33
+        },
+        {
+          "id": "overlay_9002__19",
+          "role": "scorebug-top-edge-bevel-a",
+          "innerFile": "19",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 15.99
+        },
+        {
+          "id": "overlay_9002__20",
+          "role": "scorebug-top-edge-bevel-b",
+          "innerFile": "20",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 15.99
+        },
+        {
+          "id": "overlay_9002__23",
+          "role": "scorebug-clock-slant-cap",
+          "innerFile": "23",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.09
+        },
+        {
+          "id": "overlay_9002__24",
+          "role": "scorebug-clock-backing-plate",
+          "innerFile": "24",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.12
+        },
+        {
+          "id": "overlay_9002__27",
+          "role": "scorebug-left-edge-glow",
+          "innerFile": "27",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.17
+        },
+        {
+          "id": "overlay_9002__28",
+          "role": "scorebug-top-glass-sheen",
+          "innerFile": "28",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.48
+        },
+        {
+          "id": "overlay_9002__31",
+          "role": "scorebug-diagonal-divider-slash",
+          "innerFile": "31",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.13
+        },
+        {
+          "id": "overlay_9002__32",
+          "role": "scorebug-right-slant-glass-plate",
+          "innerFile": "32",
+          "kind": "DDS",
+          "width": 64,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.82
+        },
+        {
+          "id": "overlay_9002__34",
+          "role": "scorebug-1px-top-hairline",
+          "innerFile": "34",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 0.24
+        },
+        {
+          "id": "overlay_9002__42",
+          "role": "scorebug-specular-sweep",
+          "innerFile": "42",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.13
+        },
+        {
+          "id": "overlay_9002__46",
+          "role": "scorebug-solid-accent-bar",
+          "innerFile": "46",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.87
+        },
+        {
+          "id": "overlay_9002__47",
+          "role": "scorebug-solid-accent-slant-cap",
+          "innerFile": "47",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.58
+        },
+        {
+          "id": "overlay_9002__50",
+          "role": "scorebug-translucent-glass-fill",
+          "innerFile": "50",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.8
+        },
+        {
+          "id": "overlay_9002__51",
+          "role": "scorebug-translucent-slant-cap-a",
+          "innerFile": "51",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.75
+        },
+        {
+          "id": "overlay_9002__52",
+          "role": "scorebug-translucent-slant-cap-b",
+          "innerFile": "52",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.48
+        },
+        {
+          "id": "overlay_9002__55",
+          "role": "scorebug-added-time-dropdown-bar",
+          "innerFile": "55",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.97
+        },
+        {
+          "id": "overlay_9002__56",
+          "role": "scorebug-added-time-slant-cap",
+          "innerFile": "56",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.75
+        },
+        {
+          "id": "overlay_9002__60",
+          "role": "scorebug-radial-corner-glow",
+          "innerFile": "60",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.44
+        },
+        {
+          "id": "overlay_9002__79",
+          "role": "scorebug-accent-ribbon-direct",
+          "innerFile": "79",
+          "kind": "DDS",
+          "width": 64,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.2
+        },
+        {
+          "id": "overlay_9002__86",
+          "role": "scorebug-specular-glare-lens",
+          "innerFile": "86",
+          "kind": "DDS",
+          "width": 64,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.36
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_9001.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 61760,
+      "finalSize": 13764,
+      "sha256": "8891751cdf838a5c3058f1570398c5891a2abb268c996d7374dc6409433c274e",
+      "replacedCount": 6,
+      "textures": [
+        {
+          "id": "overlay_9001__2",
+          "role": "player-nib-left-cap",
+          "innerFile": "2",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.65
+        },
+        {
+          "id": "overlay_9001__3",
+          "role": "player-nib-center-plate",
+          "innerFile": "3",
+          "kind": "DDS",
+          "width": 64,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.61
+        },
+        {
+          "id": "overlay_9001__4",
+          "role": "player-nib-right-cap",
+          "innerFile": "4",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.65
+        },
+        {
+          "id": "overlay_9001__25",
+          "role": "player-nib-slanted-card",
+          "innerFile": "25",
+          "kind": "DDS",
+          "width": 128,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.43
+        },
+        {
+          "id": "overlay_9001__27",
+          "role": "player-nib-stamina-bar-green",
+          "innerFile": "27",
+          "kind": "DDS",
+          "width": 128,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.22
+        },
+        {
+          "id": "overlay_9001__30",
+          "role": "player-nib-stamina-bar-red",
+          "innerFile": "30",
+          "kind": "DDS",
+          "width": 128,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.12
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_9003.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 55200,
+      "finalSize": 10562,
+      "sha256": "1dcae6c6026b6361ba1b298ec6ad119616de9f023403098a29ac215956a7454d",
+      "replacedCount": 5,
+      "textures": [
+        {
+          "id": "overlay_9003__29",
+          "role": "penalty-shootout-bar-tile",
+          "innerFile": "29",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.97
+        },
+        {
+          "id": "overlay_9003__30",
+          "role": "penalty-shootout-slant-cap",
+          "innerFile": "30",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.75
+        },
+        {
+          "id": "overlay_9003__32",
+          "role": "penalty-shootout-header-ribbon",
+          "innerFile": "32",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.1
+        },
+        {
+          "id": "overlay_9003__39",
+          "role": "penalty-miss-orb",
+          "innerFile": "39",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 7.42
+        },
+        {
+          "id": "overlay_9003__42",
+          "role": "penalty-score-orb",
+          "innerFile": "42",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 10.42
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_9009.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 61928,
+      "finalSize": 13834,
+      "sha256": "b2732ddc2859dda0674e9f4756aabcba1591059889d1584e939442ae9c5a94b2",
+      "replacedCount": 6,
+      "textures": [
+        {
+          "id": "overlay_9009__2",
+          "role": "player-nib-right-cap-a",
+          "innerFile": "2",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.65
+        },
+        {
+          "id": "overlay_9009__3",
+          "role": "player-nib-right-center-plate",
+          "innerFile": "3",
+          "kind": "DDS",
+          "width": 64,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.61
+        },
+        {
+          "id": "overlay_9009__4",
+          "role": "player-nib-right-cap-b",
+          "innerFile": "4",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.65
+        },
+        {
+          "id": "overlay_9009__25",
+          "role": "player-nib-right-slanted-card",
+          "innerFile": "25",
+          "kind": "DDS",
+          "width": 128,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.43
+        },
+        {
+          "id": "overlay_9009__27",
+          "role": "player-nib-right-stamina-green",
+          "innerFile": "27",
+          "kind": "DDS",
+          "width": 128,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.22
+        },
+        {
+          "id": "overlay_9009__30",
+          "role": "player-nib-right-stamina-red",
+          "innerFile": "30",
+          "kind": "DDS",
+          "width": 128,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.12
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_9075.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 34280,
+      "finalSize": 7640,
+      "sha256": "6ad52efe1a53c72d8384af56b095577d91123a091aa1975ffd0f587491fa848c",
+      "replacedCount": 3,
+      "textures": [
+        {
+          "id": "overlay_9075__17",
+          "role": "goal-update-banner-plate",
+          "innerFile": "17",
+          "kind": "DDS",
+          "width": 256,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.05
+        },
+        {
+          "id": "overlay_9075__18",
+          "role": "goal-update-banner-cap-left",
+          "innerFile": "18",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.62
+        },
+        {
+          "id": "overlay_9075__19",
+          "role": "goal-update-banner-cap-right",
+          "innerFile": "19",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.68
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_9098.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 112552,
+      "finalSize": 27486,
+      "sha256": "6f0af7491c2dc6c02fa4173280ecfbfa95a31757c5a81c57756eb0f459957220",
+      "replacedCount": 3,
+      "textures": [
+        {
+          "id": "overlay_9098__6",
+          "role": "goalline-tech-banner-bg",
+          "innerFile": "6",
+          "kind": "DDS",
+          "width": 256,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.44
+        },
+        {
+          "id": "overlay_9098__12",
+          "role": "goalline-tech-banner-plate",
+          "innerFile": "12",
+          "kind": "DDS",
+          "width": 256,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.57
+        },
+        {
+          "id": "overlay_9098__18",
+          "role": "goalline-tech-specular-overlay",
+          "innerFile": "18",
+          "kind": "DDS",
+          "width": 256,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.14
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_9106.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 99280,
+      "finalSize": 20121,
+      "sha256": "26b068f5fe584c95a03ab835f64dbaf8b04a6342956383cbc79576fb029d8922",
+      "replacedCount": 3,
+      "textures": [
+        {
+          "id": "overlay_9106__12",
+          "role": "substitution-off-red-banner",
+          "innerFile": "12",
+          "kind": "DDS",
+          "width": 512,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.57
+        },
+        {
+          "id": "overlay_9106__18",
+          "role": "substitution-on-green-banner",
+          "innerFile": "18",
+          "kind": "DDS",
+          "width": 512,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.64
+        },
+        {
+          "id": "overlay_9106__23",
+          "role": "substitution-secondary-banner",
+          "innerFile": "23",
+          "kind": "DDS",
+          "width": 256,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.53
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_8002.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 82624,
+      "finalSize": 19066,
+      "sha256": "8cad35fc0899778f4b0d7e82ff9ee68c22bb85fb26aeda61ba725aaaaf61dded",
+      "replacedCount": 20,
+      "textures": [
+        {
+          "id": "overlay_8002__2",
+          "role": "fut-scorebug-outer-shadow",
+          "innerFile": "2",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 3.29
+        },
+        {
+          "id": "overlay_8002__7",
+          "role": "fut-scorebug-left-slant-cap",
+          "innerFile": "7",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.13
+        },
+        {
+          "id": "overlay_8002__8",
+          "role": "fut-scorebug-center-glass-bar",
+          "innerFile": "8",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.55
+        },
+        {
+          "id": "overlay_8002__15",
+          "role": "fut-scorebug-team-backing-tile",
+          "innerFile": "15",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.66
+        },
+        {
+          "id": "overlay_8002__16",
+          "role": "fut-scorebug-team-slant-cap",
+          "innerFile": "16",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.33
+        },
+        {
+          "id": "overlay_8002__19",
+          "role": "fut-scorebug-top-edge-a",
+          "innerFile": "19",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 15.99
+        },
+        {
+          "id": "overlay_8002__20",
+          "role": "fut-scorebug-top-edge-b",
+          "innerFile": "20",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 15.99
+        },
+        {
+          "id": "overlay_8002__23",
+          "role": "fut-scorebug-clock-slant-cap",
+          "innerFile": "23",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.09
+        },
+        {
+          "id": "overlay_8002__24",
+          "role": "fut-scorebug-clock-backing",
+          "innerFile": "24",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.12
+        },
+        {
+          "id": "overlay_8002__27",
+          "role": "fut-scorebug-bottom-glow-direct",
+          "innerFile": "27",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.71
+        },
+        {
+          "id": "overlay_8002__30",
+          "role": "fut-scorebug-left-glow",
+          "innerFile": "30",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.17
+        },
+        {
+          "id": "overlay_8002__33",
+          "role": "fut-scorebug-diagonal-divider",
+          "innerFile": "33",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.13
+        },
+        {
+          "id": "overlay_8002__34",
+          "role": "fut-scorebug-right-slant-plate",
+          "innerFile": "34",
+          "kind": "DDS",
+          "width": 64,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.82
+        },
+        {
+          "id": "overlay_8002__36",
+          "role": "fut-scorebug-1px-hairline",
+          "innerFile": "36",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 0.24
+        },
+        {
+          "id": "overlay_8002__44",
+          "role": "fut-scorebug-specular-sweep",
+          "innerFile": "44",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.13
+        },
+        {
+          "id": "overlay_8002__48",
+          "role": "fut-scorebug-dark-backing",
+          "innerFile": "48",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.66
+        },
+        {
+          "id": "overlay_8002__49",
+          "role": "fut-scorebug-accent-strip",
+          "innerFile": "49",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.63
+        },
+        {
+          "id": "overlay_8002__50",
+          "role": "fut-scorebug-trapezoid-header",
+          "innerFile": "50",
+          "kind": "DDS",
+          "width": 128,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.1
+        },
+        {
+          "id": "overlay_8002__71",
+          "role": "fut-scorebug-accent-ribbon",
+          "innerFile": "71",
+          "kind": "DDS",
+          "width": 64,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.2
+        },
+        {
+          "id": "overlay_8002__79",
+          "role": "fut-scorebug-specular-glare",
+          "innerFile": "79",
+          "kind": "DDS",
+          "width": 64,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.36
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_6002.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 61680,
+      "finalSize": 11222,
+      "sha256": "35d6aef90da64a256b3be368f2027764cdf1743607220cd78772a62825f5d17e",
+      "replacedCount": 14,
+      "textures": [
+        {
+          "id": "overlay_6002__5",
+          "role": "epl-scorebug-logo-chrome-cap",
+          "innerFile": "5",
+          "kind": "DDS",
+          "width": 128,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.81
+        },
+        {
+          "id": "overlay_6002__11",
+          "role": "epl-scorebug-main-bar-center",
+          "innerFile": "11",
+          "kind": "DDS",
+          "width": 64,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 3.57
+        },
+        {
+          "id": "overlay_6002__12",
+          "role": "epl-scorebug-main-bar-curve-in",
+          "innerFile": "12",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 3.67
+        },
+        {
+          "id": "overlay_6002__13",
+          "role": "epl-scorebug-main-bar-curve-out",
+          "innerFile": "13",
+          "kind": "DDS",
+          "width": 64,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 3.39
+        },
+        {
+          "id": "overlay_6002__16",
+          "role": "epl-scorebug-addedtime-bar",
+          "innerFile": "16",
+          "kind": "DDS",
+          "width": 64,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.15
+        },
+        {
+          "id": "overlay_6002__17",
+          "role": "epl-scorebug-addedtime-curve-in",
+          "innerFile": "17",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.8
+        },
+        {
+          "id": "overlay_6002__18",
+          "role": "epl-scorebug-addedtime-curve-out",
+          "innerFile": "18",
+          "kind": "DDS",
+          "width": 64,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.94
+        },
+        {
+          "id": "overlay_6002__21",
+          "role": "epl-scorebug-score-cap-left",
+          "innerFile": "21",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.53
+        },
+        {
+          "id": "overlay_6002__23",
+          "role": "epl-scorebug-score-cap-right",
+          "innerFile": "23",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.79
+        },
+        {
+          "id": "overlay_6002__26",
+          "role": "epl-scorebug-score-plate-center",
+          "innerFile": "26",
+          "kind": "DDS",
+          "width": 64,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.63
+        },
+        {
+          "id": "overlay_6002__29",
+          "role": "epl-scorebug-clock-plate-left",
+          "innerFile": "29",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.46
+        },
+        {
+          "id": "overlay_6002__30",
+          "role": "epl-scorebug-clock-plate-center",
+          "innerFile": "30",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.47
+        },
+        {
+          "id": "overlay_6002__50",
+          "role": "epl-scorebug-specular-wing",
+          "innerFile": "50",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.88
+        },
+        {
+          "id": "overlay_6002__53",
+          "role": "epl-scorebug-corner-bevel",
+          "innerFile": "53",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.89
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_7002.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 117632,
+      "finalSize": 27645,
+      "sha256": "3872774f034430b5a659aa815da6dccf5ca867abad6fec3375b75fc7b3fa5396",
+      "replacedCount": 11,
+      "textures": [
+        {
+          "id": "overlay_7002__2",
+          "role": "bl-scorebug-team-plate-cap",
+          "innerFile": "2",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.45
+        },
+        {
+          "id": "overlay_7002__3",
+          "role": "bl-scorebug-team-plate-stretch",
+          "innerFile": "3",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.48
+        },
+        {
+          "id": "overlay_7002__4",
+          "role": "bl-scorebug-dark-endcap",
+          "innerFile": "4",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.64
+        },
+        {
+          "id": "overlay_7002__9",
+          "role": "bl-scorebug-clock-plate-cap",
+          "innerFile": "9",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.36
+        },
+        {
+          "id": "overlay_7002__10",
+          "role": "bl-scorebug-clock-plate-stretch",
+          "innerFile": "10",
+          "kind": "DDS",
+          "width": 32,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.35
+        },
+        {
+          "id": "overlay_7002__31",
+          "role": "bl-scorebug-red-accent-left",
+          "innerFile": "31",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.87
+        },
+        {
+          "id": "overlay_7002__32",
+          "role": "bl-scorebug-red-accent-right",
+          "innerFile": "32",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.86
+        },
+        {
+          "id": "overlay_7002__45",
+          "role": "bl-scorebug-divider-bevel",
+          "innerFile": "45",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.69
+        },
+        {
+          "id": "overlay_7002__48",
+          "role": "bl-scorebug-shadow-tile",
+          "innerFile": "48",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.52
+        },
+        {
+          "id": "overlay_7002__57",
+          "role": "bl-scorebug-crest-disk",
+          "innerFile": "57",
+          "kind": "DDS",
+          "width": 128,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.23
+        },
+        {
+          "id": "overlay_7002__65",
+          "role": "bl-scorebug-radial-glow",
+          "innerFile": "65",
+          "kind": "DDS",
+          "width": 32,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.59
+        }
+      ]
+    },
+    {
+      "relPath": "data/ui/game/overlays/overlay_7004.big",
+      "compression": "chunkzip2",
+      "uncompressedSize": 19792,
+      "finalSize": 4891,
+      "sha256": "8098de3c58a91cb117183ab140fa1a59572340c87b936c51f577a04c61bd94c3",
+      "replacedCount": 1,
+      "textures": [
+        {
+          "id": "overlay_7004__2",
+          "role": "tv-broadcast-watermark-bug",
+          "innerFile": "2",
+          "kind": "DDS",
+          "width": 128,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 5.04
+        }
+      ]
+    },
+    {
+      "relPath": "data/sceneassets/wipe3d/wipe_0_10_textures.rx3",
+      "compression": "chunkzip2",
+      "uncompressedSize": 48720,
+      "finalSize": 21556,
+      "sha256": "6a264eeefac7a9cb6b0190f7e8d325818d6c339fbf8e7ad9aa0608b7fca17e82",
+      "replacedCount": 5,
+      "textures": [
+        {
+          "id": "wipe_0_10_textures__ballwhite",
+          "role": "replay-wipe-3d-ball-shell",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 32,
+          "height": 32,
+          "format": "DXT1",
+          "mipCount": 6,
+          "rmse": 1.5
+        },
+        {
+          "id": "wipe_0_10_textures__dust",
+          "role": "replay-wipe-3d-particles",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 64,
+          "height": 64,
+          "format": "DXT5",
+          "mipCount": 7,
+          "rmse": 1.37
+        },
+        {
+          "id": "wipe_0_10_textures__glow_color",
+          "role": "replay-wipe-3d-lens-flare",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 128,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 8,
+          "rmse": 1.45
+        },
+        {
+          "id": "wipe_0_10_textures__ringgray",
+          "role": "replay-wipe-3d-ring-metal",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 64,
+          "height": 64,
+          "format": "DXT1",
+          "mipCount": 7,
+          "rmse": 4.59
+        },
+        {
+          "id": "wipe_0_10_textures__filament",
+          "role": "replay-wipe-3d-light-streak",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 64,
+          "height": 32,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 4.84
+        }
+      ]
+    },
+    {
+      "relPath": "data/sceneassets/wipe3d/wipe_0_1_textures.rx3",
+      "compression": "chunkzip2",
+      "uncompressedSize": 24736,
+      "finalSize": 9197,
+      "sha256": "a0d17e27204b6c428703c4782a0e20640c845a6f06ae02bd8d51864a45d50a49",
+      "replacedCount": 1,
+      "textures": [
+        {
+          "id": "wipe_0_1_textures__glow_color",
+          "role": "replay-wipe-3d-alt-flare",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 128,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 8,
+          "rmse": 1.45
+        }
+      ]
+    },
+    {
+      "relPath": "data/sceneassets/presentation/fe_0.rx3",
+      "compression": "chunkzip2",
+      "uncompressedSize": 421584,
+      "finalSize": 44531,
+      "sha256": "e2f5cd6a0057aded891a5ed107d66a34d778999d0a6fa2bc3420d022d4c5f4e6",
+      "replacedCount": 8,
+      "textures": [
+        {
+          "id": "fe_0__radar_00",
+          "role": "radar-pitch-2d-wide",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.19
+        },
+        {
+          "id": "fe_0__radar_01",
+          "role": "radar-pitch-3d-wide",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.62
+        },
+        {
+          "id": "fe_0__radar_02",
+          "role": "radar-pitch-2d-tall",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 256,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.92
+        },
+        {
+          "id": "fe_0__radar_03",
+          "role": "radar-pitch-3d-tall",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 256,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.5
+        },
+        {
+          "id": "fe_0__radar_23",
+          "role": "radar-pitch-2d-wide-b",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.87
+        },
+        {
+          "id": "fe_0__radar_24",
+          "role": "radar-pitch-3d-wide-b",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 128,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.45
+        },
+        {
+          "id": "fe_0__radar_25",
+          "role": "radar-pitch-2d-tall-b",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 256,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 1.91
+        },
+        {
+          "id": "fe_0__radar_26",
+          "role": "radar-pitch-3d-tall-b",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 256,
+          "format": "DXT5",
+          "mipCount": 1,
+          "rmse": 2.22
+        }
+      ]
+    },
+    {
+      "relPath": "data/sceneassets/presentation/fe_1.rx3",
+      "compression": "chunkzip2",
+      "uncompressedSize": 69136,
+      "finalSize": 21407,
+      "sha256": "55fd074ac6c17763740e4b63d01a22d09ae76dca29824c7ae2250ee492ce9fe7",
+      "replacedCount": 7,
+      "textures": [
+        {
+          "id": "fe_1__shotpowerbar_0",
+          "role": "shot-power-bar-frame-home",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 16,
+          "format": "A8R8G8B8",
+          "mipCount": 1,
+          "rmse": 0
+        },
+        {
+          "id": "fe_1__shotpowerbar_1",
+          "role": "shot-power-fill-low",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 8,
+          "height": 8,
+          "format": "A8R8G8B8",
+          "mipCount": 1,
+          "rmse": 0
+        },
+        {
+          "id": "fe_1__shotpowerbar_2",
+          "role": "shot-power-fill-mid",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 8,
+          "height": 8,
+          "format": "A8R8G8B8",
+          "mipCount": 1,
+          "rmse": 0
+        },
+        {
+          "id": "fe_1__shotpowerbar_3",
+          "role": "shot-power-fill-high",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 8,
+          "height": 8,
+          "format": "A8R8G8B8",
+          "mipCount": 1,
+          "rmse": 0
+        },
+        {
+          "id": "fe_1__shotpowerbar_4",
+          "role": "shot-power-bar-frame-away",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 16,
+          "format": "A8R8G8B8",
+          "mipCount": 1,
+          "rmse": 0
+        },
+        {
+          "id": "fe_1__shotpowerbar_6",
+          "role": "shot-power-bar-compact-left",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 16,
+          "format": "A8R8G8B8",
+          "mipCount": 1,
+          "rmse": 0
+        },
+        {
+          "id": "fe_1__shotpowerbar_7",
+          "role": "shot-power-bar-compact-right",
+          "innerFile": "(standalone RX3)",
+          "kind": "RX3",
+          "width": 256,
+          "height": 16,
+          "format": "A8R8G8B8",
+          "mipCount": 1,
+          "rmse": 0
+        }
+      ]
+    }
+  ],
+  "bhFiles": [
+    {
+      "bhName": "data_front_end.bh",
+      "totalEntries": 3934,
+      "hiddenEntries": [
+        {
+          "index": 1048,
+          "name": "data/ui/game/globalcomponents/overlaycomponents_9/overlaycomponents_9.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1170,
+          "name": "data/ui/game/overlays/overlay_9002.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1169,
+          "name": "data/ui/game/overlays/overlay_9001.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1171,
+          "name": "data/ui/game/overlays/overlay_9003.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1173,
+          "name": "data/ui/game/overlays/overlay_9009.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1225,
+          "name": "data/ui/game/overlays/overlay_9075.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1245,
+          "name": "data/ui/game/overlays/overlay_9098.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1252,
+          "name": "data/ui/game/overlays/overlay_9106.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1156,
+          "name": "data/ui/game/overlays/overlay_8002.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1051,
+          "name": "data/ui/game/overlays/overlay_6002.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1103,
+          "name": "data/ui/game/overlays/overlay_7002.big",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 1104,
+          "name": "data/ui/game/overlays/overlay_7004.big",
+          "wasAlreadyHidden": true
+        }
+      ]
+    },
+    {
+      "bhName": "data_graphic2.bh",
+      "totalEntries": 3347,
+      "hiddenEntries": [
+        {
+          "index": 292,
+          "name": "data/sceneassets/wipe3d/wipe_0_10_textures.rx3",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 293,
+          "name": "data/sceneassets/wipe3d/wipe_0_1_textures.rx3",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 2700,
+          "name": "data/sceneassets/presentation/fe_0.rx3",
+          "wasAlreadyHidden": true
+        },
+        {
+          "index": 2701,
+          "name": "data/sceneassets/presentation/fe_1.rx3",
+          "wasAlreadyHidden": true
+        }
+      ]
+    }
+  ],
+  "fifaLibVerified": true
+}

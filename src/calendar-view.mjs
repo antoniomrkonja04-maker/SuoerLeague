@@ -1,15 +1,99 @@
 import { isTransferWindowOpen, rankTeamsFromResults } from './transfer-core.mjs';
 import { getTopScorers, getTopAssisters } from './calendar-core.mjs';
-import { calculateTeamPesStrength, ESL_LOGO_ASSET_PATH, getManagerSyncSummary } from './pes-core.mjs';
-import { renderEslBroadcastScoreboard, renderFifa15BrowserArena } from './pes-view.mjs';
+import { getNextSeasonLabel, isSeasonReadyForRollover } from './season-progression-core.mjs';
+import { canAdminSimulate, getHumanManagerTeams } from './sim-consent-core.mjs';
+import { isTodaysHumanFixture } from './matchday-core.mjs';
+import { findNextHumanVsHumanMatchday } from './multiplayer-sync-core.mjs';
+import { formatGermanDate } from './time-sim-core.mjs';
+import { renderClubCrest } from './club-crests.mjs';
 import { icon } from './icons.mjs';
 
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 function dateOnly(value) { return String(value ?? '').slice(0, 10); }
 
+export function renderHallOfFamePanel(league) {
+  const history = Array.isArray(league?.seasonHistory) ? [...league.seasonHistory].reverse() : [];
+  const currentSeason = league?.season || '2026/27';
+  const standings = rankTeamsFromResults(league?.teams ?? [], league?.matchHistory ?? []);
+  const currentLeader = standings[0] || null;
+  const currentTopScorer = getTopScorers(league, 1)[0] || null;
+
+  const cardsHtml = history.length
+    ? history.map((entry) => {
+      const leagueChamp = entry.leagueChampion;
+      const koChamp = entry.knockoutChampion;
+      const scorer = entry.topScorer;
+      const assister = entry.topAssister;
+      const top4 = Array.isArray(entry.standingsTop4) ? entry.standingsTop4 : [];
+
+      return `
+        <article class="hall-of-fame-card" data-season="${escapeHtml(entry.season)}">
+          <header class="hof-card-head">
+            <span class="hof-season-pill">${icon('knockout', { size: 13 })} SAISON ${escapeHtml(entry.season)}</span>
+            <small class="hof-completed-at">Abgeschlossen</small>
+          </header>
+          <div class="hof-honors-grid">
+            <div class="hof-honor-box is-champion">
+              <small>LIGA-MEISTER</small>
+              <strong>${escapeHtml(leagueChamp?.teamName || '—')}</strong>
+              <span>${leagueChamp ? `${leagueChamp.points} Pkt · TD ${leagueChamp.goalDifference >= 0 ? `+${leagueChamp.goalDifference}` : leagueChamp.goalDifference}` : '—'}</span>
+            </div>
+            <div class="hof-honor-box is-ko">
+              <small>K.-O.-CHAMPION</small>
+              <strong>${escapeHtml(koChamp?.teamName || leagueChamp?.teamName || '—')}</strong>
+              <span>${koChamp?.runnerUpTeamName ? `Finale vs ${escapeHtml(koChamp.runnerUpTeamName)}` : 'Super League Krone'}</span>
+            </div>
+            <div class="hof-honor-box is-boot">
+              <small>GOLDEN BOOT · TORJÄGER</small>
+              <strong>${escapeHtml(scorer?.playerName || '—')}</strong>
+              <span>${scorer ? `${scorer.goals} Tore${scorer.teamName ? ` · ${escapeHtml(scorer.teamName)}` : ''}` : '—'}</span>
+            </div>
+            <div class="hof-honor-box is-playmaker">
+              <small>TOP-VORLAGENGEBER</small>
+              <strong>${escapeHtml(assister?.playerName || '—')}</strong>
+              <span>${assister ? `${assister.assists} Vorlagen${assister.teamName ? ` · ${escapeHtml(assister.teamName)}` : ''}` : '—'}</span>
+            </div>
+          </div>
+          ${top4.length ? `
+            <div class="hof-top4-strip">
+              ${top4.map((row) => `<span class="hof-top4-chip">#${row.rank} ${escapeHtml(row.teamName)} (${row.points})</span>`).join('')}
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }).join('')
+    : `
+      <div class="hof-empty-preview">
+        <div class="hof-empty-copy">
+          <strong>Saison ${escapeHtml(currentSeason)}</strong>
+          <p>Nach Spieltag 58 werden Meister, K.-o.-Sieger und Torjäger hier archiviert.</p>
+        </div>
+        <div class="hof-live-snapshot">
+          <span>Spitzenreiter: <strong>${escapeHtml(currentLeader?.teamName || '—')}</strong> (${currentLeader?.points ?? 0} Pkt)</span>
+          <span>Golden Boot: <strong>${escapeHtml(currentTopScorer?.playerName || 'Offen')}</strong>${currentTopScorer ? ` (${currentTopScorer.goals} Tore)` : ''}</span>
+        </div>
+      </div>
+    `;
+
+  return `
+    <section class="panel hall-of-fame-panel" data-testid="hall-of-fame-panel" aria-label="Hall of Fame und Saison-Historie">
+      <div class="panel-header">
+        <div>
+          <h2>Hall of Fame</h2>
+          <span>${history.length} ${history.length === 1 ? 'Saison' : 'Saisons'}</span>
+        </div>
+      </div>
+      <div class="calendar-panel-body hall-of-fame-list">
+        ${cardsHtml}
+      </div>
+    </section>
+  `;
+}
+
 export function renderStandingsTable(league, { compact = false, subTab = 'table' } = {}) {
   const standings = rankTeamsFromResults(league?.teams ?? [], league?.matchHistory ?? []);
+  const seasonLabel = league?.season || '2026/27';
 
   if (subTab === 'scorers') {
     const topScorers = getTopScorers(league, 25);
@@ -40,7 +124,7 @@ export function renderStandingsTable(league, { compact = false, subTab = 'table'
       <div class="panel-header">
         <div>
           <h2>Offizielle Torjägerliste &amp; Scorer</h2>
-          <span>TOP 25 TORSCHÜTZEN · SAISON 2026/27</span>
+          <span>TOP 25 TORSCHÜTZEN · SAISON ${escapeHtml(seasonLabel)}</span>
         </div>
         <div class="table-subtab-switch">
           <button type="button" class="button light small" data-action="set-table-subtab" data-subtab="table">Ligatabelle</button>
@@ -68,12 +152,20 @@ export function renderStandingsTable(league, { compact = false, subTab = 'table'
   }
 
   const rows = (compact ? standings.slice(0, 30) : standings).map((row) => {
-    const zone = row.rank <= 8 ? 'direct-knockout' : row.rank <= 24 ? 'playoff' : 'eliminated';
+    const zone = row.rank <= 8
+      ? 'direct-knockout'
+      : row.rank <= 24
+        ? 'playoff'
+        : row.rank <= 27
+          ? 'eliminated'
+          : 'relegation';
     const zoneBadge = row.rank <= 8
       ? '<span class="qual-badge is-knockout" title="Direkte Qualifikation für das Achtelfinale (Plätze 1–8)">Achtelfinale</span>'
       : row.rank <= 24
         ? '<span class="qual-badge is-playoff" title="K.-o.-Phasen Play-offs (Plätze 9–24)">Play-offs</span>'
-        : '<span class="qual-badge is-eliminated" title="Ausgeschieden nach Ligaphase (Plätze 25–30)">Ausgeschieden</span>';
+        : row.rank <= 27
+          ? '<span class="qual-badge is-eliminated" title="Ausgeschieden nach Ligaphase (Plätze 25–27)">Ausgeschieden</span>'
+          : '<span class="qual-badge is-relegation" title="Direkter Abstieg in Tier 2 (Plätze 28–30)">Abstieg (Tier 2)</span>';
     const diff = row.goalsFor - row.goalsAgainst;
     const formBadges = (row.form ?? []).map((result) => `<span class="form-pill is-${result.toLowerCase()}" aria-label="${result}">${result}</span>`).join('') || '<span class="draft-sub">—</span>';
     return `<tr class="standings-row is-${zone}" data-team-id="${escapeHtml(row.teamId)}" data-qualification="${zone}">
@@ -100,7 +192,7 @@ export function renderStandingsTable(league, { compact = false, subTab = 'table'
     <div class="panel-header">
       <div>
         <h2>Ligatabelle</h2>
-        <span>58 SPIELTAGE · 30 TEAMS</span>
+        <span>Saison ${escapeHtml(seasonLabel)} · 30 Teams</span>
       </div>
       <div class="table-subtab-switch">
         <button type="button" class="button primary small" data-action="set-table-subtab" data-subtab="table">Ligatabelle</button>
@@ -108,9 +200,10 @@ export function renderStandingsTable(league, { compact = false, subTab = 'table'
       </div>
     </div>
     <div class="standings-legend" aria-label="Tabellenlegende">
-      <span class="legend-item is-knockout"><b>●</b> Grün/Gold: Direktes Achtelfinale (Plätze 1–8)</span>
-      <span class="legend-item is-playoff"><b>●</b> Blau: K.-o.-Phasen Play-offs (Plätze 9–24)</span>
-      <span class="legend-item is-eliminated"><b>○</b> Grau: Ausgeschieden (Plätze 25–30)</span>
+      <span class="legend-item is-knockout"><b>●</b> 1–8 Achtelfinale</span>
+      <span class="legend-item is-playoff"><b>●</b> 9–24 Play-offs</span>
+      <span class="legend-item is-eliminated"><b>○</b> 25–27 Ausgeschieden</span>
+      <span class="legend-item is-relegation"><b>●</b> 28–30 Abstieg (Tier 2)</span>
     </div>
     <div class="standings-scroll">
       <table class="player-table standings-table">
@@ -135,8 +228,11 @@ export function renderStandingsTable(league, { compact = false, subTab = 'table'
   </section>`;
 }
 
-export function renderPhoneCalendarView({ league, selectedDate, canAdvance = false, activeTab = 'month' } = {}) {
-  const today = dateOnly(league.currentDate);
+export function renderPhoneCalendarView({ league, selectedDate, canAdvance = false, activeTab = 'month', activeManagerTeamId = '' } = {}) {
+  const effectiveCanAdvance = Boolean(canAdvance && (!activeManagerTeamId || canAdminSimulate(league, activeManagerTeamId)));
+  const humanTeamsCount = getHumanManagerTeams(league).length;
+  const multiHumanLeague = humanTeamsCount > 1;
+  const today = dateOnly(league.gameSession?.currentDate || league.currentDate);
   const activeDate = dateOnly(selectedDate || today);
   const current = new Date(`${activeDate}T00:00:00Z`);
   const monthStart = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth(), 1));
@@ -167,6 +263,8 @@ export function renderPhoneCalendarView({ league, selectedDate, canAdvance = fal
   const completed = (league.schedule ?? []).filter((fixture) => fixture.status === 'completed').length;
   const progressPercent = Math.round((completed / totalFixtures) * 100);
   const windowOpen = isTransferWindowOpen(today);
+  const readyForRollover = isSeasonReadyForRollover(league);
+  const nextSeasonLabel = getNextSeasonLabel(league.season || '2026/27');
 
   const tabsHtml = `
     <div class="ios-segmented" role="tablist" aria-label="Kalender Ansichten">
@@ -178,7 +276,13 @@ export function renderPhoneCalendarView({ league, selectedDate, canAdvance = fal
 
   if (activeTab === 'standings') {
     const mobileRows = standings.map((row) => {
-      const zone = row.rank <= 8 ? 'direct-knockout' : row.rank <= 24 ? 'playoff' : 'eliminated';
+      const zone = row.rank <= 8
+        ? 'direct-knockout'
+        : row.rank <= 24
+          ? 'playoff'
+          : row.rank <= 27
+            ? 'eliminated'
+            : 'relegation';
       const diff = row.goalsFor - row.goalsAgainst;
       return `
         <tr class="ios-table-row is-${zone}">
@@ -187,7 +291,7 @@ export function renderPhoneCalendarView({ league, selectedDate, canAdvance = fal
             <button type="button" class="table-team-link" data-action="open-club-page" data-team-id="${escapeHtml(row.teamId)}">
               <strong>${escapeHtml(row.teamName)}</strong>
             </button>
-            <small>${row.rank <= 8 ? 'Achtelfinale' : row.rank <= 24 ? 'Play-offs' : 'Ausgeschieden'}</small>
+            <small>${row.rank <= 8 ? 'Achtelfinale' : row.rank <= 24 ? 'Play-offs' : row.rank <= 27 ? 'Ausgeschieden' : 'Abstieg (Tier 2)'}</small>
           </td>
           <td>${row.played}</td>
           <td>${diff > 0 ? `+${diff}` : diff}</td>
@@ -202,7 +306,7 @@ export function renderPhoneCalendarView({ league, selectedDate, canAdvance = fal
         <div class="ios-card">
           <div class="ios-card-head">
             <div>
-              <strong>Ligatabelle</strong>
+              <strong>Ligatabelle (${escapeHtml(league.season || '2026/27')})</strong>
               <small>${completed} / ${totalFixtures} Spiele (${progressPercent}%)</small>
             </div>
             <button type="button" class="ios-pill-btn" data-action="close-phone-and-knockout">K.-o.-Phase →</button>
@@ -277,7 +381,6 @@ export function renderPhoneCalendarView({ league, selectedDate, canAdvance = fal
     `;
   }
 
-  // Default Tab: 'month' (Clean iOS Month Grid + Selected Day + Host Sim)
   const cells = Array.from({ length: 42 }, (_, index) => {
     const day = new Date(gridStart);
     day.setUTCDate(gridStart.getUTCDate() + index);
@@ -317,9 +420,10 @@ export function renderPhoneCalendarView({ league, selectedDate, canAdvance = fal
           <input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(home.name)}" placeholder="0">
           <span>:</span>
           <input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(away.name)}" placeholder="0">
-          <button class="ios-pill-btn" type="submit" ${canAdvance ? '' : 'disabled'}>Speichern</button>
+          <button class="ios-pill-btn" type="submit" ${effectiveCanAdvance ? '' : 'disabled'}>Speichern</button>
+          <button type="button" class="ios-pill-btn" data-action="request-human-match-sim-consent" data-fixture-id="${escapeHtml(fixture.id)}">Sim-Anfrage senden (60s)</button>
         </form>`
-      : humanVsHuman && fixture.status === 'completed' && canAdvance
+      : humanVsHuman && fixture.status === 'completed' && effectiveCanAdvance
         ? `<form class="ios-score-form calendar-score-form is-edit-form" data-fixture-id="${escapeHtml(fixture.id)}" data-allow-overwrite="true">
             <input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(home.name)}" value="${Number(fixture.homeScore)}">
             <span>:</span>
@@ -367,18 +471,25 @@ export function renderPhoneCalendarView({ league, selectedDate, canAdvance = fal
       <div class="ios-card ios-sim-card">
         <div class="ios-card-head">
           <strong>Saison &amp; Kalender simulieren</strong>
-          <small>${canAdvance ? 'Nur Host' : 'Gesperrt'}</small>
+          <small>${effectiveCanAdvance ? 'Nur Admin' : 'Gesperrt'}</small>
         </div>
-        ${canAdvance ? `
-          <div class="ios-sim-controls">
-            <input id="calendar-target-date" type="date" min="${escapeHtml(today)}" max="${escapeHtml(lastDate)}" value="${escapeHtml(activeDate)}" aria-label="Zieldatum">
-            <button type="button" class="ios-primary-btn" data-action="simulate-calendar">Bis Datum →</button>
-          </div>
+        ${effectiveCanAdvance ? `
+          ${multiHumanLeague
+            ? '<p class="ios-empty-note" style="margin:4px 0">Tagesfortschritt läuft gemeinsam über die Synchronisationsleiste.</p>'
+            : `<div class="ios-sim-controls">
+                <input id="calendar-target-date" type="date" min="${escapeHtml(today)}" max="${escapeHtml(lastDate)}" value="${escapeHtml(activeDate)}" aria-label="Zieldatum">
+                <button type="button" class="ios-primary-btn" data-action="simulate-calendar">Bis Datum →</button>
+              </div>`}
           <div style="margin-top:8px">
-            <button type="button" class="ios-pill-btn" data-action="simulate-entire-season" style="width:100%">Ganze Saison simulieren (58 Spieltage) →</button>
+            <button type="button" class="ios-pill-btn" data-action="simulate-entire-season" style="width:100%">Ganze Saison simulieren (${multiHumanLeague ? `Admin + alle ${humanTeamsCount} Spieler, 60s` : '58 Spieltage'}) →</button>
           </div>
+          ${readyForRollover ? `
+            <div style="margin-top:8px">
+              <button type="button" class="ios-primary-btn" data-action="advance-next-season" style="width:100%">Nächste Saison starten (${escapeHtml(nextSeasonLabel)}) →</button>
+            </div>
+          ` : ''}
         ` : `
-          <p class="ios-empty-note" style="margin:4px 0">Nur der Liga-Host kann Spiele und die Saison simulieren.</p>
+          <p class="ios-empty-note" style="margin:4px 0">Nur der Liga-Admin kann Spiele und die Saison simulieren.</p>
         `}
       </div>
 
@@ -415,9 +526,16 @@ export function renderCalendarView({
   simSpeedMs = 420,
   tableSubTab = 'table',
   players = [],
-  fifa15State = {},
 } = {}) {
-  const today = dateOnly(league.currentDate);
+  const isAdmin = activeManagerTeamId
+    ? canAdminSimulate(league, activeManagerTeamId)
+    : Boolean(canAdvance);
+  const effectiveCanAdvance = Boolean(canAdvance && isAdmin);
+  const humanTeamsCount = getHumanManagerTeams(league).length;
+  const multiHumanLeague = humanTeamsCount > 1;
+  const activeSimConsent = league?.activeSimConsent?.status === 'pending' ? league.activeSimConsent : null;
+
+  const today = dateOnly(league.gameSession?.currentDate || league.currentDate);
   const activeDate = dateOnly(selectedDate || today);
   const current = new Date(`${activeDate}T00:00:00Z`);
   const monthStart = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth(), 1));
@@ -437,6 +555,10 @@ export function renderCalendarView({
   const standings = rankTeamsFromResults(league.teams ?? [], league.matchHistory ?? []);
   const rankByTeam = new Map(standings.map((row) => [row.teamId, row.rank]));
   const teamsById = new Map((league.teams ?? []).map((team) => [team.id, team]));
+
+  const seasonLabel = league.season || '2026/27';
+  const nextSeasonLabel = getNextSeasonLabel(seasonLabel);
+  const readyForRollover = isSeasonReadyForRollover(league);
 
   const rankBadge = (teamId) => {
     const rank = rankByTeam.get(teamId);
@@ -458,7 +580,6 @@ export function renderCalendarView({
     return Boolean(approvals[fixture.homeId] && approvals[fixture.awayId]);
   };
 
-  // Blocking human fixtures on or before today
   const blockingHumanFixtures = (league.schedule ?? []).filter((fixture) => (
     fixture.date <= today
     && fixture.status !== 'completed'
@@ -466,7 +587,6 @@ export function renderCalendarView({
     && !hasDualApproval(fixture)
   ));
 
-  // Build 7-day Career Mode Broadcast Ribbon Strip centered around today/activeDate
   const stripAnchor = new Date(`${today}T00:00:00Z`);
   const weekStripDays = Array.from({ length: 7 }, (_, idx) => {
     const d = new Date(stripAnchor);
@@ -479,7 +599,7 @@ export function renderCalendarView({
     const isTodayCursor = iso === today;
     const isSelectedDay = iso === activeDate;
     const weekdayShort = d.toLocaleDateString('de-AT', { weekday: 'short', timeZone: 'UTC' });
-    const dayNum = d.LocaleDateString ? d.getUTCDate() : d.getUTCDate();
+    const dayNum = d.getUTCDate();
     const monthShort = d.toLocaleDateString('de-AT', { month: 'short', timeZone: 'UTC' });
     const transferEvent = transferDates.get(iso);
 
@@ -534,96 +654,199 @@ export function renderCalendarView({
     return `<button type="button" class="${classes}" data-action="select-calendar-date" data-date="${key}" aria-label="${key}${fixtures.length ? `, ${fixtures.length} Spiele` : ''}">${humanMatch ? '<span class="calendar-cell-aura-halo" aria-hidden="true"></span>' : ''}<span class="calendar-day-number">${day.getUTCDate()}</span>${transfer}${matches}${fixtures.length > 2 ? `<small>+${fixtures.length - 2} weitere Spiele</small>` : ''}</button>`;
   }).join('');
 
-  const renderHumanAuraControlBlock = (fixture, home, away) => {
+  const renderHumanMatchdayCard = (fixture, home, away, { variant = 'agenda', scorersHtml = '' } = {}) => {
     const approvals = fixture.humanApprovals ?? {};
     const homeApproved = Boolean(approvals[fixture.homeId] || fixture.humanConsentGranted);
     const awayApproved = Boolean(approvals[fixture.awayId] || fixture.humanConsentGranted);
     const dualReady = homeApproved && awayApproved;
     const isCompleted = fixture.status === 'completed';
+    const isPlayableToday = isTodaysHumanFixture(league, fixture);
+    const canToggleHome = !activeManagerTeamId || activeManagerTeamId === fixture.homeId;
+    const canToggleAway = !activeManagerTeamId || activeManagerTeamId === fixture.awayId;
+    const canRequestConsent = !activeManagerTeamId
+      || effectiveCanAdvance
+      || activeManagerTeamId === fixture.homeId
+      || activeManagerTeamId === fixture.awayId;
+    const hasPendingConsentForFixture = Boolean(
+      activeSimConsent
+      && activeSimConsent.type === 'human-match'
+      && activeSimConsent.fixtureId === fixture.id,
+    );
+    const formattedDate = new Date(`${fixture.date}T00:00:00Z`).toLocaleDateString('de-AT', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    const isGate = variant === 'gate';
+    const tagName = isGate ? 'section' : 'article';
+    const wrapperClasses = isGate
+      ? 'human-gate-alert-banner human-aura-card sl-matchday-holo'
+      : 'calendar-agenda-row is-human-match human-aura-card sl-matchday-holo';
+    const roleAttrs = isGate
+      ? 'role="region" aria-label="Simulations-Sperre für Mensch-gegen-Mensch-Spiel"'
+      : `data-fixture-id="${escapeHtml(fixture.id)}"`;
 
-    if (isCompleted) {
-      return `
-        <div class="human-aura-sync-footer is-completed">
-          <span class="human-sync-badge is-done">Ergebnis synchronisiert (${escapeHtml(fixture.syncedVia || 'Manuell / FIFA 15 Arena')})</span>
-          ${canAdvance ? `<form class="calendar-score-form is-edit-form" data-fixture-id="${escapeHtml(fixture.id)}" data-allow-overwrite="true"><input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(home.name)}" value="${Number(fixture.homeScore)}"><span>:</span><input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(away.name)}" value="${Number(fixture.awayScore)}"><button class="button light small" type="submit">Ergebnis bearbeiten</button></form>` : ''}
+    const statusBadgeText = isCompleted
+      ? 'ABGESCHLOSSEN'
+      : dualReady
+        ? 'SIMULATION FREIGEGEBEN'
+        : isGate
+          ? '1V1 PFLICHTSPIEL · STOPPT SIMULATION'
+          : 'Mensch-gegen-Mensch · manuell eintragen';
+
+    const centerStageHtml = isCompleted
+      ? `
+        <div class="md-holo-center">
+          <span class="md-holo-center-label">ENDSTAND</span>
+          <div class="md-holo-final-score"><span>${Number(fixture.homeScore)}</span><i>:</i><span>${Number(fixture.awayScore)}</span></div>
+          <div class="md-holo-center-sub">
+            <button type="button" class="button light small" data-action="open-match-report" data-fixture-id="${escapeHtml(fixture.id)}">${icon('radar', { size: 12 })} <span>Match-Report</span></button>
+          </div>
         </div>
-      `;
-    }
+      `
+      : isPlayableToday
+        ? `
+          <div class="md-holo-center">
+            <span class="md-holo-center-label">ERGEBNIS EINTRAGEN</span>
+            <form class="calendar-score-form md-holo-scoreboard-form" data-fixture-id="${escapeHtml(fixture.id)}">
+              <div class="md-holo-score-inputs">
+                <input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(home?.name || 'Heim')}" placeholder="0">
+                <span>:</span>
+                <input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(away?.name || 'Gast')}" placeholder="0">
+              </div>
+              <button class="button light small md-holo-save-btn" type="submit" ${effectiveCanAdvance ? '' : 'disabled'}>${icon('check', { size: 12 })} <span>Speichern</span></button>
+            </form>
+          </div>
+        `
+        : `
+          <div class="md-holo-center">
+            <span class="md-holo-center-label">${escapeHtml(formattedDate)}</span>
+            <div class="md-holo-vs-emblem">VS</div>
+            <span class="md-holo-center-hint">Am Spieltag spielbar</span>
+          </div>
+        `;
 
-    return `
-      <div class="human-aura-gate-controls">
-        <div class="human-consent-row">
-          <button
-            type="button"
-            class="human-consent-chip ${homeApproved ? 'is-approved' : ''}"
-            data-action="approve-human-fixture"
-            data-fixture-id="${escapeHtml(fixture.id)}"
-            data-team-id="${escapeHtml(fixture.homeId)}"
-            title="Zustimmung von ${escapeHtml(home?.managerName || home?.name || 'Heim')} umschalten"
-          >
-            <span class="consent-dot"></span>
-            <span>${escapeHtml(home?.managerName || home?.name)}: <strong>${homeApproved ? 'Bereit' : 'Offen'}</strong></span>
-          </button>
-          <button
-            type="button"
-            class="human-consent-chip ${awayApproved ? 'is-approved' : ''}"
-            data-action="approve-human-fixture"
-            data-fixture-id="${escapeHtml(fixture.id)}"
-            data-team-id="${escapeHtml(fixture.awayId)}"
-            title="Zustimmung von ${escapeHtml(away?.managerName || away?.name || 'Gast')} umschalten"
-          >
-            <span class="consent-dot"></span>
-            <span>${escapeHtml(away?.managerName || away?.name)}: <strong>${awayApproved ? 'Bereit' : 'Offen'}</strong></span>
-          </button>
-          ${!dualReady ? `
+    const footerHtml = isCompleted
+      ? `
+        <div class="md-holo-footer human-aura-sync-footer is-completed">
+          <span class="md-holo-done-note">${icon('check', { size: 13 })} Ergebnis gespeichert (${escapeHtml(fixture.syncedVia || 'Manuell')})</span>
+          ${effectiveCanAdvance ? `<form class="calendar-score-form is-edit-form" data-fixture-id="${escapeHtml(fixture.id)}" data-allow-overwrite="true"><input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(home?.name || 'Heim')}" value="${Number(fixture.homeScore)}"><span>:</span><input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(away?.name || 'Gast')}" value="${Number(fixture.awayScore)}"><button class="button light small" type="submit">Ergebnis bearbeiten</button></form>` : ''}
+        </div>
+      `
+      : `
+        <div class="md-holo-footer human-aura-gate-controls">
+          <div class="md-holo-actions-left">
             <button
               type="button"
-              class="button light small human-both-approve-btn"
-              data-action="approve-human-fixture-both"
+              class="button primary small md-holo-btn-main"
+              data-action="create-match-lobby-fixture"
               data-fixture-id="${escapeHtml(fixture.id)}"
             >
-              ${icon('unlock', { size: 13 })} <span>Beide zustimmen &amp; Sperre lösen</span>
+              ${icon('matches', { size: 13 })} <span>1v1 Lobby öffnen</span>
             </button>
-          ` : `<span class="human-consent-unlocked-pill">${icon('check', { size: 13 })} Simulation freigegeben</span>`}
+            ${isPlayableToday ? `
+              <button
+                type="button"
+                class="button light small md-holo-btn-sub"
+                data-action="open-live-match"
+                data-fixture-id="${escapeHtml(fixture.id)}"
+              >
+                ${icon('play', { size: 12 })} <span>In-Game simulieren</span>
+              </button>
+            ` : ''}
+          </div>
+          <div class="md-holo-actions-right">
+            ${!dualReady ? `
+              <button
+                type="button"
+                class="button light small md-holo-btn-sub human-consent-request-btn"
+                data-action="request-human-match-sim-consent"
+                data-fixture-id="${escapeHtml(fixture.id)}"
+                ${canRequestConsent ? '' : 'disabled'}
+                title="Sendet eine 60-Sekunden-Anfrage an beide Manager zur Freigabe der Simulation"
+              >
+                ${icon('phoneIncoming', { size: 12 })} <span>${hasPendingConsentForFixture ? 'Sim-Anfrage läuft (60s)' : 'Sim-Anfrage senden (60s)'}</span>
+              </button>
+            ` : `<span class="md-holo-unlocked">${icon('check', { size: 13 })} Simulation freigegeben</span>`}
+          </div>
         </div>
-        <div class="human-pes-actions-row">
-          <button
-            type="button"
-            class="button primary small"
-            data-action="launch-pes-fixture"
-            data-fixture-id="${escapeHtml(fixture.id)}"
-            data-home-id="${escapeHtml(fixture.homeId)}"
-            data-away-id="${escapeHtml(fixture.awayId)}"
-          >
-            ${icon('play', { size: 14 })} <span>In FIFA 15 Browser spielen (1v1 Arena)</span>
-          </button>
-          <button
-            type="button"
-            class="button light small"
-            data-action="launch-calendar-fifa15-inline"
-            data-fixture-id="${escapeHtml(fixture.id)}"
-            data-home-id="${escapeHtml(fixture.homeId)}"
-            data-away-id="${escapeHtml(fixture.awayId)}"
-          >
-            ${icon('tv', { size: 13 })} <span>Direkt hier im Kalender spielen</span>
-          </button>
-          <button
-            type="button"
-            class="button light small"
-            data-action="sync-pes-fixture-now"
-            data-fixture-id="${escapeHtml(fixture.id)}"
-            title="Liest das Ergebnis direkt über den Live-Sync ein"
-          >
-            ${icon('refresh', { size: 13 })} <span>Live-Sync</span>
-          </button>
-          <form class="calendar-score-form" data-fixture-id="${escapeHtml(fixture.id)}">
-            <input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(home.name)}" placeholder="0">
-            <span>:</span>
-            <input type="number" min="0" max="99" required aria-label="Tore ${escapeHtml(away.name)}" placeholder="0">
-            <button class="button light small" type="submit" ${canAdvance ? '' : 'disabled'}>${icon('check', { size: 13 })} <span>Speichern</span></button>
-          </form>
+      `;
+
+    return `
+      <${tagName} class="${wrapperClasses}" ${roleAttrs}>
+        <div class="md-holo-sheen trophy-shimmer-sweep" aria-hidden="true"></div>
+        <div class="md-holo-topbar">
+          <div class="md-holo-meta-left">
+            <span class="md-holo-dot ${dualReady || isCompleted ? 'is-ready' : ''}" aria-hidden="true"></span>
+            <span class="md-holo-kicker">SPIELTAG ${fixture.round} · ${escapeHtml(formattedDate)}</span>
+          </div>
+          <span class="md-holo-status-label ${dualReady || isCompleted ? 'is-ready' : ''}">${statusBadgeText}</span>
         </div>
-      </div>
+
+        <div class="md-holo-stage">
+          <div class="md-holo-side is-home">
+            <div class="md-holo-club-copy">
+              <strong class="md-holo-club-name">
+                <button type="button" class="table-team-link" data-action="open-club-page" data-team-id="${escapeHtml(home?.id ?? '')}">${escapeHtml(home?.name ?? '')}</button>
+              </strong>
+              <div class="md-holo-mgr-row">
+                ${rankBadge(home?.id)}
+                ${!isCompleted ? `
+                  <button
+                    type="button"
+                    class="md-holo-ready-toggle ${homeApproved ? 'is-approved' : ''}"
+                    data-action="approve-human-fixture"
+                    data-fixture-id="${escapeHtml(fixture.id)}"
+                    data-team-id="${escapeHtml(fixture.homeId)}"
+                    ${canToggleHome ? '' : 'disabled'}
+                    title="Zustimmung von ${escapeHtml(home?.managerName || home?.name || 'Heim')} umschalten"
+                  >
+                    <span class="consent-dot"></span>
+                    <span>${escapeHtml(home?.managerName || 'Heim')} · ${homeApproved ? 'Bereit' : 'Offen'}</span>
+                  </button>
+                ` : `<span class="md-holo-mgr-name">${escapeHtml(home?.managerName || 'Heim')}</span>`}
+              </div>
+            </div>
+            <div class="md-holo-crest">
+              ${renderClubCrest(home, { league, size: 54 })}
+            </div>
+          </div>
+
+          ${centerStageHtml}
+
+          <div class="md-holo-side is-away">
+            <div class="md-holo-crest">
+              ${renderClubCrest(away, { league, size: 54 })}
+            </div>
+            <div class="md-holo-club-copy">
+              <strong class="md-holo-club-name">
+                <button type="button" class="table-team-link" data-action="open-club-page" data-team-id="${escapeHtml(away?.id ?? '')}">${escapeHtml(away?.name ?? '')}</button>
+              </strong>
+              <div class="md-holo-mgr-row">
+                ${!isCompleted ? `
+                  <button
+                    type="button"
+                    class="md-holo-ready-toggle ${awayApproved ? 'is-approved' : ''}"
+                    data-action="approve-human-fixture"
+                    data-fixture-id="${escapeHtml(fixture.id)}"
+                    data-team-id="${escapeHtml(fixture.awayId)}"
+                    ${canToggleAway ? '' : 'disabled'}
+                    title="Zustimmung von ${escapeHtml(away?.managerName || away?.name || 'Gast')} umschalten"
+                  >
+                    <span class="consent-dot"></span>
+                    <span>${escapeHtml(away?.managerName || 'Gast')} · ${awayApproved ? 'Bereit' : 'Offen'}</span>
+                  </button>
+                ` : `<span class="md-holo-mgr-name">${escapeHtml(away?.managerName || 'Gast')}</span>`}
+                ${rankBadge(away?.id)}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        ${scorersHtml}
+        ${footerHtml}
+      </${tagName}>
     `;
   };
 
@@ -631,26 +854,27 @@ export function renderCalendarView({
     const home = teamsById.get(fixture.homeId);
     const away = teamsById.get(fixture.awayId);
     const humanVsHuman = isHumanPair(fixture);
+    const isTodayFixture = fixture.date === today;
     const result = fixture.status === 'completed'
-      ? `<div class="calendar-score-wrap"><b class="calendar-score">${fixture.homeScore} : ${fixture.awayScore}</b><button type="button" class="button light small" data-action="open-match-report" data-fixture-id="${escapeHtml(fixture.id)}">${icon('stats', { size: 12 })} <span>Match-Report</span></button></div>`
+      ? `<div class="calendar-score-wrap"><b class="calendar-score">${fixture.homeScore} : ${fixture.awayScore}</b><button type="button" class="button light small" data-action="open-match-report" data-fixture-id="${escapeHtml(fixture.id)}">${icon('radar', { size: 12 })} <span>Match-Report</span></button></div>`
       : humanVsHuman
-        ? `<span class="calendar-manual">Mensch-gegen-Mensch · manuell eintragen · FIFA 15 Browser-Arena</span>`
-        : `
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="calendar-pending">Wird beim Datumssprung simuliert</span>
-            <button type="button" class="button light small" data-action="launch-pes-fixture" data-fixture-id="${escapeHtml(fixture.id)}" data-home-id="${escapeHtml(fixture.homeId)}" data-away-id="${escapeHtml(fixture.awayId)}" title="Dieses Spiel selbst in der FIFA 15 Browser-Arena austragen">${icon('play', { size: 12 })} <span>FIFA 15</span></button>
-          </div>
-        `;
+        ? `<div class="calendar-score-wrap"><span class="calendar-manual">Mensch-gegen-Mensch · manuell eintragen</span>${isTodayFixture ? `<button type="button" class="button primary small" data-action="open-live-match" data-fixture-id="${escapeHtml(fixture.id)}">${icon('play', { size: 12 })} <span>In-Game simulieren</span></button>` : '<span class="calendar-pending">Am Spieltag verfügbar</span>'}</div>`
+        : `<div class="calendar-score-wrap"><span class="calendar-pending">Offen</span>${isTodayFixture ? `<button type="button" class="button primary small" data-action="open-live-match" data-fixture-id="${escapeHtml(fixture.id)}">${icon('play', { size: 12 })} <span>In-Game spielen</span></button>` : '<span class="calendar-pending">Simulation am Spieltag</span>'}${(home?.managerType === 'human' || away?.managerType === 'human') ? `<button type="button" class="button light small" data-action="create-match-lobby-fixture" data-fixture-id="${escapeHtml(fixture.id)}">${icon('matches', { size: 12 })} <span>1v1 Lobby</span></button>` : ''}</div>`;
 
     let scorersSnippet = '';
     if (fixture.status === 'completed') {
-      const homeGoals = (fixture.events ?? []).filter((e) => e.teamId === fixture.homeId).map((e) => `${e.player} ${e.minute}'${e.assist ? ` (${e.assist})` : ''}`).join(', ');
-      const awayGoals = (fixture.events ?? []).filter((e) => e.teamId === fixture.awayId).map((e) => `${e.player} ${e.minute}'${e.assist ? ` (${e.assist})` : ''}`).join(', ');
-      const xgHome = fixture.stats?.xG?.home ?? '—';
-      const xgAway = fixture.stats?.xG?.away ?? '—';
-      const possHome = fixture.stats?.possession?.home ?? 50;
-      const possAway = fixture.stats?.possession?.away ?? 50;
+      const formatGoal = (e) => `${e.player} ${e.minute}'${e.assist ? ` (${e.assist})` : ''}${e.phase === 'counter' ? ' [Konter]' : e.phase === 'set-piece' ? ' [Standard]' : ''}`;
+      const homeGoals = (fixture.events ?? []).filter((e) => e.teamId === fixture.homeId).map(formatGoal).join(', ');
+      const awayGoals = (fixture.events ?? []).filter((e) => e.teamId === fixture.awayId).map(formatGoal).join(', ');
+      const st = fixture.stats || {};
+      const xgHome = st.xG?.home ?? '—';
+      const xgAway = st.xG?.away ?? '—';
+      const possHome = st.possession?.home ?? 50;
+      const possAway = st.possession?.away ?? 50;
       const motm = fixture.manOfTheMatch;
+      const hasOpenFootballTactics = Boolean(st.counterAttacks || st.pressingTurnovers || st.endCondition);
+      const totalReds = (Number(st.redCards?.home) || 0) + (Number(st.redCards?.away) || 0);
+
       scorersSnippet = `
         <div class="calendar-scorers-strip">
           ${(homeGoals || awayGoals) ? `
@@ -662,6 +886,13 @@ export function renderCalendarView({
           <div class="scorers-telemetry-row">
             <span class="telemetry-pill">xG: <b>${xgHome}</b> : <b>${xgAway}</b></span>
             <span class="telemetry-pill">Ballbesitz: <b>${possHome}%</b> : <b>${possAway}%</b></span>
+            ${hasOpenFootballTactics ? `
+              <span class="telemetry-pill">Konter: <b>${st.counterAttacks?.home ?? 0}</b>:<b>${st.counterAttacks?.away ?? 0}</b></span>
+              <span class="telemetry-pill">Pressing-Ballgewinne: <b>${st.pressingTurnovers?.home ?? 0}</b>:<b>${st.pressingTurnovers?.away ?? 0}</b></span>
+              <span class="telemetry-pill">Kondition 90': <b>${st.endCondition?.home ?? 74}%</b>:<b>${st.endCondition?.away ?? 74}%</b></span>
+            ` : ''}
+            ${st.substitutions ? `<span class="telemetry-pill">Wechsel: <b>${st.substitutions.home ?? 0}</b>:<b>${st.substitutions.away ?? 0}</b></span>` : ''}
+            ${totalReds > 0 ? `<span class="telemetry-pill is-red-card">Platzverweis: <b>${st.redCards?.home ?? 0}:${st.redCards?.away ?? 0}</b></span>` : ''}
             ${motm ? `<span class="telemetry-pill is-motm">MOTM: <b>${escapeHtml(motm.name)} (${Number(motm.matchRating).toFixed(1)})</b></span>` : ''}
           </div>
         </div>
@@ -669,24 +900,10 @@ export function renderCalendarView({
     }
 
     if (humanVsHuman) {
-      return `
-        <article class="calendar-agenda-row is-human-match human-aura-card" data-fixture-id="${escapeHtml(fixture.id)}">
-          <div class="human-aura-backdrop" aria-hidden="true"></div>
-          <div class="human-aura-rays" aria-hidden="true"></div>
-          <div class="trophy-shimmer-sweep" aria-hidden="true"></div>
-          ${renderHumanMatchSparkles()}
-          <div class="human-aura-card-head">
-            <div>
-              <span class="human-aura-kicker">HIGHLIGHT-DUELL ECHTER SPIELER · SPIELTAG ${fixture.round}</span>
-              <strong><button type="button" class="table-team-link" data-action="open-club-page" data-team-id="${escapeHtml(home?.id ?? '')}">${escapeHtml(home?.name ?? '')}</button> ${rankBadge(home?.id)} <i>vs</i> <button type="button" class="table-team-link" data-action="open-club-page" data-team-id="${escapeHtml(away?.id ?? '')}">${escapeHtml(away?.name ?? '')}</button> ${rankBadge(away?.id)}</strong>
-              <small>SPIELTAG ${fixture.round} · ${escapeHtml(home?.managerName || 'Human')} vs ${escapeHtml(away?.managerName || 'Human')}</small>
-            </div>
-            ${result}
-          </div>
-          ${scorersSnippet}
-          ${renderHumanAuraControlBlock(fixture, home, away)}
-        </article>
-      `;
+      return renderHumanMatchdayCard(fixture, home, away, {
+        variant: 'agenda',
+        scorersHtml: scorersSnippet,
+      });
     }
 
     return `
@@ -715,18 +932,25 @@ export function renderCalendarView({
     const away = teamsById.get(fixture.awayId);
     const dualReady = hasDualApproval(fixture);
     const isBlockingNow = fixture.date <= today && !dualReady;
+    const canRequestConsent = !activeManagerTeamId
+      || effectiveCanAdvance
+      || activeManagerTeamId === fixture.homeId
+      || activeManagerTeamId === fixture.awayId;
     return `
       <div class="calendar-upcoming is-human-match human-aura-mini-card ${isBlockingNow ? 'is-blocking-now' : ''}">
         <div class="human-mini-main">
           <time>${new Date(`${fixture.date}T00:00:00Z`).toLocaleDateString('de-AT', { day: '2-digit', month: 'short', timeZone: 'UTC' })}</time>
-          <span><strong>${escapeHtml(home?.name ?? '')} <i>vs</i> ${escapeHtml(away?.name ?? '')}</strong><small>${escapeHtml(home?.managerName || '')} vs ${escapeHtml(away?.managerName || '')}</small></span>
-          <small class="human-status-tag">${isBlockingNow ? 'SPERRE AKTIV' : dualReady ? 'ZUGESTIMMT' : `ST ${fixture.round} · ${fixture.status === 'awaiting-human' ? 'OFFEN' : 'ANGESETZT'}`}</small>
+          <span class="md-mini-matchup">
+            ${renderClubCrest(home, { league, size: 22 })}
+            <strong>${escapeHtml(home?.name ?? '')} <i>vs</i> ${escapeHtml(away?.name ?? '')}</strong>
+            ${renderClubCrest(away, { league, size: 22 })}
+          </span>
+          <small class="human-status-tag">${isBlockingNow ? 'SPIELTAG OFFEN' : dualReady ? 'FREIGEGEBEN' : `ST ${fixture.round}`}</small>
         </div>
         <div class="human-mini-actions">
+          <button type="button" class="button primary small" data-action="create-match-lobby-fixture" data-fixture-id="${escapeHtml(fixture.id)}">1v1 Lobby</button>
           <button type="button" class="button light small" data-action="select-calendar-date" data-date="${escapeHtml(fixture.date)}">Tag öffnen</button>
-          <button type="button" class="button primary small" data-action="launch-pes-fixture" data-fixture-id="${escapeHtml(fixture.id)}" data-home-id="${escapeHtml(fixture.homeId)}" data-away-id="${escapeHtml(fixture.awayId)}">FIFA 15 Arena</button>
-          <button type="button" class="button light small" data-action="launch-calendar-fifa15-inline" data-fixture-id="${escapeHtml(fixture.id)}" data-home-id="${escapeHtml(fixture.homeId)}" data-away-id="${escapeHtml(fixture.awayId)}">Im Kalender spielen</button>
-          ${!dualReady ? `<button type="button" class="button light small" data-action="approve-human-fixture-both" data-fixture-id="${escapeHtml(fixture.id)}">Beide bereit</button>` : ''}
+          ${!dualReady ? `<button type="button" class="button light small" data-action="request-human-match-sim-consent" data-fixture-id="${escapeHtml(fixture.id)}"${canRequestConsent ? '' : ' disabled'}>Sim-Anfrage (60s)</button>` : ''}
         </div>
       </div>
     `;
@@ -740,190 +964,187 @@ export function renderCalendarView({
   const completed = (league.schedule ?? []).filter((fixture) => fixture.status === 'completed').length;
   const progressPercent = Math.round((completed / totalFixtures) * 100);
   const windowOpen = isTransferWindowOpen(today);
-  const lastPesSync = league.lastPesSync;
-
-  // Resolve featured fixture for Calendar inline FIFA 15 Browser-Arena
-  const featuredFixture = (league.schedule ?? []).find((f) => f.id === fifa15State.activeFixtureId)
-    || blockingHumanFixtures[0]
-    || (eventsByDate.get(activeDate) ?? [])[0]
-    || (league.schedule ?? []).find((f) => f.status !== 'completed')
-    || (league.schedule ?? [])[0]
-    || null;
-
-  const calHomeId = fifa15State.homeTeamId || featuredFixture?.homeId || league.teams?.[0]?.id || '';
-  const calAwayId = fifa15State.awayTeamId || featuredFixture?.awayId || league.teams?.[1]?.id || '';
-  const calHomeStrength = calculateTeamPesStrength(calHomeId, league, players);
-  const calAwayStrength = calculateTeamPesStrength(calAwayId, league, players);
-  const calSyncSummary = getManagerSyncSummary(league, players, { homeTeamId: calHomeId, awayTeamId: calAwayId });
-
-  const calendarInlineArenaHtml = fifa15State.calendarArenaOpen
-    ? renderFifa15BrowserArena({
-      league,
-      homeStrength: calHomeStrength,
-      awayStrength: calAwayStrength,
-      syncSummary: calSyncSummary,
-      streamActive: Boolean(fifa15State.streamActive),
-      streamRole: fifa15State.streamRole || 'host',
-      cinemaMode: Boolean(fifa15State.cinemaMode),
-      hudVisible: fifa15State.hudVisible !== false,
-      activeFixture: featuredFixture,
-    })
-    : `
-      <section class="panel calendar-fifa15-dock" aria-label="FIFA 15 Browser-Arena Schnellstart im Kalender">
-        <div class="calendar-fifa15-dock-top">
-          <div class="fifa15-arena-brand">
-            <img src="${ESL_LOGO_ASSET_PATH}" data-clean-esl-logo="true" alt="European Super League" class="fifa15-arena-logo-thumb" />
-            <div>
-              <span class="eyebrow">DIREKT IM SAISONKALENDER SPIELEN · FIFA 15 XBOX 360 SUPER LEAGUE MOD &amp; TV-SCOREBOARD</span>
-              <h3>${escapeHtml(calHomeStrength.teamName)} <span class="fifa15-vs-inline">vs.</span> ${escapeHtml(calAwayStrength.teamName)} <small>(Raumcode <code>${escapeHtml(calSyncSummary.roomCode)}</code> · Auto-Freundschaftsspiel)</small></h3>
-            </div>
-          </div>
-          <div class="fifa15-arena-controls">
-            <button type="button" class="button primary small" data-action="toggle-calendar-fifa15-arena">
-              ${icon('play', { size: 14 })} <span>FIFA 15 Browser-Arena hier im Kalender öffnen</span>
-            </button>
-            <button type="button" class="button light small" data-action="launch-pes-fixture" data-fixture-id="${escapeHtml(featuredFixture?.id || '')}" data-home-id="${escapeHtml(calHomeId)}" data-away-id="${escapeHtml(calAwayId)}">
-              ${icon('maximize', { size: 14 })} <span>Im Match Hub + Kinomodus öffnen</span>
-            </button>
-          </div>
-        </div>
-        ${renderEslBroadcastScoreboard({
-          homeTeamName: calHomeStrength.teamName,
-          awayTeamName: calAwayStrength.teamName,
-          homeScore: calSyncSummary.liveHomeScore,
-          awayScore: calSyncSummary.liveAwayScore,
-          matchClock: calSyncSummary.matchClock || '00:00',
-          roundLabel: featuredFixture?.round ? `ST ${featuredFixture.round} · BEREIT` : 'ESL · LIVE',
-          roomCode: calSyncSummary.roomCode,
-          interactive: true,
-        })}
-      </section>
-    `;
 
   const gateBannerHtml = blockingHumanFixtures.length ? (() => {
     const blocker = blockingHumanFixtures[0];
     const bHome = teamsById.get(blocker.homeId);
     const bAway = teamsById.get(blocker.awayId);
+    return renderHumanMatchdayCard(blocker, bHome, bAway, { variant: 'gate' });
+  })() : '';
+
+  const rolloverBannerHtml = readyForRollover ? (() => {
+    const champ = standings[0];
+    const koChamp = league.knockout?.champion;
+    const goldenBoot = getTopScorers(league, 1)[0];
+    const topAssist = getTopAssisters(league, 1)[0];
     return `
-      <section class="human-gate-alert-banner human-aura-card" role="region" aria-label="Simulations-Sperre für Mensch-gegen-Mensch-Spiel">
+      <section class="panel season-rollover-banner human-aura-card" data-testid="season-rollover-banner" role="region" aria-label="Saisonabschluss und Wechsel in die nächste Saison">
         <div class="human-aura-backdrop" aria-hidden="true"></div>
-        <div class="human-aura-rays" aria-hidden="true"></div>
         <div class="trophy-shimmer-sweep" aria-hidden="true"></div>
-        ${renderHumanMatchSparkles()}
-        <div class="human-gate-alert-content">
-          <div class="human-gate-alert-copy">
-            <span class="human-aura-kicker">${icon('lock', { size: 12 })} SIMULATIONS-STOPP AM SPIELTAG (${escapeHtml(blocker.date)}) · 1v1 PFLICHTSPIEL</span>
-            <h2>${escapeHtml(bHome?.name || '')} <span>vs</span> ${escapeHtml(bAway?.name || '')}</h2>
-            <p>Startet das Duell per 1-Klick in der <strong>FIFA 15 Browser-Arena</strong> (automatisches Online-Freundschaftsspiel aktiv) oder gebt den Spieltag gemeinsam frei.</p>
+        <div class="season-rollover-content">
+          <div class="season-rollover-copy">
+            <span class="human-aura-kicker">${icon('knockout', { size: 13 })} SAISON ${escapeHtml(seasonLabel)} KOMPLETT · 58/58 SPIELTAGE ABGESCHLOSSEN</span>
+            <h2>Bereit für Saison ${escapeHtml(nextSeasonLabel)}!</h2>
+            <p>
+              Liga-Meister: <strong>${escapeHtml(champ?.teamName || '—')}</strong> (${champ?.points ?? 0} Pkt)
+              · K.-o.-Krone: <strong>${escapeHtml(koChamp?.teamName || 'Wird beim Übergang finalisiert')}</strong>
+              ${goldenBoot ? ` · Golden Boot: <strong>${escapeHtml(goldenBoot.playerName)}</strong> (${goldenBoot.goals} Tore)` : ''}
+              ${topAssist ? ` · Top-Assists: <strong>${escapeHtml(topAssist.playerName)}</strong> (${topAssist.assists})` : ''}
+            </p>
+            <small class="season-rollover-features">
+              Open-Football 2.0 Off-Season: Spieler-Alterung (+1J) &amp; Potenzial-Entwicklung · Karriereenden &amp; Akademie-Aufrücker · Vertrags-Countdown &amp; Free Agency · Preisgelder · U17–U19 Youth Intake · Neuer 58-Runden-Spielplan
+            </small>
           </div>
-          ${renderHumanAuraControlBlock(blocker, bHome, bAway)}
+          <div class="season-rollover-actions">
+            <button
+              type="button"
+              class="button primary season-rollover-cta"
+              data-action="advance-next-season"
+              ${effectiveCanAdvance ? '' : 'disabled'}
+            >
+              ${icon('knockout', { size: 15 })} <span>Nächste Saison starten (${escapeHtml(nextSeasonLabel)})</span>
+            </button>
+            ${!effectiveCanAdvance ? '<small class="rollover-host-hint">Nur der Liga-Admin kann den Saisonwechsel starten.</small>' : ''}
+          </div>
         </div>
       </section>
     `;
   })() : '';
 
+  const nextH2H = multiHumanLeague ? findNextHumanVsHumanMatchday(league) : null;
+  const h2hFirstFixture = nextH2H?.fixtures?.[0] || null;
+  const h2hExtraCount = nextH2H?.fixtures?.length > 1 ? nextH2H.fixtures.length - 1 : 0;
+  const h2hMatchupText = h2hFirstFixture
+    ? `${h2hFirstFixture.homeName} vs. ${h2hFirstFixture.awayName}${h2hExtraCount > 0 ? ` (+${h2hExtraCount})` : ''}`
+    : '';
+  const h2hDateDe = nextH2H ? formatGermanDate(nextH2H.date) : '';
+  const h2hSubtitle = nextH2H ? `${h2hMatchupText} \u00B7 ${h2hDateDe}` : '';
+  const h2hAlreadyToday = Boolean(nextH2H && nextH2H.date === (league?.gameSession?.currentDate || today));
+  const canSkipToH2H = Boolean(effectiveCanAdvance && nextH2H && !h2hAlreadyToday && !readyForRollover && !league?.gameSession?.isSimulating);
+  const h2hBtnTitle = !nextH2H
+    ? 'Kein offener Spieltag zwischen echten Spielern mehr in dieser Saison.'
+    : h2hAlreadyToday
+      ? `Heute ist bereits ein 1v1-Spieltag: ${h2hSubtitle}`
+      : `Simuliert alle CPU-Tage bis zum nächsten 1v1-Spieltag (${h2hSubtitle})`;
+
   return `<section class="calendar-page">
     <div class="page-heading">
       <div>
-        <div class="eyebrow">SAISONKALENDER · EUROPEAN SUPER LEAGUE &amp; FIFA 15 BROWSER-ARENA</div>
         <h1>Der Kalender.</h1>
-        <p>Tag-für-Tag-Simulation, 1v1-Spieltagssperre mit Champions-Aura und eingebettete FIFA 15 Browser-Arena samt TV-Scoreboard.</p>
       </div>
       <div class="calendar-heading-actions">
-        ${canAdvance ? `<span class="calendar-host-badge">${icon('calendar', { size: 13 })} HOST STEUERT SIMULATION</span>` : ''}
-        <button type="button" class="button light small" data-action="toggle-calendar-fifa15-arena">${icon('play', { size: 14 })} <span>${fifa15State.calendarArenaOpen ? 'Kalender-Arena einklappen' : 'FIFA 15 Arena einblenden'}</span></button>
-        <button type="button" class="button primary small" data-view="matches">${icon('matches', { size: 14 })} <span>FIFA 15 Match Hub</span></button>
+        ${effectiveCanAdvance
+          ? `<span class="calendar-host-badge">${icon('calendar', { size: 13 })} HOST STEUERT SIMULATION</span>`
+          : `<span class="calendar-host-badge is-locked">${icon('lock', { size: 13 })} NUR LIGA-ADMIN SIMULIERT</span>`}
       </div>
     </div>
-
-    ${calendarInlineArenaHtml}
 
     <section class="panel career-broadcast-hub" aria-label="Karriere-Simulations-Steuerung">
       <div class="career-broadcast-top">
         <div class="career-broadcast-status">
           <span class="career-sim-indicator ${isSimulatingLive ? 'is-running' : blockingHumanFixtures.length ? 'is-blocked' : ''}"></span>
           <div>
-            <small>SIMULATION ENGINE · ${isSimulatingLive ? 'LIVE-SIMULATION LÄUFT' : blockingHumanFixtures.length ? 'STOPP BEI 1v1 DUELL' : 'BEREIT'}</small>
+            <small>SAISON ${escapeHtml(seasonLabel)} · ${readyForRollover ? 'BEENDET' : isSimulatingLive ? 'LIVE-SIM' : blockingHumanFixtures.length ? '1v1 STOPP' : 'BEREIT'}</small>
             <strong>${new Date(`${today}T00:00:00Z`).toLocaleDateString('de-AT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' })}</strong>
           </div>
         </div>
         <div class="career-broadcast-controls">
-          ${canAdvance ? `
+          <div class="career-controls-primary">
+            ${readyForRollover && effectiveCanAdvance ? `
+              <button
+                type="button"
+                class="button primary small career-next-season-btn"
+                data-action="advance-next-season"
+                title="Schließt Saison ${escapeHtml(seasonLabel)} ab, entwickelt alle Spieler weiter und startet Saison ${escapeHtml(nextSeasonLabel)}"
+              >
+                ${icon('knockout', { size: 14 })} <span>Nächste Saison starten (${escapeHtml(nextSeasonLabel)})</span>
+              </button>
+            ` : ''}
+            ${effectiveCanAdvance && !readyForRollover ? `
+              <button
+                type="button"
+                class="button primary small career-sim-all-btn"
+                data-action="simulate-entire-season"
+                title="${multiHumanLeague ? `Admin-Steuerung: Startet eine 60-Sekunden-Zustimmungsanfrage an alle ${humanTeamsCount} menschlichen Manager` : 'Simuliert alle verbleibenden Spieltage der gesamten Saison (58 Spieltage) in einem Schritt'}"
+              >
+                ${icon('flame', { size: 14 })} <span>Ganze Saison simulieren${multiHumanLeague ? ` (Admin + alle ${humanTeamsCount} Spieler · 60s)` : ''}</span>
+              </button>
+            ` : ''}
+            ${!multiHumanLeague ? `
+              <button
+                type="button"
+                class="button ${isSimulatingLive ? 'light' : 'primary'} small career-live-sim-btn"
+                data-action="toggle-live-calendar-sim"
+                ${effectiveCanAdvance && !readyForRollover ? '' : 'disabled'}
+              >
+                ${icon(isSimulatingLive ? 'pause' : 'play', { size: 14 })} <span>${isSimulatingLive ? 'Pausieren' : 'Live-Simulation'}</span>
+              </button>
+            ` : ''}
+          </div>
+          ${multiHumanLeague
+            ? `<div class="calendar-h2h-skip-wrap">
+                ${effectiveCanAdvance && !readyForRollover ? `
+                  <button
+                    type="button"
+                    class="button light small mp-overview-h2h-btn"
+                    data-action="admin-force-next-human-matchday"
+                    title="${escapeHtml(h2hBtnTitle)}"
+                    ${canSkipToH2H ? '' : 'disabled'}
+                  >
+                    ${icon('matches', { size: 14 })} <span>${h2hAlreadyToday ? 'Heute 1v1-Spieltag' : 'Bis zum nächsten 1v1-Spieltag'}${h2hSubtitle ? ` \u00B7 ${escapeHtml(h2hSubtitle)}` : ''}</span>
+                  </button>
+                ` : ''}
+                <p class="sim-consent-policy-note">Tagesfortschritt und Saisonergebnisse werden über die gemeinsame Synchronisationsleiste abgewickelt.</p>
+              </div>`
+            : `<div class="career-controls-steps">
             <button
               type="button"
-              class="button primary small career-sim-all-btn"
-              data-action="simulate-entire-season"
-              title="Simuliert alle verbleibenden Spieltage der gesamten Saison (58 Spieltage) in einem Schritt"
+              class="button light small"
+              data-action="step-next-matchday"
+              title="Springt direkt zum nächsten offenen Spieltag"
+              ${effectiveCanAdvance && !readyForRollover ? '' : 'disabled'}
             >
-              ${icon('zap', { size: 14 })} <span>Ganze Saison simulieren</span>
+              ${icon('skipForward', { size: 14 })} <span>Nächster Spieltag</span>
             </button>
-          ` : ''}
-          <button
-            type="button"
-            class="button ${isSimulatingLive ? 'light' : 'primary'} small career-live-sim-btn"
-            data-action="toggle-live-calendar-sim"
-            ${canAdvance ? '' : 'disabled'}
-          >
-            ${icon(isSimulatingLive ? 'pause' : 'play', { size: 14 })} <span>${isSimulatingLive ? 'Pausieren' : 'Live-Simulation'}</span>
-          </button>
-          <button
-            type="button"
-            class="button light small"
-            data-action="step-next-matchday"
-            title="Springt direkt zum nächsten offenen Spieltag"
-            ${canAdvance ? '' : 'disabled'}
-          >
-            ${icon('skipForward', { size: 14 })} <span>Nächster Spieltag</span>
-          </button>
-          <button
-            type="button"
-            class="button light small"
-            data-action="simulate-single-day"
-            title="Simuliert genau 1 Kalendertag weiter"
-            ${canAdvance ? '' : 'disabled'}
-          >
-            +1 Tag
-          </button>
-          <button
-            type="button"
-            class="button light small"
-            data-action="simulate-month-step"
-            title="Simuliert 30 Tage im Voraus"
-            ${canAdvance ? '' : 'disabled'}
-          >
-            +1 Monat
-          </button>
-          <button
-            type="button"
-            class="button light small"
-            data-action="trigger-pes-live-sync"
-            title="Synchronisiert das aktuelle FIFA 15 / Super League Ergebnis sofort in Kalender, Tabelle & NewsHub"
-          >
-            ${icon('refresh', { size: 14 })} <span>Ergebnis-Sync</span>
-          </button>
+            <button
+              type="button"
+              class="button light small"
+              data-action="simulate-single-day"
+              title="Simuliert genau 1 Kalendertag weiter"
+              ${effectiveCanAdvance && !readyForRollover ? '' : 'disabled'}
+            >
+              +1 Tag
+            </button>
+            <button
+              type="button"
+              class="button light small"
+              data-action="simulate-month-step"
+              title="Simuliert 30 Tage im Voraus"
+              ${effectiveCanAdvance && !readyForRollover ? '' : 'disabled'}
+            >
+              +1 Monat
+            </button>
+          </div>`}
         </div>
       </div>
       <div class="career-speed-selector">
         <span class="speed-label">SIMULATIONS-TEMPO:</span>
-        <button type="button" class="speed-pill ${simSpeedMs === 650 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="650">Normal (0.6s)</button>
-        <button type="button" class="speed-pill ${simSpeedMs === 300 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="300">Schnell (0.3s)</button>
-        <button type="button" class="speed-pill ${simSpeedMs === 100 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="100">Turbo (0.1s)</button>
+        <div class="speed-pill-group">
+          <button type="button" class="speed-pill ${simSpeedMs === 650 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="650"${effectiveCanAdvance ? '' : ' disabled'}>Normal (0.6s)</button>
+          <button type="button" class="speed-pill ${simSpeedMs === 300 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="300"${effectiveCanAdvance ? '' : ' disabled'}>Schnell (0.3s)</button>
+          <button type="button" class="speed-pill ${simSpeedMs === 100 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="100"${effectiveCanAdvance ? '' : ' disabled'}>Turbo (0.1s)</button>
+        </div>
       </div>
       <div class="career-week-ribbon" role="list" aria-label="Karriere-Wochenleiste">
         ${weekStripDays}
       </div>
-      ${lastPesSync ? `
-        <div class="career-pes-sync-strip">
-          <span class="pes-live-pill">SUPER LEAGUE LIVE-SYNC</span>
-          <span>Letztes synchronisiertes Spiel: <strong>${escapeHtml(lastPesSync.homeName)} ${lastPesSync.homeScore} : ${lastPesSync.awayScore} ${escapeHtml(lastPesSync.awayName)}</strong> (ST ${lastPesSync.round})</span>
-        </div>
-      ` : ''}
     </section>
 
+    ${rolloverBannerHtml}
     ${gateBannerHtml}
 
     <div class="calendar-stats">
-      <div class="panel calendar-stat"><small>KALENDERSTAND</small><strong>${new Date(`${today}T00:00:00Z`).toLocaleDateString('de-AT', { dateStyle: 'medium', timeZone: 'UTC' })}</strong></div>
+      <div class="panel calendar-stat"><small>KALENDERSTAND (${escapeHtml(seasonLabel)})</small><strong>${new Date(`${today}T00:00:00Z`).toLocaleDateString('de-AT', { dateStyle: 'medium', timeZone: 'UTC' })}</strong></div>
       <div class="panel calendar-stat"><small>LIGA-FORTSCHRITT</small><strong>${completed} <i>/ ${totalFixtures} (${progressPercent}%)</i></strong></div>
       <div class="panel calendar-stat"><small>TRANSFERFENSTER</small><strong>${nextDeadline ? new Date(`${nextDeadline}T00:00:00Z`).toLocaleDateString('de-AT', { dateStyle: 'medium', timeZone: 'UTC' }) : '—'} <i>(${windowOpen ? 'Offen' : 'Geschlossen'})</i></strong></div>
     </div>
@@ -932,7 +1153,6 @@ export function renderCalendarView({
       <section class="panel calendar-month">
         <div class="calendar-month-head">
           <div>
-            <span class="eyebrow">SAISONÜBERSICHT · 30 VEREINE</span>
             <div class="calendar-month-title">
               <button type="button" class="calendar-nav-btn" data-action="shift-calendar-month" data-delta="-1" aria-label="Vorheriger Monat">‹</button>
               <h2>${current.toLocaleDateString('de-AT', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h2>
@@ -941,7 +1161,7 @@ export function renderCalendarView({
           </div>
           <div class="calendar-legend">
             <span><i class="dot-sim"></i> CPU-Sim</span>
-            <span class="legend-human"><i class="dot-human"></i> 1v1 Aura</span>
+            <span class="legend-human"><i class="dot-human"></i> 1v1 Holo</span>
             <span><i class="dot-transfer"></i> Transfers</span>
           </div>
         </div>
@@ -955,30 +1175,29 @@ export function renderCalendarView({
 
       <aside class="calendar-sidebar">
         <section class="panel calendar-sim-panel">
-          <div class="panel-header"><h2>Datum- &amp; Saison-Simulation</h2><span>${canAdvance ? 'LIGA-HOST' : 'NUR HOST'}</span></div>
+          <div class="panel-header"><h2>Simulation</h2><span>${effectiveCanAdvance ? 'LIGA-ADMIN' : 'NUR ADMIN'}</span></div>
           <div class="calendar-panel-body">
-            <p class="calendar-sim-desc">${canAdvance ? 'Als Liga-Host hast du die volle Kontrolle: Simuliere einzelne Tage, Monate oder sofort die gesamte Saison.' : 'Nur der Liga-Host hat die Berechtigung, Spieltage oder die Saison zu simulieren.'}</p>
-            ${canAdvance ? `
-              <button type="button" class="button primary" data-action="simulate-entire-season" style="width:100%;justify-content:center;margin-bottom:10px">
-                ${icon('zap', { size: 14 })} <span>Ganze Saison simulieren (58 Spieltage)</span>
-              </button>
-            ` : ''}
-            <div class="calendar-sim-field">
-              <label for="calendar-target-date">Zieldatum</label>
-              <input id="calendar-target-date" type="date" min="${escapeHtml(today)}" max="${escapeHtml(lastDate)}" value="${escapeHtml(activeDate)}"${canAdvance ? '' : ' disabled'}>
-            </div>
-            <div class="calendar-sim-actions">
-              <button type="button" class="button primary" data-action="simulate-calendar"${canAdvance ? '' : ' disabled'}>${icon('play', { size: 14 })} <span>Bis zu diesem Datum simulieren</span></button>
-              <div class="calendar-sim-quick-row">
-                <button type="button" class="button light small" data-action="simulate-single-day"${canAdvance ? '' : ' disabled'}>+1 Tag</button>
-                <button type="button" class="button light small" data-action="step-next-matchday"${canAdvance ? '' : ' disabled'}>Nächster Spieltag</button>
-                <button type="button" class="button light small" data-action="simulate-month-step"${canAdvance ? '' : ' disabled'}>+1 Monat</button>
-              </div>
-              <button type="button" class="button light small" data-action="toggle-live-calendar-sim"${canAdvance ? '' : ' disabled'}>${icon(isSimulatingLive ? 'pause' : 'skipForward', { size: 13 })} <span>${isSimulatingLive ? 'Animation stoppen' : 'Live Tag-für-Tag animieren'}</span></button>
-            </div>
-            ${!canAdvance ? `
+            ${multiHumanLeague
+              ? `<div class="calendar-sync-summary">
+                  <p class="sim-consent-policy-note">Tagesfortschritt läuft gemeinsam über die Synchronisationsleiste: alle Manager bereit, Timer oder Admin-Sofort-Sync.</p>
+                  ${nextH2H ? `<p class="sim-consent-policy-note" style="margin-top:6px">Nächstes 1v1-Duell: <strong>${escapeHtml(h2hMatchupText)}</strong> (${escapeHtml(h2hDateDe)}).</p>` : ''}
+                </div>`
+              : `<div class="calendar-sim-field">
+                  <label for="calendar-target-date">Zieldatum</label>
+                  <input id="calendar-target-date" type="date" min="${escapeHtml(today)}" max="${escapeHtml(lastDate)}" value="${escapeHtml(activeDate)}"${effectiveCanAdvance ? '' : ' disabled'}>
+                </div>
+                <div class="calendar-sim-actions">
+                  <button type="button" class="button primary" data-action="simulate-calendar"${effectiveCanAdvance ? '' : ' disabled'}>${icon('play', { size: 14 })} <span>Bis zu diesem Datum simulieren</span></button>
+                  <div class="calendar-sim-quick-row">
+                    <button type="button" class="button light small" data-action="simulate-single-day"${effectiveCanAdvance ? '' : ' disabled'}>+1 Tag</button>
+                    <button type="button" class="button light small" data-action="step-next-matchday"${effectiveCanAdvance ? '' : ' disabled'}>Nächster Spieltag</button>
+                    <button type="button" class="button light small" data-action="simulate-month-step"${effectiveCanAdvance ? '' : ' disabled'}>+1 Monat</button>
+                  </div>
+                  <button type="button" class="button light small" data-action="toggle-live-calendar-sim"${effectiveCanAdvance ? '' : ' disabled'}>${icon(isSimulatingLive ? 'pause' : 'skipForward', { size: 13 })} <span>${isSimulatingLive ? 'Animation stoppen' : 'Live Tag-für-Tag animieren'}</span></button>
+                </div>`}
+            ${!effectiveCanAdvance ? `
               <div class="host-only-box" style="margin-top:10px;padding:12px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;font-size:12px;color:#fca5a5">
-                Simulation gesperrt für Mitspieler. Bitte den Liga-Host (${escapeHtml(league?.adminName || 'Admin')}), die Spieltage voranzutreiben.
+                Simulation gesperrt für Mitspieler. Nur der Liga-Admin (${escapeHtml(league?.adminName || 'Admin')}) darf Spieltage oder die Saison simulieren.
               </div>
             ` : ''}
           </div>
@@ -998,7 +1217,7 @@ export function renderCalendarView({
 
     <div class="calendar-lower-grid">
       <section class="panel calendar-open-humans">
-        <div class="panel-header"><h2>Offene Mensch-gegen-Mensch-Spiele</h2><span>FIFA 17 LAUNCH</span></div>
+        <div class="panel-header"><h2>Offene Mensch-gegen-Mensch-Spiele</h2><span>1v1 DUELL</span></div>
         <div class="calendar-panel-body calendar-lower-list">
           ${openHumanMatches || '<div class="empty-state">Keine offenen 1v1-Spiele.</div>'}
         </div>
@@ -1013,6 +1232,6 @@ export function renderCalendarView({
     </div>
 
     ${renderStandingsTable(league, { subTab: tableSubTab })}
+    ${renderHallOfFamePanel(league)}
   </section>`;
 }
-

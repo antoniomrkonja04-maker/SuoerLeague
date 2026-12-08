@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  advanceScoutingAssignments,
   extendPlayerContract,
   generateRandomTalents,
+  getActivePlayerScoutingAssignment,
   getPlayerContract,
   getPlayerScoutingReport,
   isPlayerShortlisted,
   releasePlayerToFreeAgency,
   scoutPlayer,
   signFreeAgent,
+  startPlayerScoutingAssignment,
   toggleShortlistPlayer,
 } from '../src/scouting-talent-core.mjs';
 import fs from 'node:fs';
 import { renderCommandTransferHubView } from '../src/transfer-hub-view.mjs';
 import { renderPesPlayerModal } from '../src/pes-view.mjs';
+import { renderClubPageView, renderMatchReportModal } from '../src/club-page-view.mjs';
 import { renderNewsView } from '../src/news-view.mjs';
 import {
   ensureHijackableDeals,
@@ -76,10 +80,17 @@ test('generateRandomTalents creates 16-20 year old wonderkids with high potentia
   }
 });
 
-test('FM Scouting fog-of-war hides rival player attributes until scouted to 100%', () => {
+test('FM Scouting fog-of-war is strictly time-based (0% -> 50% -> 100%), blocks instant-scout & double-click skip, and isolates all 4 multiplayer managers', () => {
   let league = createSampleLeague();
+  // Add 2 more human managers to verify 4-player multiplayer isolation
+  league.teams.push(
+    { id: 'chelsea', name: 'FC Chelsea', managerName: 'Player 2', managerType: 'human', budget: 150 },
+    { id: 'inter', name: 'Inter Mailand', managerName: 'Player 3', managerType: 'human', budget: 150 },
+    { id: 'real', name: 'Real Madrid', managerName: 'Player 4', managerType: 'human', budget: 150 },
+  );
   const ownPlayer = { id: 'p-saka', name: 'Bukayo Saka', position: 'RW', rating: 88, club: 'Arsenal' };
   const rivalPlayer = { id: 'p-musiala', name: 'Jamal Musiala', position: 'CAM', rating: 89, club: 'Bayern München' };
+  const allPlayers = [ownPlayer, rivalPlayer];
 
   // Own player is automatically 100% known
   const ownReport = getPlayerScoutingReport(league, 'arsenal', ownPlayer);
@@ -87,35 +98,169 @@ test('FM Scouting fog-of-war hides rival player attributes until scouted to 100%
   assert.equal(ownReport.progress, 100);
   assert.equal(ownReport.isFullyScouted, true);
   assert.equal(ownReport.displayedOvr, '88');
+  assert.equal(ownReport.exactOvr, 88);
 
   // Rival player starts at 0% (fog of war)
   const initialRival = getPlayerScoutingReport(league, 'arsenal', rivalPlayer);
   assert.equal(initialRival.level, 0);
   assert.equal(initialRival.progress, 0);
   assert.equal(initialRival.isFullyScouted, false);
+  assert.equal(initialRival.exactOvr, null);
   assert.match(initialRival.displayedOvr, /\d+–\d+/);
   assert.equal(initialRival.grade, '??');
 
-  // Step 1 scouting -> 50% (Vorbericht)
-  const step1 = scoutPlayer(league, 'arsenal', rivalPlayer, { full: false });
-  assert.ok(!step1.error);
-  assert.equal(step1.report.progress, 50);
-  league = step1.league;
+  // Day 0: Clicking scout (even with legacy `{ full: true }`) MUST NOT unlock instant 50% or 100% stats!
+  const budgetBefore = league.teams.find((t) => t.id === 'arsenal').budget;
+  const startRes = scoutPlayer(league, 'arsenal', rivalPlayer, { full: true });
+  assert.ok(!startRes.error);
+  assert.equal(startRes.started, true);
+  assert.equal(startRes.alreadyInProgress, false);
+  assert.ok(startRes.assignment && startRes.assignment.type === 'player');
+  assert.ok(startRes.durationDays >= 7 && startRes.durationDays <= 14, `Expected 7-14 days, got ${startRes.durationDays}`);
+  assert.equal(startRes.report.level, 0, 'Day 0 must stay at level 0');
+  assert.equal(startRes.report.progress, 0, 'Day 0 must stay at 0% knowledge');
+  assert.equal(startRes.report.isFullyScouted, false, 'Day 0 must NEVER be 100% scouted');
+  assert.equal(startRes.report.isScoutingActive, true);
+  assert.equal(startRes.report.exactOvr, null);
+  league = startRes.league;
+  const budgetAfterStart = league.teams.find((t) => t.id === 'arsenal').budget;
+  assert.equal(budgetAfterStart, Number((budgetBefore - 0.5).toFixed(1)));
+
+  // Double-clicking scout while already en route MUST NOT skip time or charge budget again!
+  const dupRes = startPlayerScoutingAssignment(league, 'arsenal', rivalPlayer);
+  assert.ok(!dupRes.error);
+  assert.equal(dupRes.started, false);
+  assert.equal(dupRes.alreadyInProgress, true);
+  assert.equal(dupRes.cost, 0);
+  assert.equal(dupRes.report.level, 0);
+  assert.equal(dupRes.league.teams.find((t) => t.id === 'arsenal').budget, budgetAfterStart);
+  assert.ok(getActivePlayerScoutingAssignment(league, 'arsenal', rivalPlayer.id));
+
+  // Day 2 (~22% progress): still 0% knowledge, no Vorbericht yet
+  const earlyTick = advanceScoutingAssignments(league, { hoursAdvanced: 2 * 24, allPlayers });
+  league = earlyTick.league;
+  const earlyReport = getPlayerScoutingReport(league, 'arsenal', rivalPlayer);
+  assert.equal(earlyReport.level, 0);
+  assert.equal(earlyReport.isFullyScouted, false);
+  assert.equal(earlyReport.isScoutingActive, true);
+  assert.ok(earlyReport.assignmentProgressPct > 0 && earlyReport.assignmentProgressPct < 50);
+
+  // Advance to >= 50% progress (~Day 5): unlocks Vorbericht (50%, Level 1) — narrow ranges ONLY, NO exact single stats!
+  const midHours = Math.ceil((startRes.durationDays * 0.55 - 2) * 24);
+  const midTick = advanceScoutingAssignments(league, { hoursAdvanced: midHours, allPlayers });
+  league = midTick.league;
   const midReport = getPlayerScoutingReport(league, 'arsenal', rivalPlayer);
   assert.equal(midReport.level, 1);
+  assert.equal(midReport.progress, 50);
+  assert.equal(midReport.isPartiallyScouted, true);
   assert.equal(midReport.isFullyScouted, false);
+  assert.equal(midReport.exactOvr, null);
   assert.notEqual(midReport.grade, '??');
+  assert.ok(midReport.grade.endsWith('?'), `Expected rough grade like A?, got ${midReport.grade}`);
+  // Every single hexagon axis at 50% MUST be a range (min–max), NEVER an exact integer!
+  for (const [axis, disp] of Object.entries(midReport.hexagonDisplay)) {
+    assert.match(disp, /^\d+–\d+$/, `Level 1 axis ${axis} must be a range, got ${disp}`);
+  }
 
-  // Step 2 scouting -> 100% (Vollständig gescoutet)
-  const step2 = scoutPlayer(league, 'arsenal', rivalPlayer, { full: false });
-  assert.ok(!step2.error);
-  assert.equal(step2.report.progress, 100);
-  league = step2.league;
+  // Modal at 50% must show active progress, NO scout-player-full button, and NO exact individual attributes
+  const midModal = renderPesPlayerModal(rivalPlayer, league, { activeManagerTeamId: 'arsenal', enforceScouting: true });
+  assert.ok(!midModal.includes('data-action="scout-player-full"'), 'Instant full-scout button must NOT exist');
+  assert.ok(midModal.includes('Scout unterwegs'), 'Modal should display active scout progress');
+
+  // Advance remaining days to 100%: unlocks Vollbericht (100%, Level 2) for Arsenal ONLY!
+  const doneTick = advanceScoutingAssignments(league, { hoursAdvanced: 10 * 24, allPlayers });
+  league = doneTick.league;
+  assert.equal(doneTick.completedAssignments.length, 1);
   const fullReport = getPlayerScoutingReport(league, 'arsenal', rivalPlayer);
   assert.equal(fullReport.level, 2);
+  assert.equal(fullReport.progress, 100);
   assert.equal(fullReport.isFullyScouted, true);
+  assert.equal(fullReport.isScoutingActive, false);
   assert.equal(fullReport.displayedOvr, '89');
+  assert.equal(fullReport.exactOvr, 89);
   assert.equal(fullReport.grade, 'A+');
+
+  // CRITICAL MULTIPLAYER ISOLATION:
+  // 1) No unscoped global report key was written
+  assert.equal(league.scouting.reports[rivalPlayer.id], undefined, 'Must NEVER write unscoped global report key');
+  assert.ok(league.scouting.reports[`arsenal:${rivalPlayer.id}`], 'Scoped report key must exist for Arsenal');
+
+  // 2) Even if a legacy global key existed, other managers MUST NOT see Arsenal's scout report!
+  league.scouting.reports[rivalPlayer.id] = { playerId: rivalPlayer.id, level: 2, progress: 100 };
+  for (const otherTeamId of ['chelsea', 'inter', 'real']) {
+    const otherRep = getPlayerScoutingReport(league, otherTeamId, rivalPlayer);
+    assert.equal(otherRep.level, 0, `${otherTeamId} must NOT inherit Arsenal scouting report`);
+    assert.equal(otherRep.progress, 0);
+    assert.equal(otherRep.isFullyScouted, false);
+    assert.equal(otherRep.exactOvr, null);
+
+    const otherModal = renderPesPlayerModal(rivalPlayer, league, { activeManagerTeamId: otherTeamId, enforceScouting: true });
+    assert.ok(otherModal.includes('Ungescoutet (0%)'), `${otherTeamId} modal must remain fogged`);
+    assert.ok(!otherModal.includes('data-action="scout-player-full"'));
+  }
+});
+
+test('Rival Club Page and Match Report Modal enforce scouting fog-of-war without leaking exact OVR or 90+ Holo', () => {
+  const league = createSampleLeague();
+  league.draft.picks.push({
+    playerId: 'p-kane',
+    playerName: 'Harry Kane',
+    position: 'ST',
+    rating: 93,
+    teamId: 'bayern',
+    teamName: 'Bayern München',
+    managerName: 'CPU 1',
+    number: 3,
+    round: 2,
+  });
+  const pool = [
+    { id: 'p-saka', name: 'Bukayo Saka', position: 'RW', rating: 88, club: 'Arsenal' },
+    { id: 'p-musiala', name: 'Jamal Musiala', position: 'CAM', rating: 89, club: 'Bayern München' },
+    { id: 'p-kane', name: 'Harry Kane', position: 'ST', rating: 93, club: 'Bayern München' },
+  ];
+
+  // Arsenal viewing rival Bayern club page -> Harry Kane (93 OVR) MUST NOT leak exact 93 or 90+ Holo!
+  const rivalRosterHtml = renderClubPageView({
+    league,
+    teamId: 'bayern',
+    activeTab: 'roster',
+    playerPool: pool,
+    activeManagerTeamId: 'arsenal',
+  });
+  assert.ok(!rivalRosterHtml.includes('OVR 93'), 'Unscouted rival player exact OVR 93 must not leak on Club Page');
+  assert.ok(!rivalRosterHtml.includes('data-holo-card="1"'), 'Unscouted 90+ rival player must not leak Holo foil');
+  assert.ok(rivalRosterHtml.includes('data-action="scout-player"'), 'Rival Club Page should provide time-based Scout button');
+
+  // Arsenal viewing OWN club page -> full OVR visible
+  const ownRosterHtml = renderClubPageView({
+    league,
+    teamId: 'arsenal',
+    activeTab: 'roster',
+    playerPool: pool,
+    activeManagerTeamId: 'arsenal',
+  });
+  assert.ok(ownRosterHtml.includes('OVR 88'), 'Own club players should display exact OVR');
+
+  // Match report modal with activeManagerTeamId masks rival OVR
+  league.schedule = [
+    {
+      id: 'fix-1',
+      round: 1,
+      date: '2026-08-10',
+      homeId: 'arsenal',
+      awayId: 'bayern',
+      homeScore: 2,
+      awayScore: 1,
+      status: 'completed',
+      lineups: {
+        home: [{ id: 'p-saka', name: 'Bukayo Saka', position: 'RW', rating: 88, matchRating: 8.1, shirtNumber: 7 }],
+        away: [{ id: 'p-kane', name: 'Harry Kane', position: 'ST', rating: 93, matchRating: 7.4, shirtNumber: 9 }],
+      },
+    },
+  ];
+  const matchHtml = renderMatchReportModal(league, 'fix-1', { activeManagerTeamId: 'arsenal' });
+  assert.ok(matchHtml.includes('OVR 88'), 'Own player exact OVR visible in match report');
+  assert.ok(!matchHtml.includes('OVR 93'), 'Unscouted rival exact OVR must be masked in match report');
 });
 
 test('signFreeAgent signs a wonderkid or free agent into the club roster and creates a contract', () => {
@@ -186,7 +331,7 @@ test('renderCommandTransferHubView and renderPesPlayerModal enforce FM scouting 
     activeManagerTeamId: 'arsenal',
     activeTab: 'scouting',
   });
-  assert.ok(scoutingHtml.includes('Scouting-Zentrale'));
+  assert.ok(scoutingHtml.includes('Transfer- &amp; Scouting-Hub') || scoutingHtml.includes('Transfer- & Scouting-Hub'));
   assert.ok(scoutingHtml.includes('Jamal Musiala'));
   assert.ok(scoutingHtml.includes('Ungescoutet'));
 
@@ -195,7 +340,8 @@ test('renderCommandTransferHubView and renderPesPlayerModal enforce FM scouting 
     enforceScouting: true,
   });
   assert.ok(modalFogged.includes('Super League Scouting-Status'));
-  assert.ok(modalFogged.includes('Voll-Scouting'));
+  assert.ok(modalFogged.includes('Scout entsenden'));
+  assert.ok(!modalFogged.includes('data-action="scout-player-full"'), 'Instant full-scout action must be removed from PES modal');
 });
 
 test('Multi-round negotiations require multiple rounds and allow rival transfer hijacking', () => {
@@ -289,7 +435,7 @@ test('NewsHub renders 3-column desktop broadcast layout and zero emojis exist in
   }
 });
 
-test('Postfach Mail App, 2-Stage Agent Negotiation, Static Signature, FIFA 17 Finance Slider & 15s Showreel work end-to-end', () => {
+test('Postfach Mail App, 2-Stage Agent Negotiation, Static Signature, FIFA 16 Finance Slider & 15s Showreel work end-to-end', () => {
   let league = createSampleLeague();
   const ensured = ensureMailInboxInitialized(league, [], 'arsenal');
   league = ensured.league || ensured;
@@ -302,7 +448,7 @@ test('Postfach Mail App, 2-Stage Agent Negotiation, Static Signature, FIFA 17 Fi
   assert.equal(league.mailItems[0].unread, false);
   assert.equal(league.mailItems[0].read, true);
 
-  // Test FIFA 17 Finance Slider (adjustTeamBudgetSplit & getTeamFinanceSummary)
+  // Test FIFA 16 Finance Slider (adjustTeamBudgetSplit & getTeamFinanceSummary)
   const finBefore = getTeamFinanceSummary(league, 'arsenal', []);
   assert.ok(finBefore.totalDisposablePool > 150);
   const splitRes = adjustTeamBudgetSplit(league, 'arsenal', 60, []);

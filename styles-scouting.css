@@ -1,0 +1,1243 @@
+/* ============================================================================
+   SUPER LEAGUE — SCOUTING DASHBOARD (Superdesign.dev + Motion Primitives)
+   Identity: Obsidian (#030816) · Deep Cobalt (#0b2252) · Electric Volt (#e8ff00)
+   Rules:
+   - Strictly GPU-composited animations (transform, opacity, stroke-dashoffset)
+   - Full @media (prefers-reduced-motion: reduce) compliance
+   - Zero layout thrashing, responsive desktop & mobile grids
+   ============================================================================ */
+
+.scouting-dashboard-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: #e2e8f0;
+}
+
+/* ============================================================================
+   1. HERO COMMAND STRIP + SEGMENTED TAB BAR
+   ============================================================================ */
+
+.scout-hero-strip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 92% 100%, rgba(232, 255, 0, 0.08) 0%, transparent 44%),
+    linear-gradient(165deg, rgba(11, 26, 62, 0.86) 0%, rgba(3, 8, 22, 0.96) 100%);
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  box-shadow:
+    0 20px 48px -16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  overflow: hidden;
+}
+
+.scout-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.scout-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 640px;
+}
+
+.scout-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sd-volt, #e8ff00);
+}
+
+.scout-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sd-volt, #e8ff00);
+  box-shadow: 0 0 10px rgba(232, 255, 0, 0.75);
+}
+
+.scout-hero-title {
+  margin: 2px 0 0;
+  font-family: 'Satoshi', 'Panchang', sans-serif;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  color: #f8fafc;
+  line-height: 1.15;
+}
+
+.scout-hero-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+.scout-kpi-strip {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.scout-kpi-pill {
+  min-width: 118px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: rgba(4, 10, 26, 0.78);
+  border: 1px solid rgba(148, 184, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scout-kpi-pill:hover {
+  border-color: rgba(232, 255, 0, 0.36);
+  transform: translate3d(0, -1.5px, 0);
+}
+
+.scout-kpi-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.scout-kpi-value {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.scout-kpi-pill.is-volt .scout-kpi-value {
+  color: var(--sd-volt, #e8ff00);
+}
+
+.scout-kpi-pill.is-emerald .scout-kpi-value {
+  color: #4ade80;
+}
+
+.scout-kpi-pill.is-ice .scout-kpi-value {
+  color: #38bdf8;
+}
+
+/* Motion Primitives Segmented Tab Bar */
+.scout-hero-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid rgba(148, 184, 255, 0.12);
+}
+
+.scout-segmented-tabs {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 13px;
+  background: rgba(3, 8, 22, 0.88);
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+  isolation: isolate;
+}
+
+.scout-segmented-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 9px;
+  background: linear-gradient(135deg, #e8ff00 0%, #c8e600 100%);
+  box-shadow:
+    0 6px 18px rgba(232, 255, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  transform: translate3d(0, 0, 0);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.scout-segmented-tabs[data-active-tab="heatmap"] .scout-segmented-indicator {
+  transform: translate3d(100%, 0, 0);
+}
+
+.scout-seg-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 200ms ease;
+}
+
+.scout-seg-tab:hover {
+  color: #ffffff;
+}
+
+.scout-seg-tab[aria-selected="true"] {
+  color: #030816;
+}
+
+.scout-seg-tab:focus-visible {
+  outline: 2px solid var(--sd-volt, #e8ff00);
+  outline-offset: 2px;
+}
+
+.scout-hero-cadence-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.scout-cadence-badge {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.26);
+  color: #bae6fd;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ============================================================================
+   2. MAIN WORKSPACE GRID (MAP + MISSION BUILDER)
+   ============================================================================ */
+
+.scout-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* ============================================================================
+   3. INTERACTIVE EUROPE MAP SHELL + RADAR BACKDROP + BORDER-TRAIL
+   ============================================================================ */
+
+.scout-europe-map-shell {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid rgba(148, 184, 255, 0.2);
+  background:
+    radial-gradient(circle at 48% 44%, rgba(16, 46, 94, 0.72) 0%, rgba(4, 10, 24, 0.97) 72%);
+  box-shadow:
+    0 22px 50px -16px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  padding: 20px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.scout-map-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.scout-section-kicker {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.scout-section-title {
+  margin: 3px 0 0;
+  font-family: 'Satoshi', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: -0.015em;
+}
+
+.scout-map-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(3, 8, 22, 0.72);
+  border: 1px solid rgba(148, 184, 255, 0.15);
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.scout-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scout-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.scout-legend-dot.is-selected {
+  background: #e8ff00;
+  box-shadow: 0 0 8px rgba(232, 255, 0, 0.7);
+}
+
+.scout-legend-dot.is-active {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+}
+
+.scout-legend-dot.is-ready {
+  background: #64748b;
+}
+
+/* Radar Canvas Stage */
+.scout-map-stage {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.16);
+  background: rgba(3, 8, 20, 0.62);
+  overflow: hidden;
+}
+
+/* Pure CSS GPU-composited radar backdrop */
+.scout-radar-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.scout-radar-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.055) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(circle at 50% 50%, black 35%, transparent 86%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, black 35%, transparent 86%);
+}
+
+.scout-radar-sweep {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 560px;
+  height: 560px;
+  margin-top: -280px;
+  margin-left: -280px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(232, 255, 0, 0) 0deg,
+    rgba(56, 189, 248, 0.04) 295deg,
+    rgba(56, 189, 248, 0.16) 345deg,
+    rgba(232, 255, 0, 0.22) 358deg,
+    rgba(232, 255, 0, 0) 360deg
+  );
+  will-change: transform;
+  animation: scoutRadarRotate 14s linear infinite;
+  opacity: 0.75;
+}
+
+.scout-radar-pulse-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220px;
+  height: 220px;
+  margin-top: -110px;
+  margin-left: -110px;
+  border-radius: 50%;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  will-change: transform, opacity;
+  animation: scoutRadarExpand 6.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes scoutRadarRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes scoutRadarExpand {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.55;
+  }
+  80% {
+    opacity: 0.12;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+/* SVG Map Layer */
+.scout-europe-svg {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: auto;
+  max-height: 430px;
+  display: block;
+}
+
+.scout-map-region {
+  cursor: pointer;
+  outline: none;
+}
+
+.scout-map-region-path {
+  fill: rgba(20, 34, 64, 0.78);
+  stroke: rgba(148, 184, 255, 0.34);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  transition:
+    fill 200ms ease,
+    stroke 200ms ease,
+    stroke-width 200ms ease,
+    filter 220ms ease;
+}
+
+.scout-map-region:hover .scout-map-region-path,
+.scout-map-region:focus-visible .scout-map-region-path {
+  fill: rgba(56, 189, 248, 0.26);
+  stroke: #7dd3fc;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.45));
+}
+
+.scout-map-region.is-active .scout-map-region-path {
+  fill: rgba(34, 197, 94, 0.22);
+  stroke: #4ade80;
+  stroke-width: 1.85;
+}
+
+.scout-map-region.is-selected .scout-map-region-path {
+  fill: rgba(56, 189, 248, 0.32);
+  stroke: rgba(232, 255, 0, 0.85);
+  stroke-width: 2.3;
+  filter: drop-shadow(0 0 14px rgba(232, 255, 0, 0.36));
+}
+
+/* Animated Border-Trail Highlight on Selected Region */
+.scout-map-region-trail {
+  fill: none;
+  stroke: #e8ff00;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 42 220;
+  stroke-dashoffset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(232, 255, 0, 0.85));
+  animation: scoutBorderTrail 3.4s linear infinite;
+}
+
+@keyframes scoutBorderTrail {
+  from {
+    stroke-dashoffset: 262;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Pulsing Emerald Dot on Regions with Active Scouts */
+.scout-active-pulse-ring {
+  fill: none;
+  stroke: rgba(74, 222, 128, 0.72);
+  stroke-width: 1.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scoutEmeraldPulse 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes scoutEmeraldPulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.95);
+    opacity: 0;
+  }
+}
+
+.scout-region-node-dot {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.scout-map-region:hover .scout-region-node-dot {
+  transform: scale(1.12);
+}
+
+.scout-region-chip-bg {
+  fill: rgba(3, 8, 22, 0.9);
+  stroke: rgba(148, 184, 255, 0.24);
+  stroke-width: 0.9;
+  transition: stroke 180ms ease, fill 180ms ease;
+}
+
+.scout-map-region:hover .scout-region-chip-bg {
+  stroke: rgba(56, 189, 248, 0.7);
+}
+
+.scout-map-region.is-selected .scout-region-chip-bg {
+  fill: rgba(6, 16, 40, 0.96);
+  stroke: rgba(232, 255, 0, 0.8);
+  stroke-width: 1.15;
+}
+
+.scout-region-chip-label {
+  fill: #f8fafc;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
+.scout-map-region.is-selected .scout-region-chip-label {
+  fill: #e8ff00;
+}
+
+/* Floating Quick Region Badge Chips */
+.scout-region-quick-pills {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.scout-region-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(148, 184, 255, 0.2);
+  background: rgba(6, 14, 34, 0.8);
+  color: #cbd5e1;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.scout-region-pill:hover {
+  transform: translate3d(0, -1px, 0);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #f8fafc;
+}
+
+.scout-region-pill.is-active {
+  border-color: rgba(74, 222, 128, 0.5);
+  background: rgba(34, 197, 94, 0.14);
+  color: #dcfce7;
+}
+
+.scout-region-pill.is-selected {
+  border-color: rgba(232, 255, 0, 0.78);
+  background: rgba(232, 255, 0, 0.15);
+  color: #f8fafc;
+  box-shadow: 0 0 14px rgba(232, 255, 0, 0.2);
+}
+
+.scout-region-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+}
+
+.scout-region-pill-meta {
+  font-size: 10.5px;
+  font-weight: 800;
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   4. RIGHT MISSION BUILDER CARD
+   ============================================================================ */
+
+.scout-mission-panel {
+  position: relative;
+  border-radius: 20px;
+  border: 1px solid rgba(148, 184, 255, 0.2);
+  background: linear-gradient(165deg, rgba(11, 26, 62, 0.84) 0%, rgba(4, 10, 26, 0.96) 100%);
+  box-shadow:
+    0 22px 50px -16px rgba(0, 0, 0, 0.74),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.scout-builder-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.scout-builder-region-name {
+  margin: 2px 0 0;
+  font-family: 'Satoshi', sans-serif;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+}
+
+.scout-builder-region-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+.scout-builder-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.scout-builder-stat {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: rgba(3, 8, 22, 0.76);
+  border: 1px solid rgba(148, 184, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.scout-builder-stat small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.scout-builder-stat strong {
+  font-family: 'Satoshi', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.scout-builder-stat.is-highlight strong {
+  color: #38bdf8;
+}
+
+/* Position Pill Grid */
+.scout-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scout-field-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+}
+
+.scout-pos-selector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.scout-pos-chip {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(148, 184, 255, 0.2);
+  background: rgba(4, 10, 26, 0.78);
+  color: #cbd5e1;
+  text-align: center;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.scout-pos-chip:hover {
+  transform: translate3d(0, -1px, 0);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #ffffff;
+}
+
+.scout-pos-chip.is-active {
+  border-color: rgba(232, 255, 0, 0.8);
+  background: linear-gradient(135deg, rgba(232, 255, 0, 0.2) 0%, rgba(56, 189, 248, 0.18) 100%);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(232, 255, 0, 0.18);
+}
+
+/* Duration & Scout Select Controls */
+.scout-select-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scout-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scout-duration-tier-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.scout-duration-tier {
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: rgba(3, 8, 22, 0.68);
+  border: 1px solid rgba(148, 184, 255, 0.14);
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.scout-duration-tier.is-selected {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.14);
+  color: #e0f2fe;
+}
+
+.scout-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(3, 8, 22, 0.92);
+  color: #f8fafc;
+  border: 1px solid rgba(148, 184, 255, 0.24);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.scout-select:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.scout-select:focus {
+  outline: none;
+  border-color: var(--sd-volt, #e8ff00);
+  box-shadow: 0 0 0 3px rgba(232, 255, 0, 0.16);
+}
+
+.scout-realism-note {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #bae6fd;
+}
+
+.scout-realism-note strong {
+  color: #f8fafc;
+}
+
+.scout-launch-cta {
+  width: 100%;
+  justify-content: center;
+  padding: 13px 18px;
+  border-radius: 13px;
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+}
+
+/* ============================================================================
+   5. ACTIVE SCOUTING MISSIONS STRIP
+   ============================================================================ */
+
+.scout-missions-strip {
+  border-radius: 20px;
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  background: linear-gradient(165deg, rgba(11, 26, 62, 0.8) 0%, rgba(4, 10, 24, 0.95) 100%);
+  box-shadow:
+    0 20px 46px -16px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scout-missions-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scout-missions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+}
+
+.scout-mission-card {
+  position: relative;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(3, 8, 22, 0.86);
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.scout-mission-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(232, 255, 0, 0.42);
+}
+
+.scout-mission-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.scout-mission-region-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #38bdf8;
+}
+
+.scout-mission-scout-name {
+  margin: 3px 0 0;
+  font-family: 'Satoshi', sans-serif;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.scout-mission-dates {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.scout-mission-pct-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  background: rgba(232, 255, 0, 0.14);
+  border: 1px solid rgba(232, 255, 0, 0.42);
+  color: var(--sd-volt, #e8ff00);
+  white-space: nowrap;
+}
+
+/* Neon-Volt Progress Bar with Milestone Ticks */
+.scout-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scout-progress-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid rgba(148, 184, 255, 0.12);
+  overflow: hidden;
+}
+
+.scout-progress-fill {
+  position: relative;
+  height: 100%;
+  width: var(--scout-progress, 0%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8 0%, #4ade80 55%, #e8ff00 100%);
+  box-shadow: 0 0 14px rgba(232, 255, 0, 0.45);
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+}
+
+.scout-progress-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: scoutProgressSheen 2.8s ease-in-out infinite;
+}
+
+@keyframes scoutProgressSheen {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  65%,
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+.scout-progress-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(3, 8, 22, 0.82);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.scout-progress-tick.is-35 {
+  left: 35%;
+}
+
+.scout-progress-tick.is-65 {
+  left: 65%;
+}
+
+.scout-milestones-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  flex-wrap: wrap;
+}
+
+.scout-milestone-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.scout-milestone-step.is-reached {
+  color: #e8ff00;
+}
+
+.scout-mission-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.scout-days-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  font-size: 11px;
+  font-weight: 700;
+  color: #e0f2fe;
+  font-variant-numeric: tabular-nums;
+}
+
+.scout-mission-status {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+.scout-mission-status.is-discovered {
+  color: #86efac;
+}
+
+.scout-mission-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 184, 255, 0.1);
+}
+
+.scout-cancel-btn {
+  margin-left: auto;
+}
+
+.scout-empty-missions {
+  padding: 26px 20px;
+  border-radius: 14px;
+  border: 1px dashed rgba(148, 184, 255, 0.24);
+  background: rgba(3, 8, 22, 0.45);
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ============================================================================
+   6. 45-DEGREE POSITIONS-HEATMAP PANEL
+   ============================================================================ */
+
+.scout-heatmap-panel {
+  border-radius: 20px;
+  border: 1px solid rgba(148, 184, 255, 0.2);
+  background: linear-gradient(165deg, rgba(11, 26, 62, 0.82) 0%, rgba(4, 10, 24, 0.96) 100%);
+  box-shadow:
+    0 20px 46px -16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  padding: 20px 22px;
+}
+
+.scout-heatmap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.scout-heatmap-metrics {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.scout-heatmap-metric {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(3, 8, 22, 0.75);
+  border: 1px solid rgba(148, 184, 255, 0.15);
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.scout-heatmap-metric strong {
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.scout-heatmap-metric.is-critical strong {
+  color: #f87171;
+}
+
+.scout-heatmap-metric.is-ok strong {
+  color: #4ade80;
+}
+
+.scout-heatmap-slot-bar {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(3, 8, 22, 0.82);
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.scout-heatmap-slot-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #38bdf8;
+  text-transform: uppercase;
+}
+
+.scout-heatmap-slot-detail {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+.scout-heatmap-slot-detail strong {
+  color: #f8fafc;
+}
+
+/* ============================================================================
+   7. RESPONSIVE & REDUCED MOTION
+   ============================================================================ */
+
+@media (max-width: 1080px) {
+  .scout-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .scout-hero-strip,
+  .scout-europe-map-shell,
+  .scout-mission-panel,
+  .scout-missions-strip,
+  .scout-heatmap-panel {
+    padding: 16px;
+  }
+
+  .scout-segmented-tabs {
+    width: 100%;
+  }
+
+  .scout-seg-tab {
+    padding: 9px 10px;
+    font-size: 11.5px;
+  }
+
+  .scout-kpi-strip {
+    width: 100%;
+  }
+
+  .scout-kpi-pill {
+    flex: 1 1 95px;
+    min-width: 95px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scout-radar-sweep,
+  .scout-radar-pulse-ring,
+  .scout-map-region-trail,
+  .scout-active-pulse-ring,
+  .scout-progress-fill::after {
+    animation: none !important;
+  }
+
+  .scout-radar-sweep,
+  .scout-radar-pulse-ring {
+    opacity: 0.25;
+  }
+
+  .scout-segmented-indicator,
+  .scout-progress-fill,
+  .scout-kpi-pill,
+  .scout-region-pill,
+  .scout-pos-chip,
+  .scout-mission-card {
+    transition: none !important;
+  }
+}
+
+
+/* 3D Isometric Perspective Polish for Europe Scouting Map */
+.scout-map-stage {
+  perspective: 1150px;
+  overflow: hidden;
+}
+
+.scout-europe-svg {
+  transform: rotateX(16deg) scale(1.03);
+  transform-origin: center 58%;
+  filter: drop-shadow(0 22px 26px rgba(2, 6, 18, 0.72));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scout-map-region-extrude {
+  fill: rgba(2, 6, 18, 0.82);
+  stroke: rgba(15, 36, 78, 0.55);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.scout-map-region:hover .scout-map-region-path,
+.scout-map-region.is-selected .scout-map-region-path {
+  transform: translateY(-3px);
+  transition: transform 180ms ease, fill 180ms ease, stroke 180ms ease;
+}

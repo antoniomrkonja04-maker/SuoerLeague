@@ -67,8 +67,64 @@ const emptyStarters = () => Object.fromEntries(SQUAD_SLOTS.map(({ id }) => [id, 
 const clone = (value) => structuredClone(value);
 const fail = (league, error) => ({ league, error });
 
+export function resolveLeagueAdminTeam(league) {
+  const teams = league?.teams ?? [];
+  const humans = teams.filter((team) => team?.managerType === 'human');
+  if (!humans.length) return null;
+
+  // 1. Explicit gameSession.adminUserIds (teamId or managerName)
+  const adminIds = Array.isArray(league?.gameSession?.adminUserIds)
+    ? league.gameSession.adminUserIds.map((v) => String(v || '').trim().toLowerCase()).filter(Boolean)
+    : [];
+  if (adminIds.length) {
+    const bySession = humans.find((t) => (
+      adminIds.includes(String(t.id || '').toLowerCase())
+      || adminIds.includes(String(t.managerName || '').trim().toLowerCase())
+    ));
+    if (bySession) return bySession;
+  }
+
+  // 2. Explicit adminTeamId or team.isAdmin flag
+  if (league?.adminTeamId) {
+    const byId = humans.find((t) => t.id === league.adminTeamId);
+    if (byId) return byId;
+  }
+  const byFlag = humans.find((t) => t.isAdmin === true);
+  if (byFlag) return byFlag;
+
+  // 3. Case-insensitive match on league.adminName (fixes host != first human array element bug!)
+  const adminName = String(league?.adminName || '').trim().toLowerCase();
+  if (adminName) {
+    const byName = humans.find((t) => String(t.managerName || '').trim().toLowerCase() === adminName);
+    if (byName) return byName;
+  }
+
+  // 4. Fallback to first human team
+  return humans[0];
+}
+
 export function isLeagueHost(league, managerTeamId) {
-  return league?.teams?.find((team) => team.managerType === 'human')?.id === managerTeamId;
+  if (!league || !managerTeamId) return false;
+  const humans = (league?.teams ?? []).filter((team) => team?.managerType === 'human');
+  const target = humans.find((t) => t.id === managerTeamId);
+  if (!target) return false;
+
+  // Support multiple admins in gameSession.adminUserIds
+  const adminIds = Array.isArray(league?.gameSession?.adminUserIds)
+    ? league.gameSession.adminUserIds.map((v) => String(v || '').trim().toLowerCase()).filter(Boolean)
+    : [];
+  if (adminIds.length) {
+    if (
+      adminIds.includes(String(target.id || '').toLowerCase())
+      || adminIds.includes(String(target.managerName || '').trim().toLowerCase())
+    ) {
+      return true;
+    }
+  }
+  if (target.isAdmin === true) return true;
+
+  const primaryAdmin = resolveLeagueAdminTeam(league);
+  return primaryAdmin?.id === managerTeamId;
 }
 
 export function canManagerEditTeamSquad(league, teamId, managerTeamId) {

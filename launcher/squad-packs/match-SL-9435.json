@@ -1,0 +1,341 @@
+{
+  "schema": "super-league-match-pack-v1",
+  "generatedAt": "2026-11-26T22:43:14.637Z",
+  "lobbyCode": "SL-9435",
+  "fixtureId": "2027/28-r12-club-7-club-2",
+  "round": 12,
+  "hostSide": "home",
+  "home": {
+    "teamId": "club-7",
+    "teamName": "Real Madrid",
+    "managerName": "Anton",
+    "formation": "4-3-3",
+    "tacticalPreset": "gegenpressing",
+    "overall": 94,
+    "starters": [
+      {
+        "slot": "GK",
+        "playerId": "fm26-19184436",
+        "name": "Joelinton",
+        "position": "MC, AML",
+        "rating": 99,
+        "shirtNumber": 10
+      },
+      {
+        "slot": "LB",
+        "playerId": "fm26-fm26-fc-251573",
+        "name": "Renan Lodi",
+        "position": "LB",
+        "rating": 98,
+        "shirtNumber": 2
+      },
+      {
+        "slot": "LCB",
+        "playerId": "fm26-fm26-fc-232805",
+        "name": "Bernardo",
+        "position": "CB",
+        "rating": 93,
+        "shirtNumber": 4
+      },
+      {
+        "slot": "RCB",
+        "playerId": "t2-club-18-p5",
+        "name": "Hugo Santamaria",
+        "position": "CB",
+        "rating": 88,
+        "shirtNumber": 24
+      },
+      {
+        "slot": "RB",
+        "playerId": "fm26-fm26-fc-221342",
+        "name": "Maffeo",
+        "position": "RB",
+        "rating": 96,
+        "shirtNumber": 3
+      },
+      {
+        "slot": "LCM",
+        "playerId": "fm26-fm26-fc-218339",
+        "name": "Mahmoud Dahoud",
+        "position": "CM",
+        "rating": 92,
+        "shirtNumber": 5
+      },
+      {
+        "slot": "DM",
+        "playerId": "fm26-83174762",
+        "name": "Vitinha",
+        "position": "DM, MC",
+        "rating": 99,
+        "shirtNumber": 6
+      },
+      {
+        "slot": "RCM",
+        "playerId": "fm26-fm26-fc-237871",
+        "name": "Jordan Holsgrove",
+        "position": "CM",
+        "rating": 88,
+        "shirtNumber": 11
+      },
+      {
+        "slot": "LW",
+        "playerId": "fm26-fm26-fc-263287",
+        "name": "Ivan Schranz",
+        "position": "LW",
+        "rating": 87,
+        "shirtNumber": 7
+      },
+      {
+        "slot": "ST",
+        "playerId": "fm26-fm26-fc-247729",
+        "name": "André Almeida",
+        "position": "Valencia CF",
+        "rating": 92,
+        "shirtNumber": 9
+      },
+      {
+        "slot": "RW",
+        "playerId": "fm26-67103537",
+        "name": "Isco",
+        "position": "AMC, MC",
+        "rating": 99,
+        "shirtNumber": 8
+      }
+    ],
+    "bench": [
+      {
+        "playerId": "fm26-fm26-fc-200145",
+        "name": "Casemiro",
+        "position": "DM",
+        "rating": 99,
+        "shirtNumber": 13
+      },
+      {
+        "playerId": "fm26-fm26-fc-240734",
+        "name": "Matthew O'Riley",
+        "position": "Olympique de Marseille",
+        "rating": 96,
+        "shirtNumber": 18
+      },
+      {
+        "playerId": "fm26-29156522",
+        "name": "Ebere Eze",
+        "position": "AMC, MC, AML",
+        "rating": 92,
+        "shirtNumber": 14
+      },
+      {
+        "playerId": "fm26-653054",
+        "name": "Luka Modrić",
+        "position": "MC, DM",
+        "rating": 86,
+        "shirtNumber": 1
+      },
+      {
+        "playerId": "fm26-55063493",
+        "name": "Rafa",
+        "position": "AMC, ST",
+        "rating": 87,
+        "shirtNumber": 19
+      },
+      {
+        "playerId": "fm26-fm26-fc-186190",
+        "name": "Patrick van Aanholt",
+        "position": "LB",
+        "rating": 90,
+        "shirtNumber": 16
+      },
+      {
+        "playerId": "fm26-fm26-fc-231044",
+        "name": "Joseph Aribo",
+        "position": "CM",
+        "rating": 86,
+        "shirtNumber": 12
+      },
+      {
+        "playerId": "fm26-fm26-fc-238744",
+        "name": "Weston McKennie",
+        "position": "CM",
+        "rating": 85,
+        "shirtNumber": 15
+      },
+      {
+        "playerId": "fm26-fm26-fc-186146",
+        "name": "Daniel Welbeck",
+        "position": "ST",
+        "rating": 85,
+        "shirtNumber": 20
+      },
+      {
+        "playerId": "fm26-fm26-fc-260815",
+        "name": "Arnau Martínez",
+        "position": "RB",
+        "rating": 82,
+        "shirtNumber": 25
+      }
+    ]
+  },
+  "away": {
+    "teamId": "club-2",
+    "teamName": "Arsenal",
+    "managerName": "Manager 3",
+    "formation": "4-3-3",
+    "tacticalPreset": "gegenpressing",
+    "overall": 96,
+    "starters": [
+      {
+        "slot": "GK",
+        "playerId": "fm26-2000141742",
+        "name": "Fermín",
+        "position": "AMC, MC, AML, AMR",
+        "rating": 99,
+        "shirtNumber": 10
+      },
+      {
+        "slot": "LB",
+        "playerId": "fm26-37047745",
+        "name": "Frenkie de Jong",
+        "position": "MC, DM",
+        "rating": 93,
+        "shirtNumber": 1
+      },
+      {
+        "slot": "LCB",
+        "playerId": "fm26-16182894",
+        "name": "Dayot Upamecano",
+        "position": "DC",
+        "rating": 99,
+        "shirtNumber": 6
+      },
+      {
+        "slot": "RCB",
+        "playerId": "fm26-fm26-fc-214990",
+        "name": "Matías Catalán",
+        "position": "CB",
+        "rating": 91,
+        "shirtNumber": 15
+      },
+      {
+        "slot": "RB",
+        "playerId": "fm26-fm26-fc-224656",
+        "name": "Temitayo Aina",
+        "position": "RB",
+        "rating": 99,
+        "shirtNumber": 2
+      },
+      {
+        "slot": "LCM",
+        "playerId": "fm26-fm26-fc-213565",
+        "name": "Thomas Lemar",
+        "position": "CM",
+        "rating": 96,
+        "shirtNumber": 4
+      },
+      {
+        "slot": "DM",
+        "playerId": "fm26-28106491",
+        "name": "Declan Rice",
+        "position": "MC, DM",
+        "rating": 98,
+        "shirtNumber": 13
+      },
+      {
+        "slot": "RCM",
+        "playerId": "fm26-fm26-fc-213666",
+        "name": "Ruben Loftus-Cheek",
+        "position": "CM",
+        "rating": 93,
+        "shirtNumber": 3
+      },
+      {
+        "slot": "LW",
+        "playerId": "fm26-fm26-fc-227503",
+        "name": "Jacob Larsen",
+        "position": "LW",
+        "rating": 93,
+        "shirtNumber": 7
+      },
+      {
+        "slot": "ST",
+        "playerId": "fm26-fm26-fc-231614",
+        "name": "Fabian Reese",
+        "position": "ST",
+        "rating": 92,
+        "shirtNumber": 9
+      },
+      {
+        "slot": "RW",
+        "playerId": "fm26-91193048",
+        "name": "Florian Wirtz",
+        "position": "AMC",
+        "rating": 99,
+        "shirtNumber": 8
+      }
+    ],
+    "bench": [
+      {
+        "playerId": "fm26-fm26-fc-244778",
+        "name": "Trincão",
+        "position": "Sporting CP",
+        "rating": 99,
+        "shirtNumber": 18
+      },
+      {
+        "playerId": "fm26-fm26-fc-235663",
+        "name": "Guus Til",
+        "position": "PSV",
+        "rating": 89,
+        "shirtNumber": 5
+      },
+      {
+        "playerId": "fm26-fm26-fc-211879",
+        "name": "Janik Haberer",
+        "position": "CM",
+        "rating": 94,
+        "shirtNumber": 11
+      },
+      {
+        "playerId": "fm26-fm26-fc-256051",
+        "name": "Marcelino Núñez",
+        "position": "CM",
+        "rating": 87,
+        "shirtNumber": 12
+      },
+      {
+        "playerId": "fm26-fm26-fc-229668",
+        "name": "Mario Hermoso",
+        "position": "CB",
+        "rating": 87,
+        "shirtNumber": 24
+      },
+      {
+        "playerId": "fm26-fm26-fc-259694",
+        "name": "Mingueza",
+        "position": "RB",
+        "rating": 84,
+        "shirtNumber": 16
+      },
+      {
+        "playerId": "fm26-fm26-fc-252802",
+        "name": "Wilfried Singo",
+        "position": "CB",
+        "rating": 86,
+        "shirtNumber": 14
+      },
+      {
+        "playerId": "fm26-fm26-fc-234943",
+        "name": "Florian Neuhaus",
+        "position": "CM",
+        "rating": 81,
+        "shirtNumber": 17
+      },
+      {
+        "playerId": "fm26-fm26-fc-227232",
+        "name": "Florian Sotoca",
+        "position": "ST",
+        "rating": 81,
+        "shirtNumber": 19
+      }
+    ]
+  }
+}

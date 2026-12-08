@@ -1,0 +1,11 @@
+{
+  "name": "EA SPORTS FC 27 base player ratings (men)",
+  "source": "https://www.ea.com/games/ea-sports-fc/ratings?gender=0",
+  "retrievedAt": "2026-11-26",
+  "sourcePlayerCount": 17849,
+  "includedPlayerCount": 1800,
+  "includedRange": "first 1,800 players in EA ratings rank order",
+  "minOverall": 75,
+  "maxOverall": 91,
+  "ratingType": "Official FC 27 base OVR; launch database snapshot; not live form items"
+}

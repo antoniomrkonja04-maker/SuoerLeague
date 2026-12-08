@@ -1,0 +1,993 @@
+/* ============================================================================
+   SUPER LEAGUE — COHESIVE GPU-ACCELERATED MICRO-ANIMATIONS SYSTEM
+   Palette: Obsidian (#030816) · Deep Cobalt (#0b2252) · Electric Volt (#e8ff00)
+   Rules:
+   - Strictly GPU-composited properties in keyframes (transform, opacity, clip-path)
+   - Zero layout thrashing & zero idle paint loops
+   - Zero position: fixed breakage (no persistent transform/filter/perspective on .view-root)
+   - Full @media (prefers-reduced-motion: reduce) compliance
+   ============================================================================ */
+
+:root {
+  --sl-motion-obsidian: #030816;
+  --sl-motion-cobalt: #0b2252;
+  --sl-motion-volt: #e8ff00;
+  --sl-motion-volt-soft: rgba(232, 255, 0, 0.22);
+  --sl-motion-ice: #38bdf8;
+  --sl-motion-crimson: #ef4444;
+
+  --sl-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --sl-ease-tactile: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sl-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --sl-dur-fast: 160ms;
+  --sl-dur-mid: 280ms;
+  --sl-dur-view: 340ms;
+}
+
+/* ============================================================================
+   1. VIEW ENTRANCE TRANSITIONS (.view-root > *)
+   Uses animation-fill-mode: backwards and ends in transform: none so
+   position: fixed overlays/modals inside any view are NEVER trapped.
+   ============================================================================ */
+
+@keyframes slViewSpringEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.view-root.sl-view-entering > *:not(.modal):not(.modal-backdrop):not(.overlay):not(.pes-modal):not(.live-match-modal):not(.f2f-modal):not(.dd-modal):not(.deal-done-modal):not([role="dialog"]):not([data-fixed-overlay]):not(.is-fixed-overlay) {
+  animation: slViewSpringEnter var(--sl-dur-view) var(--sl-ease-spring) backwards;
+}
+
+.view-root.sl-view-entering > *:nth-child(2):not([role="dialog"]):not([data-fixed-overlay]) {
+  animation-delay: 28ms;
+}
+
+.view-root.sl-view-entering > *:nth-child(3):not([role="dialog"]):not([data-fixed-overlay]) {
+  animation-delay: 56ms;
+}
+
+.view-root.sl-view-entering > *:nth-child(4):not([role="dialog"]):not([data-fixed-overlay]) {
+  animation-delay: 84ms;
+}
+
+.view-root.sl-view-entering > *:nth-child(5):not([role="dialog"]):not([data-fixed-overlay]) {
+  animation-delay: 112ms;
+}
+
+.view-root.sl-view-entering > *:nth-child(n + 6):not([role="dialog"]):not([data-fixed-overlay]) {
+  animation-delay: 136ms;
+}
+
+/* ============================================================================
+   2. STAGGERED CARD & TABLE-ROW REVEAL UTILITIES
+   ============================================================================ */
+
+@keyframes slCardReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 9px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slRowReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sl-anim-stagger > * {
+  animation: slCardReveal var(--sl-dur-mid) var(--sl-ease-spring) backwards;
+  animation-delay: calc(min(var(--sl-stagger-i, 0), 10) * 26ms);
+}
+
+.sl-anim-stagger > *:nth-child(1) { --sl-stagger-i: 0; }
+.sl-anim-stagger > *:nth-child(2) { --sl-stagger-i: 1; }
+.sl-anim-stagger > *:nth-child(3) { --sl-stagger-i: 2; }
+.sl-anim-stagger > *:nth-child(4) { --sl-stagger-i: 3; }
+.sl-anim-stagger > *:nth-child(5) { --sl-stagger-i: 4; }
+.sl-anim-stagger > *:nth-child(6) { --sl-stagger-i: 5; }
+.sl-anim-stagger > *:nth-child(7) { --sl-stagger-i: 6; }
+.sl-anim-stagger > *:nth-child(8) { --sl-stagger-i: 7; }
+.sl-anim-stagger > *:nth-child(9) { --sl-stagger-i: 8; }
+.sl-anim-stagger > *:nth-child(10) { --sl-stagger-i: 9; }
+.sl-anim-stagger > *:nth-child(n + 11) { --sl-stagger-i: 10; }
+
+.sl-anim-stagger tbody tr,
+.player-table.sl-anim-stagger tbody tr {
+  animation: slRowReveal 220ms var(--sl-ease-spring) backwards;
+}
+
+.sl-anim-stagger tbody tr:nth-child(1) { animation-delay: 0ms; }
+.sl-anim-stagger tbody tr:nth-child(2) { animation-delay: 18ms; }
+.sl-anim-stagger tbody tr:nth-child(3) { animation-delay: 36ms; }
+.sl-anim-stagger tbody tr:nth-child(4) { animation-delay: 54ms; }
+.sl-anim-stagger tbody tr:nth-child(5) { animation-delay: 72ms; }
+.sl-anim-stagger tbody tr:nth-child(6) { animation-delay: 90ms; }
+.sl-anim-stagger tbody tr:nth-child(n + 7) { animation-delay: 108ms; }
+
+/* ============================================================================
+   3. CRISP HOVER MICRO-ELEVATION & SPECULAR BORDER SHIMMER
+   Applied to .panel, .widget-card, .sd-collector-card
+   ============================================================================ */
+
+.panel,
+.widget-card {
+  position: relative;
+  transition:
+    transform var(--sl-dur-mid) var(--sl-ease-spring),
+    border-color var(--sl-dur-fast) ease;
+}
+
+.widget-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(232, 255, 0, 0.34);
+}
+
+.sd-collector-card {
+  transition:
+    transform var(--sl-dur-mid) var(--sl-ease-spring),
+    border-color var(--sl-dur-fast) ease;
+}
+
+.sd-collector-card:hover {
+  border-color: rgba(232, 255, 0, 0.46);
+}
+
+/* Specular top-edge hairline shimmer on hover for glass cards */
+.widget-card::after,
+.panel-header::after,
+.panel > header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--sl-sheen-active, 0);
+  background: radial-gradient(
+    260px circle at var(--sl-sheen-x, 50%) var(--sl-sheen-y, 50%),
+    rgba(232, 255, 0, 0.14) 0%,
+    rgba(56, 189, 248, 0.08) 38%,
+    transparent 72%
+  );
+  transition: opacity 220ms var(--sl-ease-spring);
+  z-index: 1;
+}
+
+.panel-header,
+.panel > header {
+  position: relative;
+  overflow: hidden;
+}
+
+/* ============================================================================
+   4. INTERACTIVE SPECULAR SHEEN & TACTILE PRESS ON PRIMARY BUTTONS
+   ============================================================================ */
+
+.button.primary,
+.mp-sync-next-btn,
+[data-action="toggle-next-day-ready"] {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform var(--sl-dur-fast) var(--sl-ease-spring),
+    opacity var(--sl-dur-fast) ease;
+}
+
+.button.primary::after,
+.mp-sync-next-btn::after,
+[data-action="toggle-next-day-ready"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--sl-sheen-active, 0);
+  background: radial-gradient(
+    180px circle at var(--sl-sheen-x, 50%) var(--sl-sheen-y, 50%),
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(232, 255, 0, 0.2) 42%,
+    transparent 72%
+  );
+  transition: opacity 180ms var(--sl-ease-spring);
+}
+
+.button.primary:active:not(:disabled),
+.button.light:active:not(:disabled) {
+  transform: translate3d(0, 1px, 0) scale(0.98);
+  transition-timing-function: var(--sl-ease-tactile);
+}
+
+/* ============================================================================
+   5. MULTIPLAYER SYNC NEXT-DAY BUTTON ("NÄCHSTER TAG")
+   Subtle neon-volt breathing glow (GPU-only ::before) & tactile press spring
+   ============================================================================ */
+
+@keyframes slContinueVoltBreathe {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.68;
+    transform: scale(1.03);
+  }
+}
+
+.mp-sync-next-btn,
+[data-action="toggle-next-day-ready"] {
+  isolation: isolate;
+}
+
+.mp-sync-next-btn::before,
+[data-action="toggle-next-day-ready"]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(
+    125deg,
+    rgba(232, 255, 0, 0.62) 0%,
+    rgba(56, 189, 248, 0.32) 50%,
+    rgba(232, 255, 0, 0.62) 100%
+  );
+  animation: slContinueVoltBreathe 2.8s ease-in-out infinite;
+}
+
+.mp-sync-next-btn:hover:not(:disabled),
+[data-action="toggle-next-day-ready"]:hover:not(:disabled) {
+  transform: translate3d(0, -1.5px, 0) scale(1.015);
+}
+
+.mp-sync-next-btn:active:not(:disabled),
+[data-action="toggle-next-day-ready"]:active:not(:disabled) {
+  transform: translate3d(0, 1px, 0) scale(0.972);
+  transition: transform 110ms var(--sl-ease-tactile);
+}
+
+.mp-sync-next-btn:disabled::before,
+[data-action="toggle-next-day-ready"]:disabled::before {
+  animation: none;
+  opacity: 0.12;
+}
+
+/* ============================================================================
+   6. EUROPE SCOUTING MAP — REGION PULSE & ACTIVE ASSIGNMENT PROGRESS SHIMMER
+   ============================================================================ */
+
+@keyframes slRegionBeaconPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes slProgressShimmer {
+  0% {
+    transform: translate3d(-130%, 0, 0);
+  }
+  100% {
+    transform: translate3d(230%, 0, 0);
+  }
+}
+
+.scouting-map-region,
+.eu-map-region,
+[data-action="select-scouting-region"] {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 200ms var(--sl-ease-spring),
+    opacity 180ms ease;
+}
+
+.scouting-map-region:hover,
+.eu-map-region:hover,
+[data-action="select-scouting-region"]:hover {
+  transform: scale(1.045);
+}
+
+.scouting-map-region.is-active,
+.scouting-map-region.is-selected,
+.eu-map-region.is-active,
+.eu-map-region.is-selected,
+[data-action="select-scouting-region"].is-active,
+[data-action="select-scouting-region"].is-selected {
+  transform: scale(1.05);
+}
+
+.scouting-region-beacon,
+.eu-map-beacon,
+.scouting-map-region.is-scouting-active .region-pulse,
+[data-scouting-active="1"] .region-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: slRegionBeaconPulse 2.2s ease-in-out infinite;
+}
+
+.scouting-progress-fill,
+.assignment-progress-fill,
+[data-scouting-progress] {
+  position: relative;
+  overflow: hidden;
+  transition: transform 360ms var(--sl-ease-out-expo);
+}
+
+.scouting-progress-fill::after,
+.assignment-progress-fill::after,
+[data-scouting-progress]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 44%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.36) 50%,
+    transparent 100%
+  );
+  animation: slProgressShimmer 2.1s var(--sl-ease-out-expo) infinite;
+}
+
+/* ============================================================================
+   7. TRANSPARENT BROADCAST SCOREBOARD & 3D HIGHLIGHT BADGE PULSE
+   ============================================================================ */
+
+@keyframes slBroadcastSlideDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slHighlightBadgePulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes slHighlightDotBlink {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+}
+
+.lm-broadcast-scoreboard,
+.lm-transparent-scoreboard,
+.broadcast-scoreboard,
+[data-broadcast-scoreboard] {
+  animation: slBroadcastSlideDown 360ms var(--sl-ease-spring) backwards;
+}
+
+.lm-highlight-badge,
+.lm-3d-badge,
+.broadcast-3d-badge,
+[data-highlight-badge] {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  animation: slHighlightBadgePulse 2.1s ease-in-out infinite;
+}
+
+.lm-highlight-badge::before,
+.lm-3d-badge::before,
+.broadcast-3d-badge::before,
+[data-highlight-badge]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sl-motion-volt);
+  animation: slHighlightDotBlink 1.4s ease-in-out infinite;
+}
+
+/* ============================================================================
+   8. KERNGRUPPEN & MORALE — STATUS PILL TRANSITIONS & MEDIA-ALERT PULSE
+   ============================================================================ */
+
+@keyframes slMediaAlertRing {
+  0% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+
+.morale-pill,
+.dynamics-pill,
+.kerngruppe-pill,
+.social-tier-pill,
+.language-barrier-pill,
+.status-pill {
+  transition:
+    transform var(--sl-dur-fast) var(--sl-ease-spring),
+    opacity var(--sl-dur-fast) ease,
+    border-color var(--sl-dur-fast) ease;
+}
+
+.morale-pill:hover,
+.dynamics-pill:hover,
+.kerngruppe-pill:hover,
+.social-tier-pill:hover {
+  transform: translate3d(0, -1px, 0);
+}
+
+.media-alert-pill,
+.crisis-alert-badge,
+.is-media-crisis,
+[data-media-alert] {
+  position: relative;
+  isolation: isolate;
+}
+
+.media-alert-pill::before,
+.crisis-alert-badge::before,
+.is-media-crisis::before,
+[data-media-alert]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 1.5px solid rgba(239, 68, 68, 0.78);
+  pointer-events: none;
+  z-index: -1;
+  animation: slMediaAlertRing 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.mentoring-pod-card,
+.social-group-col,
+.dynamics-player-row {
+  transition:
+    transform var(--sl-dur-mid) var(--sl-ease-spring),
+    border-color var(--sl-dur-fast) ease;
+}
+
+.mentoring-pod-card:hover,
+.dynamics-player-row:hover {
+  transform: translate3d(0, -1.5px, 0);
+}
+
+/* ============================================================================
+   9. ANIMATED NUMERIC COUNTER POP
+   ============================================================================ */
+
+@keyframes slCounterPop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+[data-anim-count] {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-anim-count].sl-count-updating {
+  display: inline-block;
+  animation: slCounterPop 260ms var(--sl-ease-spring);
+}
+
+/* ============================================================================
+   10. REUSABLE SUPERDESIGN + MOTION PRIMITIVES + REACTBITS UTILITIES
+   - .mp-border-trail    : Motion Primitives luminous border trail
+   - .rb-spotlight-card  : ReactBits radial cursor spotlight card
+   - .mp-spring-in       : Spring entrance utility (transform: none on settle)
+   - .sl-dark-scroll     : Global dark thin scrollbars
+   ============================================================================ */
+
+@keyframes mpBorderTrailSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.mp-border-trail {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.mp-border-trail::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220%;
+  height: 220%;
+  z-index: -2;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 260deg,
+    rgba(56, 189, 248, 0.55) 300deg,
+    rgba(232, 255, 0, 0.85) 338deg,
+    transparent 360deg
+  );
+  animation: mpBorderTrailSpin 6.5s linear infinite;
+  opacity: 0.55;
+  transition: opacity var(--sl-dur-mid) ease;
+}
+
+.mp-border-trail::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(165deg, rgba(10, 22, 52, 0.96) 0%, rgba(3, 8, 22, 0.98) 100%);
+}
+
+.mp-border-trail:hover::before {
+  opacity: 0.95;
+}
+
+.rb-spotlight-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform var(--sl-dur-mid) var(--sl-ease-spring),
+    border-color var(--sl-dur-fast) ease;
+}
+
+.rb-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: var(--rb-active, var(--sl-sheen-active, 0));
+  background: radial-gradient(
+    280px circle at var(--rb-mx, var(--sl-sheen-x, 50%)) var(--rb-my, var(--sl-sheen-y, 50%)),
+    rgba(232, 255, 0, 0.15) 0%,
+    rgba(56, 189, 248, 0.1) 42%,
+    transparent 74%
+  );
+  transition: opacity 220ms var(--sl-ease-spring);
+}
+
+.rb-spotlight-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(232, 255, 0, 0.38);
+}
+
+.rb-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.mp-spring-in {
+  animation: slCardReveal var(--sl-dur-view) var(--sl-ease-spring) backwards;
+}
+
+/* Reusable Dark Thin Scrollbars */
+.sl-dark-scroll,
+.sidebar,
+.primary-nav,
+.widget-scrollable,
+.dynamics-tier-list,
+.dyn-column-list,
+.sc-assignments-list,
+.lm-ticker-list,
+.f2f-proposal-sheet,
+.f2f-protocol-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 184, 255, 0.28) rgba(3, 8, 22, 0.35);
+}
+
+.sl-dark-scroll::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar,
+.primary-nav::-webkit-scrollbar,
+.widget-scrollable::-webkit-scrollbar,
+.dynamics-tier-list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sl-dark-scroll::-webkit-scrollbar-track,
+.sidebar::-webkit-scrollbar-track,
+.primary-nav::-webkit-scrollbar-track,
+.widget-scrollable::-webkit-scrollbar-track,
+.dynamics-tier-list::-webkit-scrollbar-track {
+  background: rgba(3, 8, 22, 0.35);
+  border-radius: 999px;
+}
+
+.sl-dark-scroll::-webkit-scrollbar-thumb,
+.sidebar::-webkit-scrollbar-thumb,
+.primary-nav::-webkit-scrollbar-thumb,
+.widget-scrollable::-webkit-scrollbar-thumb,
+.dynamics-tier-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 184, 255, 0.3);
+  border-radius: 999px;
+}
+
+.sl-dark-scroll::-webkit-scrollbar-thumb:hover,
+.sidebar::-webkit-scrollbar-thumb:hover,
+.primary-nav::-webkit-scrollbar-thumb:hover,
+.widget-scrollable::-webkit-scrollbar-thumb:hover,
+.dynamics-tier-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 255, 0, 0.45);
+}
+
+/* ============================================================================
+   11. CINEMATIC GRAPH, RING, BAR, HEXAGON RADAR & HEATMAP ANIMATIONS
+   Strictly GPU-composited (transform, opacity, stroke-dashoffset) — zero reflow.
+   Staggered via --graph-idx assigned by mountUiMotionPolish().
+   ============================================================================ */
+
+/* 11A. Radial Rings (Cohesion Ring in Kabine & Kerngruppen, circular SVG rings) */
+@keyframes slRingSweepIn {
+  0% {
+    stroke-dashoffset: var(--ring-circ, 301.59);
+    opacity: 0.28;
+  }
+  100% {
+    stroke-dashoffset: var(--ring-offset, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes slRingCenterReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dynamics-ring-arc,
+.sl-ring-arc,
+[data-anim-ring] {
+  animation: slRingSweepIn 780ms var(--sl-ease-spring) backwards;
+  transition: stroke-dashoffset 480ms var(--sl-ease-spring);
+}
+
+.dynamics-ring-score {
+  animation: slRingCenterReveal 460ms var(--sl-ease-spring) 120ms backwards;
+}
+
+/* 11B. Horizontal Bars & Split Charts (scaleX GPU reveal, zero layout reflow) */
+@keyframes slBarScaleReveal {
+  0% {
+    opacity: 0.35;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes slBarScaleRevealRight {
+  0% {
+    opacity: 0.35;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.tf-split-seg.is-transfer,
+.scout-progress-fill,
+.scouting-progress-fill,
+.assignment-progress-fill,
+[data-scouting-progress],
+.dynamics-progress-fill,
+.dynamics-segmented-bar > span,
+.lm-momentum-fill,
+.lm-stat-fill,
+.lm-cond-bar > i,
+.pes-attr-bar-fill,
+.fut-stat-bar-fill,
+.sfc-stat-bar > i,
+.sfc-stat-bar > span,
+.stat-bar-fill.is-home,
+.scout-heatmap-slot-bar,
+.sl-graph-bar,
+[data-anim-bar] {
+  transform-origin: left center;
+  animation: slBarScaleReveal 540ms var(--sl-ease-spring) backwards;
+  animation-delay: calc(min(var(--graph-idx, 0), 14) * 32ms);
+}
+
+.tf-split-seg.is-wage,
+.stat-bar-fill.is-away {
+  transform-origin: right center;
+  animation: slBarScaleRevealRight 540ms var(--sl-ease-spring) backwards;
+  animation-delay: calc(min(var(--graph-idx, 0), 14) * 32ms);
+}
+
+/* 11C. FIFA 17 6-Axis Hexagon Radar (center bloom + staggered vertex dot pop-in) */
+@keyframes slHexPolygonBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  72% {
+    opacity: 0.96;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slHexDotPop {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.24);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.pes-hex-data-polygon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: slHexPolygonBloom 620ms var(--sl-ease-spring) backwards;
+}
+
+.pes-hex-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: slHexDotPop 360ms var(--sl-ease-tactile) backwards;
+  animation-delay: calc(160ms + var(--graph-idx, 0) * 48ms);
+}
+
+.pes-hex-dot:nth-of-type(1) { --graph-idx: 0; }
+.pes-hex-dot:nth-of-type(2) { --graph-idx: 1; }
+.pes-hex-dot:nth-of-type(3) { --graph-idx: 2; }
+.pes-hex-dot:nth-of-type(4) { --graph-idx: 3; }
+.pes-hex-dot:nth-of-type(5) { --graph-idx: 4; }
+.pes-hex-dot:nth-of-type(6) { --graph-idx: 5; }
+
+/* 11D. Europe Scouting Map & Squad Heatmap Charts (soft entrance + spring lift) */
+@keyframes slMapRegionEntrance {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slHeatCoreBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slHeatAuraFade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0.85;
+  }
+}
+
+.scout-map-region,
+.scouting-map-region,
+.eu-map-region {
+  animation: slMapRegionEntrance 420ms var(--sl-ease-spring) backwards;
+  animation-delay: calc(min(var(--graph-idx, 0), 12) * 34ms);
+}
+
+.scout-map-region-path {
+  transition:
+    transform 240ms var(--sl-ease-spring),
+    opacity 180ms ease;
+}
+
+.scout-region-pill,
+.scout-heatmap-metric {
+  transition:
+    transform 220ms var(--sl-ease-spring),
+    border-color var(--sl-dur-fast) ease;
+}
+
+.scout-region-pill:hover,
+.scout-heatmap-metric:hover {
+  transform: translate3d(0, -1.5px, 0);
+}
+
+/* Animate inner core & aura so .sp-heat-node's translate(-50%, -50%) / 3D tilt is untouched */
+.sp-heat-core {
+  animation: slHeatCoreBloom 440ms var(--sl-ease-spring) backwards;
+  animation-delay: calc(min(var(--graph-idx, 0), 12) * 36ms);
+  transition: transform 240ms var(--sl-ease-spring);
+}
+
+.sp-heat-aura {
+  animation: slHeatAuraFade 520ms var(--sl-ease-spring) backwards;
+  animation-delay: calc(min(var(--graph-idx, 0), 12) * 36ms);
+}
+
+/* ============================================================================
+   12. STRICT ACCESSIBILITY — PREFERS-REDUCED-MOTION OVERRIDE
+   Disables all continuous motion, entrance transforms, and shimmers cleanly.
+   ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .view-root.sl-view-entering > *,
+  .sl-anim-stagger > *,
+  .sl-anim-stagger tbody tr,
+  .mp-border-trail::before,
+  .mp-spring-in,
+  .mp-sync-next-btn::before,
+  [data-action="toggle-next-day-ready"]::before,
+  .scouting-region-beacon,
+  .eu-map-beacon,
+  .scouting-map-region.is-scouting-active .region-pulse,
+  [data-scouting-active="1"] .region-pulse,
+  .scouting-progress-fill::after,
+  .assignment-progress-fill::after,
+  [data-scouting-progress]::after,
+  .lm-broadcast-scoreboard,
+  .lm-transparent-scoreboard,
+  .broadcast-scoreboard,
+  [data-broadcast-scoreboard],
+  .lm-highlight-badge,
+  .lm-3d-badge,
+  .broadcast-3d-badge,
+  [data-highlight-badge],
+  .lm-highlight-badge::before,
+  .lm-3d-badge::before,
+  .broadcast-3d-badge::before,
+  [data-highlight-badge]::before,
+  .media-alert-pill::before,
+  .crisis-alert-badge::before,
+  .is-media-crisis::before,
+  [data-media-alert]::before,
+  [data-anim-count].sl-count-updating,
+  .dynamics-ring-arc,
+  .sl-ring-arc,
+  [data-anim-ring],
+  .dynamics-ring-score,
+  .tf-split-seg.is-transfer,
+  .tf-split-seg.is-wage,
+  .scout-progress-fill,
+  .scouting-progress-fill,
+  .assignment-progress-fill,
+  [data-scouting-progress],
+  .dynamics-progress-fill,
+  .dynamics-segmented-bar > span,
+  .lm-momentum-fill,
+  .lm-stat-fill,
+  .lm-cond-bar > i,
+  .pes-attr-bar-fill,
+  .fut-stat-bar-fill,
+  .sfc-stat-bar > i,
+  .sfc-stat-bar > span,
+  .stat-bar-fill.is-home,
+  .stat-bar-fill.is-away,
+  .scout-heatmap-slot-bar,
+  .sl-graph-bar,
+  [data-anim-bar],
+  .pes-hex-data-polygon,
+  .pes-hex-dot,
+  .scout-map-region,
+  .scouting-map-region,
+  .eu-map-region,
+  .sp-heat-core,
+  .sp-heat-aura {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .panel,
+  .widget-card,
+  .sd-collector-card,
+  .rb-spotlight-card,
+  .sidebar .nav-item,
+  .button.primary,
+  .mp-sync-next-btn,
+  [data-action="toggle-next-day-ready"],
+  .scouting-map-region,
+  .eu-map-region,
+  .scout-map-region,
+  .scout-map-region-path,
+  .scout-region-pill,
+  .scout-heatmap-metric,
+  [data-action="select-scouting-region"],
+  .morale-pill,
+  .dynamics-pill,
+  .kerngruppe-pill,
+  .social-tier-pill,
+  .mentoring-pod-card,
+  .social-group-col,
+  .dynamics-player-row,
+  .sp-heat-core {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+
+  .mp-border-trail::before,
+  .scouting-progress-fill::after,
+  .assignment-progress-fill::after,
+  [data-scouting-progress]::after,
+  .media-alert-pill::before,
+  .crisis-alert-badge::before,
+  .is-media-crisis::before,
+  [data-media-alert]::before {
+    display: none !important;
+  }
+}

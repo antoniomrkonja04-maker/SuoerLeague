@@ -1,0 +1,3 @@
+teamid	teamname	overallrating	attackrating	midfieldrating	defencerating	transferbudget	formation	managername
+10	Manchester City	83	84	79	83	181600000	4-3-3	Manager 2
+243	Real Madrid	82	83	81	83	199000000	4-3-3	Admin

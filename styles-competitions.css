@@ -1,0 +1,1557 @@
+/* ============================================================================
+   COMPETITION DASHBOARDS — SUPERDESIGN.DEV + MOTION PRIMITIVES + REACTBITS
+   Covers: Saisonkalender · Ligen & Tiers · K.-o.-Phase & Playoffs
+   Palette: Obsidian (#030816) · Deep Cobalt (#0b2252) · Electric Volt (#e8ff00)
+   ============================================================================ */
+
+:root {
+  --comp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --comp-surface: linear-gradient(162deg, rgba(10, 24, 58, 0.84) 0%, rgba(4, 10, 26, 0.94) 100%);
+  --comp-surface-deep: linear-gradient(168deg, rgba(7, 17, 42, 0.9) 0%, rgba(3, 8, 22, 0.97) 100%);
+  --comp-border: rgba(148, 184, 255, 0.16);
+  --comp-border-strong: rgba(148, 184, 255, 0.28);
+  --comp-volt: #e8ff00;
+  --comp-volt-soft: rgba(232, 255, 0, 0.14);
+  --comp-volt-border: rgba(232, 255, 0, 0.52);
+  --comp-specular: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --comp-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.72), var(--comp-specular);
+}
+
+@keyframes compBorderTrailSpin {
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes compLivePulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(232, 255, 0, 0.65);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.18);
+    box-shadow: 0 0 0 6px rgba(232, 255, 0, 0);
+  }
+}
+
+@keyframes compChampionSheen {
+  0% { transform: translateX(-140%) skewX(-20deg); }
+  55%, 100% { transform: translateX(240%) skewX(-20deg); }
+}
+
+/* ============================================================================
+   1. SAISONKALENDER — BROADCAST BAR, SPOTLIGHT CELLS & CRISP HUMAN AURA CARD
+   ============================================================================ */
+
+.calendar-page {
+  display: grid;
+  gap: 24px;
+}
+
+.calendar-page .page-heading {
+  gap: 16px;
+}
+
+.calendar-host-badge {
+  gap: 7px;
+  padding: 7px 14px;
+  background: rgba(14, 34, 82, 0.72);
+  border: 1px solid rgba(148, 184, 255, 0.3);
+  color: #dbeafe;
+  box-shadow: var(--comp-specular);
+}
+
+.calendar-host-badge.is-locked {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.36);
+  color: #fecaca;
+}
+
+/* Broadcast Hub: generous spacing, zero cramped button clusters */
+.career-broadcast-hub {
+  padding: 22px 24px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 10% 0%, rgba(29, 78, 216, 0.24), transparent 48%),
+    radial-gradient(circle at 92% 100%, rgba(232, 255, 0, 0.08), transparent 44%),
+    var(--comp-surface-deep);
+  border: 1px solid var(--comp-border-strong);
+  box-shadow: var(--comp-shadow);
+  gap: 18px;
+}
+
+.career-broadcast-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 24px;
+  flex-wrap: wrap;
+}
+
+.career-broadcast-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 240px;
+}
+
+.career-broadcast-status small {
+  color: #93c5fd;
+  letter-spacing: 0.12em;
+}
+
+.career-broadcast-status strong {
+  font-family: 'Satoshi', 'Space Grotesk', sans-serif;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+.career-broadcast-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+
+.career-controls-primary,
+.career-controls-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.career-controls-steps {
+  padding-left: 14px;
+  border-left: 1px solid rgba(148, 184, 255, 0.18);
+}
+
+.career-speed-selector {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid rgba(148, 184, 255, 0.12);
+}
+
+.career-speed-selector .speed-label {
+  font: 800 10px/1 'Satoshi', 'Space Grotesk', sans-serif;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+}
+
+.speed-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(3, 8, 22, 0.72);
+  border: 1px solid rgba(148, 184, 255, 0.16);
+}
+
+.speed-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  font: 700 11px/1 'Satoshi', sans-serif;
+  cursor: pointer;
+  transition: background 180ms var(--comp-ease), color 180ms ease, border-color 180ms ease;
+}
+
+.speed-pill:hover:not(:disabled) {
+  color: #ffffff;
+  background: rgba(148, 184, 255, 0.1);
+}
+
+.speed-pill.is-active {
+  background: rgba(232, 255, 0, 0.16);
+  border-color: rgba(232, 255, 0, 0.55);
+  color: var(--comp-volt);
+}
+
+/* Week Ribbon */
+.career-week-ribbon {
+  gap: 10px;
+}
+
+.career-ticker-day {
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: rgba(8, 17, 40, 0.74);
+  border: 1px solid var(--comp-border);
+  transition: transform 200ms var(--comp-ease), border-color 180ms ease, background 180ms ease, box-shadow 200ms ease;
+}
+
+.career-ticker-day::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(140px circle at 50% 0%, rgba(232, 255, 0, 0.12), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.career-ticker-day:hover::before {
+  opacity: 1;
+}
+
+.career-ticker-day:hover {
+  transform: translateY(-2px);
+  border-color: rgba(232, 255, 0, 0.4);
+  background: rgba(12, 26, 58, 0.88);
+  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.65);
+}
+
+.career-ticker-day.is-selected-day {
+  outline: 1.5px solid rgba(232, 255, 0, 0.78);
+  outline-offset: -1px;
+  box-shadow: 0 0 20px rgba(232, 255, 0, 0.14);
+}
+
+/* Calendar Stats Strip */
+.calendar-stats {
+  gap: 16px;
+}
+
+.calendar-stat {
+  padding: 16px 20px;
+  border-radius: 16px;
+}
+
+/* Calendar Month Grid & Subtle Spotlight Hover on Day Cells */
+.calendar-layout {
+  gap: 22px;
+}
+
+.calendar-month {
+  padding: 22px 24px;
+  border-radius: 20px;
+  gap: 16px;
+}
+
+.calendar-month-head {
+  padding-bottom: 14px;
+}
+
+.calendar-grid {
+  gap: 9px;
+}
+
+.calendar-day {
+  min-height: 98px;
+  padding: 9px 9px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 184, 255, 0.13);
+  background: linear-gradient(175deg, rgba(10, 20, 46, 0.76) 0%, rgba(5, 11, 26, 0.88) 100%);
+  gap: 5px;
+  transition:
+    transform 200ms var(--comp-ease),
+    border-color 180ms ease,
+    background 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.calendar-day::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    130px circle at 50% 18%,
+    rgba(232, 255, 0, 0.14) 0%,
+    rgba(56, 189, 248, 0.08) 46%,
+    transparent 76%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--comp-ease);
+}
+
+.calendar-day:hover {
+  transform: translateY(-2px);
+  border-color: rgba(232, 255, 0, 0.42);
+  background: linear-gradient(175deg, rgba(14, 30, 68, 0.9) 0%, rgba(7, 16, 38, 0.95) 100%);
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(232, 255, 0, 0.16);
+}
+
+.calendar-day:hover::before {
+  opacity: 1;
+}
+
+.calendar-day.is-selected {
+  border-color: rgba(232, 255, 0, 0.82);
+  box-shadow:
+    0 0 0 1.5px rgba(232, 255, 0, 0.35),
+    0 12px 28px -10px rgba(0, 0, 0, 0.78);
+}
+
+.calendar-day.is-selected::before {
+  opacity: 0.72;
+}
+
+.calendar-day-number {
+  position: relative;
+  z-index: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-fixture {
+  position: relative;
+  z-index: 1;
+  border-radius: 7px;
+  padding: 3px 6px;
+}
+
+.calendar-deadline-note {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(4, 10, 26, 0.65);
+  border: 1px solid rgba(148, 184, 255, 0.14);
+}
+
+/* Crisp Human-vs-Human Iridescent Holographic Prism Card */
+.human-aura-card {
+  border-radius: 20px !important;
+  padding: 20px 22px !important;
+  background:
+    linear-gradient(128deg, rgba(56, 189, 248, 0.16) 0%, rgba(45, 212, 191, 0.11) 36%, rgba(226, 232, 240, 0.1) 62%, rgba(232, 255, 0, 0.13) 100%),
+    repeating-linear-gradient(-38deg, transparent 0px, transparent 4px, rgba(255, 255, 255, 0.028) 5px),
+    linear-gradient(155deg, rgba(9, 22, 50, 0.96), rgba(4, 10, 24, 0.98)) !important;
+  border: 1.5px solid rgba(125, 211, 252, 0.56) !important;
+  box-shadow:
+    0 18px 40px -14px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    var(--comp-specular);
+  gap: 16px !important;
+}
+
+.human-aura-card-head {
+  gap: 14px;
+  align-items: center;
+}
+
+.human-aura-kicker {
+  padding: 4px 11px;
+  margin-bottom: 8px;
+  letter-spacing: 0.1em;
+}
+
+.human-aura-gate-controls {
+  gap: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(125, 211, 252, 0.2);
+}
+
+.human-consent-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.human-pes-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(148, 184, 255, 0.14);
+}
+
+.human-play-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.human-pes-actions-row .calendar-score-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: rgba(3, 8, 22, 0.66);
+  border: 1px solid rgba(148, 184, 255, 0.2);
+}
+
+.human-aura-mini-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  display: grid;
+  gap: 12px;
+  border: 1px solid rgba(125, 211, 252, 0.44);
+  background:
+    linear-gradient(132deg, rgba(56, 189, 248, 0.14) 0%, rgba(45, 212, 191, 0.09) 46%, rgba(232, 255, 0, 0.11) 100%),
+    linear-gradient(155deg, rgba(8, 19, 44, 0.92), rgba(5, 11, 26, 0.96));
+}
+
+.human-mini-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.calendar-sim-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.calendar-sim-quick-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.calendar-agenda-row {
+  padding: 14px 16px;
+  border-radius: 14px;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.calendar-score-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+   2. LIGEN & TIERS — BORDER-TRAIL SWITCHERS, AUFSTIEGSSPIELE & CLUB HEADER
+   ============================================================================ */
+
+.tiers-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* 3-Tier Pyramid Overview Strip */
+.tiers-pyramid-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tiers-pyramid-card {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--comp-surface);
+  border: 1px solid var(--comp-border);
+  box-shadow: var(--comp-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  isolation: isolate;
+  transition: border-color 200ms ease, transform 200ms var(--comp-ease), box-shadow 200ms ease;
+}
+
+.tiers-pyramid-card.is-selected {
+  border-color: rgba(232, 255, 0, 0.62);
+  box-shadow:
+    0 18px 40px -14px rgba(0, 0, 0, 0.78),
+    0 0 28px rgba(232, 255, 0, 0.14),
+    var(--comp-specular);
+}
+
+.tiers-pyramid-card > *:not(.tier-border-trail) {
+  position: relative;
+  z-index: 2;
+}
+
+.tiers-pyramid-card small {
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--comp-volt);
+  font-weight: 800;
+}
+
+.tiers-pyramid-card strong {
+  font-family: 'Satoshi', 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+}
+
+.tiers-pyramid-card span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+/* Sleek Tier Switcher Cards with Glowing Active Border-Trail */
+.tier-switcher-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tier-tab-btn {
+  position: relative;
+  overflow: hidden;
+  appearance: none;
+  cursor: pointer;
+  text-align: left;
+  padding: 15px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--comp-border);
+  background: rgba(6, 15, 36, 0.82);
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  isolation: isolate;
+  transition:
+    border-color 200ms ease,
+    transform 200ms var(--comp-ease),
+    background 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.tier-tab-btn::after {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 14.5px;
+  background: linear-gradient(155deg, rgba(10, 24, 58, 0.94), rgba(4, 10, 26, 0.98));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tier-tab-btn > *:not(.tier-border-trail) {
+  position: relative;
+  z-index: 2;
+}
+
+.tier-tab-btn:hover {
+  border-color: rgba(232, 255, 0, 0.48);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.65);
+}
+
+.tier-tab-btn.is-active {
+  border-color: rgba(232, 255, 0, 0.72);
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.72),
+    0 0 24px rgba(232, 255, 0, 0.16);
+}
+
+.tier-tab-btn.is-active::after {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(232, 255, 0, 0.14), transparent 55%),
+    linear-gradient(145deg, rgba(14, 34, 82, 0.92), rgba(4, 10, 26, 0.98));
+}
+
+.tier-tab-btn strong {
+  font-family: 'Satoshi', 'Space Grotesk', sans-serif;
+  font-size: 14.5px;
+  color: #ffffff;
+}
+
+.tier-tab-btn.is-active strong {
+  color: var(--comp-volt);
+}
+
+.tier-tab-btn small {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+/* Animated Glowing Border-Trail (Motion Primitives) */
+.tier-border-trail {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240%;
+  aspect-ratio: 1 / 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 225deg,
+    rgba(56, 189, 248, 0.65) 260deg,
+    rgba(232, 255, 0, 0.95) 310deg,
+    rgba(255, 255, 255, 0.9) 338deg,
+    transparent 360deg
+  );
+  animation: compBorderTrailSpin 4.8s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.9;
+}
+
+.tiers-pyramid-card .tier-border-trail {
+  opacity: 0.45;
+}
+
+.tiers-pyramid-card.is-selected::after {
+  content: '';
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 16.5px;
+  background:
+    radial-gradient(circle at 86% 12%, rgba(232, 255, 0, 0.08), transparent 46%),
+    linear-gradient(160deg, rgba(11, 28, 68, 0.94), rgba(3, 8, 22, 0.98));
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Promotion / Relegation Zone Badges & Table Rows */
+.tier-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 22px 16px;
+}
+
+.tier-zone-pill,
+.tier-zone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.is-zone-promote-direct { --tz-color: #4ade80; --tz-bg: rgba(34, 197, 94, 0.14); }
+.is-zone-promote-playoff { --tz-color: #38bdf8; --tz-bg: rgba(56, 189, 248, 0.14); }
+.is-zone-direct-knockout { --tz-color: #e8ff00; --tz-bg: rgba(232, 255, 0, 0.13); }
+.is-zone-playoff { --tz-color: #60a5fa; --tz-bg: rgba(96, 165, 250, 0.14); }
+.is-zone-safe { --tz-color: #94a3b8; --tz-bg: rgba(148, 163, 184, 0.1); }
+.is-zone-relegate { --tz-color: #f87171; --tz-bg: rgba(239, 68, 68, 0.15); }
+
+.tier-zone-pill,
+.tier-zone-chip {
+  color: var(--tz-color);
+  background: var(--tz-bg);
+  border-color: color-mix(in srgb, var(--tz-color) 42%, transparent);
+}
+
+.tier-row {
+  border-left: 3px solid transparent;
+}
+
+.tier-row.is-zone-promote-direct { border-left-color: #22c55e; background: rgba(34, 197, 94, 0.04); }
+.tier-row.is-zone-promote-playoff { border-left-color: #38bdf8; background: rgba(56, 189, 248, 0.04); }
+.tier-row.is-zone-relegate { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.05); }
+.tier-row.is-zone-direct-knockout { border-left-color: #e8ff00; background: rgba(232, 255, 0, 0.03); }
+
+.tier-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--tz-color);
+  background: var(--tz-bg);
+  border: 1px solid color-mix(in srgb, var(--tz-color) 32%, transparent);
+}
+
+.tier-club-cell,
+.tier-club-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.tier-club-link {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px 0;
+  text-align: left;
+}
+
+.tier-club-link:hover strong {
+  color: var(--comp-volt);
+  text-decoration: underline;
+}
+
+.tier-club-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.tier-country-tag {
+  margin-left: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(148, 184, 255, 0.12);
+  color: #cbd5e1;
+}
+
+.tier-squad-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(29, 78, 216, 0.22);
+  color: #bfdbfe;
+  border: 1px solid rgba(148, 184, 255, 0.22);
+}
+
+/* Aufstiegsspiele Bracket Styling */
+.tier-po-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.tier-po-body {
+  padding: 0 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tier-direct-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, rgba(34, 197, 94, 0.1), rgba(6, 16, 40, 0.72));
+  border: 1px solid rgba(34, 197, 94, 0.28);
+}
+
+.tier-direct-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #86efac;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.tier-direct-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(3, 8, 22, 0.78);
+  border: 1px solid rgba(34, 197, 94, 0.36);
+  color: #f8fafc;
+  font-size: 12.5px;
+}
+
+.tier-direct-chip small {
+  color: #94a3b8;
+}
+
+.tier-direct-chip.is-playoff-champ {
+  border-color: rgba(232, 255, 0, 0.62);
+  color: var(--comp-volt);
+  background: rgba(232, 255, 0, 0.08);
+}
+
+.tier-po-locked {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(5, 14, 34, 0.78);
+  border: 1px solid var(--comp-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tier-po-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+
+.tier-po-progress-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 184, 255, 0.14);
+  overflow: hidden;
+}
+
+.tier-po-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, var(--comp-volt));
+  border-radius: 999px;
+  transition: width 320ms var(--comp-ease);
+}
+
+.tier-po-projection-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.tier-po-bracket-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+.tier-po-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tier-po-col-title {
+  font: 800 10.5px/1 'Satoshi', 'Space Grotesk', sans-serif;
+  letter-spacing: 0.14em;
+  color: #93c5fd;
+  text-transform: uppercase;
+}
+
+.tier-po-match {
+  position: relative;
+  padding: 15px 16px;
+  border-radius: 16px;
+  background: var(--comp-surface-deep);
+  border: 1px solid var(--comp-border-strong);
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.7), var(--comp-specular);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  transition: transform 200ms var(--comp-ease), border-color 180ms ease, box-shadow 200ms ease;
+}
+
+.tier-po-match:hover {
+  transform: translateY(-2px);
+  border-color: rgba(148, 184, 255, 0.45);
+}
+
+.tier-po-match.is-playable {
+  border-color: rgba(232, 255, 0, 0.44);
+  box-shadow:
+    0 14px 30px -12px rgba(0, 0, 0, 0.74),
+    0 0 22px rgba(232, 255, 0, 0.1),
+    var(--comp-specular);
+}
+
+.tier-po-match.is-final {
+  border-color: rgba(232, 255, 0, 0.62);
+  background:
+    radial-gradient(circle at 86% 14%, rgba(232, 255, 0, 0.12), transparent 52%),
+    linear-gradient(160deg, rgba(16, 36, 86, 0.88), rgba(4, 10, 26, 0.96));
+}
+
+.tier-po-match-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.tier-po-pen {
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(232, 255, 0, 0.16);
+  color: var(--comp-volt);
+  font-weight: 800;
+}
+
+.tier-po-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tier-po-team {
+  display: grid;
+  grid-template-columns: 34px 1fr 30px;
+  align-items: center;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(14, 28, 62, 0.6);
+  border: 1px solid rgba(148, 184, 255, 0.1);
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+.tier-po-team.is-winner {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.42);
+}
+
+.tier-po-team.is-loser {
+  opacity: 0.56;
+}
+
+.tier-po-seed {
+  font-size: 11px;
+  font-weight: 800;
+  color: #38bdf8;
+  font-variant-numeric: tabular-nums;
+}
+
+.tier-po-score {
+  text-align: right;
+  font-weight: 900;
+  font-size: 15px;
+  color: var(--comp-volt);
+  font-variant-numeric: tabular-nums;
+}
+
+.tier-po-match-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding-top: 2px;
+}
+
+.tier-po-winner-chip,
+.tier-po-waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tier-po-winner-chip { color: #4ade80; }
+.tier-po-waiting { color: #94a3b8; }
+
+.tier-swap-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tier-swap-box {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(4, 11, 28, 0.82);
+  border: 1px solid var(--comp-border);
+}
+
+.tier-swap-box.is-relegate { border-color: rgba(239, 68, 68, 0.36); }
+.tier-swap-box.is-promote { border-color: rgba(34, 197, 94, 0.36); }
+
+.tier-swap-box small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+}
+
+.tier-swap-box ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tier-swap-box li {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+.tier-swap-rank {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--comp-volt);
+}
+
+/* Refined Lower-Tier Club Detail Header & Panels */
+.lt-club-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.lt-club-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 26px;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 8% 12%, rgba(29, 78, 216, 0.32), transparent 48%),
+    radial-gradient(circle at 92% 14%, rgba(232, 255, 0, 0.1), transparent 44%),
+    var(--comp-surface-deep);
+  border: 1px solid var(--comp-border-strong);
+  box-shadow: var(--comp-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.lt-club-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.lt-club-identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.lt-club-identity-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lt-club-crest-fallback {
+  width: 62px;
+  height: 62px;
+  border-radius: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 16px;
+  color: #030816;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  flex-shrink: 0;
+}
+
+.lt-club-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--comp-volt);
+}
+
+.lt-club-identity h1 {
+  margin: 0;
+  font-family: 'Satoshi', 'Space Grotesk', sans-serif;
+  font-size: 27px;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: #f8fafc;
+}
+
+.lt-club-sub {
+  font-size: 12.5px;
+  color: #94a3b8;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.lt-club-rank-pill,
+.lt-club-origin {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(148, 184, 255, 0.1);
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  color: #dbeafe;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lt-club-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lt-kpi-box {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: rgba(3, 9, 24, 0.72);
+  border: 1px solid var(--comp-border);
+  box-shadow: var(--comp-specular);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lt-kpi-box small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+  font-weight: 800;
+}
+
+.lt-kpi-box strong {
+  font-family: 'Satoshi', 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+}
+
+.lt-leaders-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.lt-leader-card {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--comp-surface);
+  border: 1px solid var(--comp-border);
+  box-shadow: var(--comp-shadow);
+}
+
+.lt-leader-card h3 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--comp-volt);
+}
+
+.lt-leader-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lt-leader-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  color: #e2e8f0;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(148, 184, 255, 0.08);
+}
+
+.lt-leader-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.lt-leader-val {
+  font-weight: 800;
+  color: var(--comp-volt);
+  font-variant-numeric: tabular-nums;
+}
+
+.lt-player-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.lt-col-name small,
+.lt-pot-sub,
+.lt-scout-sub {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.lt-u21-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(232, 255, 0, 0.16);
+  color: var(--comp-volt);
+  border: 1px solid rgba(232, 255, 0, 0.45);
+  letter-spacing: 0.05em;
+}
+
+.lt-pos-pill {
+  display: inline-flex;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(56, 189, 248, 0.16);
+  color: #bae6fd;
+}
+
+.lt-note-pill {
+  display: inline-flex;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.14);
+  color: #f8fafc;
+}
+
+.lt-action-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.lt-matches-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.lt-match-panel {
+  padding: 18px 20px;
+}
+
+.lt-match-panel-title {
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: #f8fafc;
+}
+
+.lt-match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lt-match-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(4, 11, 28, 0.76);
+  border: 1px solid rgba(148, 184, 255, 0.14);
+  font-size: 12.5px;
+}
+
+.lt-match-opp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lt-match-meta {
+  display: block;
+  color: #94a3b8;
+  margin-top: 3px;
+  font-size: 11.5px;
+}
+
+.lt-match-score,
+.lt-match-date {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lt-outcome-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: 11px;
+}
+
+.lt-outcome-badge.is-S { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+.lt-outcome-badge.is-U { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+.lt-outcome-badge.is-N { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+/* ============================================================================
+   3. K.-O.-PHASE & PLAYOFFS — ELEVATED GLASS CARDS, VOLT CPU HIGHLIGHT & LOCKUP
+   ============================================================================ */
+
+.ko-page {
+  gap: 20px;
+}
+
+.ko-toolbar {
+  padding: 22px 26px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(29, 78, 216, 0.24), transparent 50%),
+    var(--comp-surface-deep);
+  border: 1px solid var(--comp-border-strong);
+  box-shadow: var(--comp-shadow);
+}
+
+.ko-toolbar-actions {
+  gap: 10px;
+}
+
+.ko-score-bar {
+  padding: 14px 22px;
+  border-radius: 16px;
+  border-color: rgba(232, 255, 0, 0.42);
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.7), var(--comp-specular);
+}
+
+/* Elevated Glass Bracket & Playoff Cards */
+.ko-match-card,
+.ko-playoff-card {
+  position: relative;
+  border-radius: 13px;
+  background: linear-gradient(172deg, rgba(13, 26, 56, 0.88) 0%, rgba(5, 11, 26, 0.96) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  box-shadow:
+    0 12px 28px -12px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition:
+    transform 210ms var(--comp-ease),
+    border-color 180ms ease,
+    box-shadow 210ms var(--comp-ease),
+    background 200ms ease;
+}
+
+.ko-match-card:hover,
+.ko-playoff-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(147, 197, 253, 0.58);
+  box-shadow:
+    0 18px 34px -12px rgba(0, 0, 0, 0.8),
+    0 0 22px rgba(56, 189, 248, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Subtle Neon-Volt Highlight on Active / Live-Playable CPU Matches */
+.ko-match-card.is-live-playable.is-cpu-playable,
+.ko-playoff-card.is-live-playable.is-cpu-playable,
+.nba-finals-box.is-live-playable.is-cpu-playable {
+  border-color: rgba(232, 255, 0, 0.44);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(232, 255, 0, 0.11), transparent 54%),
+    linear-gradient(172deg, rgba(14, 30, 66, 0.92) 0%, rgba(5, 11, 26, 0.97) 100%);
+  box-shadow:
+    0 12px 28px -12px rgba(0, 0, 0, 0.74),
+    0 0 18px rgba(232, 255, 0, 0.11),
+    inset 0 1px 0 rgba(232, 255, 0, 0.22);
+}
+
+.ko-match-card.is-live-playable.is-cpu-playable:hover,
+.ko-playoff-card.is-live-playable.is-cpu-playable:hover,
+.nba-finals-box.is-live-playable.is-cpu-playable:hover {
+  border-color: rgba(232, 255, 0, 0.82);
+  box-shadow:
+    0 18px 36px -12px rgba(0, 0, 0, 0.82),
+    0 0 26px rgba(232, 255, 0, 0.2),
+    inset 0 1px 0 rgba(232, 255, 0, 0.34);
+}
+
+.ko-match-card.is-selected,
+.ko-playoff-card.is-selected {
+  border-color: var(--comp-volt);
+  box-shadow:
+    0 0 0 1.5px rgba(232, 255, 0, 0.42),
+    0 16px 32px -10px rgba(0, 0, 0, 0.78);
+}
+
+/* Live-Ticker CTA Button with Subtle Volt Pulse Dot */
+.ko-live-ticker-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 255, 0, 0.36);
+  background: rgba(232, 255, 0, 0.1);
+  color: var(--comp-volt);
+  font: 800 10.5px/1.1 'Satoshi', 'Space Grotesk', sans-serif;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms var(--comp-ease), color 180ms ease;
+}
+
+.ko-live-ticker-btn:hover {
+  background: var(--comp-volt);
+  border-color: var(--comp-volt);
+  color: #030816;
+  transform: translateY(-1px);
+}
+
+.ko-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--comp-volt);
+  flex-shrink: 0;
+  animation: compLivePulse 2.1s ease-in-out infinite;
+}
+
+.ko-live-ticker-btn:hover .ko-live-dot {
+  background: #030816;
+  animation: none;
+}
+
+.ko-live-ticker-btn.is-final {
+  padding: 8px 14px;
+  font-size: 11.5px;
+  background: linear-gradient(135deg, rgba(232, 255, 0, 0.22), rgba(250, 204, 21, 0.16));
+  border-color: rgba(232, 255, 0, 0.65);
+}
+
+/* Finals Box Elevation */
+.nba-finals-box {
+  border-radius: 16px;
+  border: 1px solid rgba(232, 255, 0, 0.34);
+  box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.78), var(--comp-specular);
+  transition: transform 210ms var(--comp-ease), border-color 180ms ease, box-shadow 210ms ease;
+}
+
+.nba-finals-box:hover {
+  transform: translateY(-2px);
+}
+
+/* Crisp Champion Lockup */
+.nba-champions-plaque {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 256px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.18), transparent 62%),
+    linear-gradient(180deg, rgba(14, 26, 56, 0.96) 0%, rgba(5, 10, 24, 0.99) 100%);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  box-shadow:
+    0 18px 38px -12px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.nba-champions-plaque.is-crowned {
+  border-color: rgba(232, 255, 0, 0.84);
+  box-shadow:
+    0 20px 44px -12px rgba(0, 0, 0, 0.84),
+    0 0 32px rgba(232, 255, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.nba-champions-plaque.is-crowned::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  animation: compChampionSheen 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.nba-champions-season {
+  font: 800 9.5px/1.1 'Satoshi', 'Space Grotesk', sans-serif;
+  letter-spacing: 0.18em;
+  color: #93c5fd;
+  text-transform: uppercase;
+}
+
+.nba-champions-rule {
+  width: 44px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--comp-volt), transparent);
+}
+
+.nba-champions-word {
+  margin: 0;
+  font: 900 22px/1.05 'Satoshi', 'Space Grotesk', sans-serif;
+  letter-spacing: 0.2em;
+  color: #fde047;
+  text-shadow: 0 2px 18px rgba(250, 204, 21, 0.38);
+}
+
+.nba-champions-club {
+  font: 800 13.5px/1.2 'Satoshi', 'Space Grotesk', sans-serif;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+/* ============================================================================
+   4. RESPONSIVE & REDUCED-MOTION ACCESSIBILITY
+   ============================================================================ */
+
+@media (max-width: 960px) {
+  .career-controls-steps {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .tiers-pyramid-strip,
+  .tier-switcher-tabs,
+  .tier-po-bracket-grid,
+  .tier-swap-summary-grid,
+  .lt-leaders-grid,
+  .lt-matches-grid {
+    grid-template-columns: 1fr;
+  }
+  .lt-club-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tier-border-trail,
+  .ko-live-dot,
+  .nba-champions-plaque.is-crowned::after {
+    animation: none !important;
+  }
+  .calendar-day,
+  .career-ticker-day,
+  .tier-tab-btn,
+  .tier-po-match,
+  .ko-match-card,
+  .ko-playoff-card,
+  .nba-finals-box {
+    transition: none !important;
+  }
+}

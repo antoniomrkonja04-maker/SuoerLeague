@@ -1,0 +1,1229 @@
+{
+  "version": 1,
+  "generatedBy": "club-crests",
+  "clubs": {
+    "club-1": {
+      "id": "club-1",
+      "name": "Manchester City",
+      "aliases": ["Man City", "MCFC"],
+      "tier": 1,
+      "country": "eng",
+      "code": "MCI",
+      "primary": "#6CABDD",
+      "secondary": "#1C2C5B",
+      "accent": "#FFC659",
+      "pattern": "solid",
+      "espnId": "382",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/382.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/382.png"
+      ]
+    },
+    "club-2": {
+      "id": "club-2",
+      "name": "Arsenal",
+      "aliases": ["Arsenal FC", "FC Arsenal"],
+      "tier": 1,
+      "country": "eng",
+      "code": "ARS",
+      "primary": "#EF0107",
+      "secondary": "#063672",
+      "accent": "#9C824A",
+      "pattern": "halves",
+      "espnId": "359",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/359.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/uyhbfe1612467038.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/359.png"
+      ]
+    },
+    "club-3": {
+      "id": "club-3",
+      "name": "Liverpool",
+      "aliases": ["Liverpool FC", "FC Liverpool"],
+      "tier": 1,
+      "country": "eng",
+      "code": "LIV",
+      "primary": "#C8102E",
+      "secondary": "#00B2A9",
+      "accent": "#F6EB61",
+      "pattern": "solid",
+      "espnId": "364",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/364.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/364.png"
+      ]
+    },
+    "club-4": {
+      "id": "club-4",
+      "name": "Chelsea",
+      "aliases": ["Chelsea FC", "FC Chelsea"],
+      "tier": 1,
+      "country": "eng",
+      "code": "CHE",
+      "primary": "#034694",
+      "secondary": "#FFFFFF",
+      "accent": "#DBA111",
+      "pattern": "solid",
+      "espnId": "363",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/363.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/pbf4ul1782638263.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/363.png"
+      ]
+    },
+    "club-5": {
+      "id": "club-5",
+      "name": "Manchester United",
+      "aliases": ["Man United", "Man Utd", "MUFC"],
+      "tier": 1,
+      "country": "eng",
+      "code": "MUN",
+      "primary": "#DA291C",
+      "secondary": "#FBE122",
+      "accent": "#111827",
+      "pattern": "halves",
+      "espnId": "360",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/360.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/360.png"
+      ]
+    },
+    "club-6": {
+      "id": "club-6",
+      "name": "Tottenham Hotspur",
+      "aliases": ["Tottenham", "Spurs"],
+      "tier": 1,
+      "country": "eng",
+      "code": "TOT",
+      "primary": "#132257",
+      "secondary": "#FFFFFF",
+      "accent": "#94A3B8",
+      "pattern": "halves",
+      "espnId": "367",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/367.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/367.png"
+      ]
+    },
+    "club-7": {
+      "id": "club-7",
+      "name": "Real Madrid",
+      "aliases": ["Real Madrid CF"],
+      "tier": 1,
+      "country": "esp",
+      "code": "RMA",
+      "primary": "#F8FAFC",
+      "secondary": "#1D428A",
+      "accent": "#FEBE10",
+      "pattern": "sash",
+      "espnId": "86",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/86.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/86.png"
+      ]
+    },
+    "club-8": {
+      "id": "club-8",
+      "name": "FC Barcelona",
+      "aliases": ["Barcelona", "Barca"],
+      "tier": 1,
+      "country": "esp",
+      "code": "FCB",
+      "primary": "#A50044",
+      "secondary": "#004D98",
+      "accent": "#EDBB00",
+      "pattern": "stripes",
+      "espnId": "83",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/83.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/wq9sir1639406443.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/83.png"
+      ]
+    },
+    "club-9": {
+      "id": "club-9",
+      "name": "Atlético Madrid",
+      "aliases": ["Atletico Madrid", "Atletico de Madrid"],
+      "tier": 1,
+      "country": "esp",
+      "code": "ATM",
+      "primary": "#CB3524",
+      "secondary": "#FFFFFF",
+      "accent": "#272E61",
+      "pattern": "stripes",
+      "espnId": "1068",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/1068.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/0ulh3q1719984315.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/1068.png"
+      ]
+    },
+    "club-10": {
+      "id": "club-10",
+      "name": "Athletic Club",
+      "aliases": ["Athletic Bilbao"],
+      "tier": 1,
+      "country": "esp",
+      "code": "ATH",
+      "primary": "#EE2523",
+      "secondary": "#FFFFFF",
+      "accent": "#111827",
+      "pattern": "stripes",
+      "espnId": "93",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/93.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/68w7fe1639408210.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/93.png"
+      ]
+    },
+    "club-11": {
+      "id": "club-11",
+      "name": "Real Sociedad",
+      "aliases": ["La Real"],
+      "tier": 1,
+      "country": "esp",
+      "code": "RSO",
+      "primary": "#0067B1",
+      "secondary": "#FFFFFF",
+      "accent": "#F59E0B",
+      "pattern": "stripes",
+      "espnId": "89",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/89.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/89.png"
+      ]
+    },
+    "club-12": {
+      "id": "club-12",
+      "name": "Villarreal CF",
+      "aliases": ["Villarreal"],
+      "tier": 1,
+      "country": "esp",
+      "code": "VIL",
+      "primary": "#FFE667",
+      "secondary": "#005187",
+      "accent": "#EF4444",
+      "pattern": "solid",
+      "espnId": "102",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/102.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/102.png"
+      ]
+    },
+    "club-13": {
+      "id": "club-13",
+      "name": "Inter Mailand",
+      "aliases": ["Inter Milan", "Internazionale", "FC Internazionale"],
+      "tier": 1,
+      "country": "ita",
+      "code": "INT",
+      "primary": "#010E80",
+      "secondary": "#0A0A0A",
+      "accent": "#C9A227",
+      "pattern": "stripes",
+      "espnId": "110",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/110.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/ryhu6d1617113103.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/110.png"
+      ]
+    },
+    "club-14": {
+      "id": "club-14",
+      "name": "AC Mailand",
+      "aliases": ["AC Milan", "Milan"],
+      "tier": 1,
+      "country": "ita",
+      "code": "ACM",
+      "primary": "#FB090B",
+      "secondary": "#111111",
+      "accent": "#D4AF37",
+      "pattern": "stripes",
+      "espnId": "103",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/103.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/wvspur1448806617.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/103.png"
+      ]
+    },
+    "club-15": {
+      "id": "club-15",
+      "name": "Juventus Turin",
+      "aliases": ["Juventus", "Juve"],
+      "tier": 1,
+      "country": "ita",
+      "code": "JUV",
+      "primary": "#111111",
+      "secondary": "#FFFFFF",
+      "accent": "#D4AF37",
+      "pattern": "stripes",
+      "espnId": "111",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/111.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/uxf0gr1742983727.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/111.png"
+      ]
+    },
+    "club-16": {
+      "id": "club-16",
+      "name": "SSC Neapel",
+      "aliases": ["SSC Napoli", "Napoli"],
+      "tier": 1,
+      "country": "ita",
+      "code": "NAP",
+      "primary": "#12A0D7",
+      "secondary": "#003C82",
+      "accent": "#FFFFFF",
+      "pattern": "solid",
+      "espnId": "114",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/114.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/114.png"
+      ]
+    },
+    "club-17": {
+      "id": "club-17",
+      "name": "AS Rom",
+      "aliases": ["AS Roma", "Roma"],
+      "tier": 1,
+      "country": "ita",
+      "code": "ASR",
+      "primary": "#8E1F2F",
+      "secondary": "#F0BC42",
+      "accent": "#FFFFFF",
+      "pattern": "halves",
+      "espnId": "104",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/104.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/104.png"
+      ]
+    },
+    "club-18": {
+      "id": "club-18",
+      "name": "Atalanta Bergamo",
+      "aliases": ["Atalanta", "Atalanta BC"],
+      "tier": 1,
+      "country": "ita",
+      "code": "ATA",
+      "primary": "#1E71B8",
+      "secondary": "#0B0F19",
+      "accent": "#FFFFFF",
+      "pattern": "stripes",
+      "espnId": "105",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/105.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/qix5ku1780561327.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/105.png"
+      ]
+    },
+    "club-19": {
+      "id": "club-19",
+      "name": "Bayern München",
+      "aliases": ["FC Bayern", "FC Bayern München", "Bayern Munich", "Bayern"],
+      "tier": 1,
+      "country": "ger",
+      "code": "BAY",
+      "primary": "#DC052D",
+      "secondary": "#0066B2",
+      "accent": "#FFFFFF",
+      "pattern": "chevron",
+      "espnId": "132",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/132.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/01ogkh1716960412.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/132.png"
+      ]
+    },
+    "club-20": {
+      "id": "club-20",
+      "name": "Borussia Dortmund",
+      "aliases": ["BVB", "BVB 09", "Dortmund"],
+      "tier": 1,
+      "country": "ger",
+      "code": "BVB",
+      "primary": "#FDE100",
+      "secondary": "#111111",
+      "accent": "#FFFFFF",
+      "pattern": "halves",
+      "espnId": "124",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/124.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/tqo8ge1716960353.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/124.png"
+      ]
+    },
+    "club-21": {
+      "id": "club-21",
+      "name": "Bayer 04 Leverkusen",
+      "aliases": ["Bayer Leverkusen", "Leverkusen"],
+      "tier": 1,
+      "country": "ger",
+      "code": "B04",
+      "primary": "#E32221",
+      "secondary": "#111111",
+      "accent": "#FACC15",
+      "pattern": "sash",
+      "espnId": "131",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/131.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/3x9k851726760113.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/131.png"
+      ]
+    },
+    "club-22": {
+      "id": "club-22",
+      "name": "RB Leipzig",
+      "aliases": ["Leipzig"],
+      "tier": 1,
+      "country": "ger",
+      "code": "RBL",
+      "primary": "#DD0741",
+      "secondary": "#FFFFFF",
+      "accent": "#001F47",
+      "pattern": "chevron",
+      "espnId": "11420",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/11420.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/11420.png"
+      ]
+    },
+    "club-23": {
+      "id": "club-23",
+      "name": "VfB Stuttgart",
+      "aliases": ["Stuttgart"],
+      "tier": 1,
+      "country": "ger",
+      "code": "VFB",
+      "primary": "#FFFFFF",
+      "secondary": "#E32219",
+      "accent": "#FACC15",
+      "pattern": "hoops",
+      "espnId": "134",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/134.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/134.png"
+      ]
+    },
+    "club-24": {
+      "id": "club-24",
+      "name": "Eintracht Frankfurt",
+      "aliases": ["Frankfurt", "SGE"],
+      "tier": 1,
+      "country": "ger",
+      "code": "SGE",
+      "primary": "#E1000F",
+      "secondary": "#111111",
+      "accent": "#FFFFFF",
+      "pattern": "stripes",
+      "espnId": "125",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/125.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/rurwpy1473453269.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/125.png"
+      ]
+    },
+    "club-25": {
+      "id": "club-25",
+      "name": "Paris Saint-Germain",
+      "aliases": ["PSG", "Paris SG"],
+      "tier": 1,
+      "country": "fra",
+      "code": "PSG",
+      "primary": "#004170",
+      "secondary": "#DA291C",
+      "accent": "#FFFFFF",
+      "pattern": "stripes",
+      "espnId": "160",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/160.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/160.png"
+      ]
+    },
+    "club-26": {
+      "id": "club-26",
+      "name": "Olympique Marseille",
+      "aliases": ["Marseille", "OM"],
+      "tier": 1,
+      "country": "fra",
+      "code": "OM",
+      "primary": "#2FAEE0",
+      "secondary": "#FFFFFF",
+      "accent": "#D4AF37",
+      "pattern": "solid",
+      "espnId": "176",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/176.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/c6bazh1779212287.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/176.png"
+      ]
+    },
+    "club-27": {
+      "id": "club-27",
+      "name": "AS Monaco",
+      "aliases": ["Monaco"],
+      "tier": 1,
+      "country": "fra",
+      "code": "ASM",
+      "primary": "#E51B22",
+      "secondary": "#FFFFFF",
+      "accent": "#D4AF37",
+      "pattern": "sash",
+      "espnId": "174",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/174.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/174.png"
+      ]
+    },
+    "club-28": {
+      "id": "club-28",
+      "name": "LOSC Lille",
+      "aliases": ["Lille", "Lille OSC"],
+      "tier": 1,
+      "country": "fra",
+      "code": "LIL",
+      "primary": "#E01E13",
+      "secondary": "#14264C",
+      "accent": "#FFFFFF",
+      "pattern": "chevron",
+      "espnId": "166",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/166.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/2giize1534005340.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/166.png"
+      ]
+    },
+    "club-29": {
+      "id": "club-29",
+      "name": "Olympique Lyonnais",
+      "aliases": ["Lyon", "Olympique Lyon", "OL"],
+      "tier": 1,
+      "country": "fra",
+      "code": "OL",
+      "primary": "#14387F",
+      "secondary": "#DA001A",
+      "accent": "#D4AF37",
+      "pattern": "chevron",
+      "espnId": "167",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/167.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/blk9771656932845.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/167.png"
+      ]
+    },
+    "club-30": {
+      "id": "club-30",
+      "name": "OGC Nizza",
+      "aliases": ["OGC Nice", "Nice"],
+      "tier": 1,
+      "country": "fra",
+      "code": "OGC",
+      "primary": "#CC0000",
+      "secondary": "#111111",
+      "accent": "#D4AF37",
+      "pattern": "stripes",
+      "espnId": "2502",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/2502.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/2502.png"
+      ]
+    },
+    "t2-club-1": {
+      "id": "t2-club-1",
+      "name": "Aston Villa",
+      "aliases": ["Aston Villa FC"],
+      "tier": 2,
+      "country": "eng",
+      "code": "AVL",
+      "primary": "#670E36",
+      "secondary": "#95BFE5",
+      "accent": "#FEE505",
+      "pattern": "halves",
+      "espnId": "362",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/362.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/uwzw561787679026.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/362.png"
+      ]
+    },
+    "t2-club-2": {
+      "id": "t2-club-2",
+      "name": "Newcastle United",
+      "aliases": ["Newcastle"],
+      "tier": 2,
+      "country": "eng",
+      "code": "NEW",
+      "primary": "#111111",
+      "secondary": "#FFFFFF",
+      "accent": "#41B6E6",
+      "pattern": "stripes",
+      "espnId": "361",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/361.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/361.png"
+      ]
+    },
+    "t2-club-3": {
+      "id": "t2-club-3",
+      "name": "Brighton & Hove Albion",
+      "aliases": ["Brighton", "Brighton and Hove Albion"],
+      "tier": 2,
+      "country": "eng",
+      "code": "BHA",
+      "primary": "#0057B8",
+      "secondary": "#FFFFFF",
+      "accent": "#FFCD00",
+      "pattern": "stripes",
+      "espnId": "331",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/331.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/331.png"
+      ]
+    },
+    "t2-club-4": {
+      "id": "t2-club-4",
+      "name": "West Ham United",
+      "aliases": ["West Ham"],
+      "tier": 2,
+      "country": "eng",
+      "code": "WHU",
+      "primary": "#7A263A",
+      "secondary": "#1BB1E7",
+      "accent": "#F3D459",
+      "pattern": "chevron",
+      "espnId": "371",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/371.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/371.png"
+      ]
+    },
+    "t2-club-5": {
+      "id": "t2-club-5",
+      "name": "Real Betis",
+      "aliases": ["Real Betis Balompie", "Betis"],
+      "tier": 2,
+      "country": "esp",
+      "code": "BET",
+      "primary": "#0BB363",
+      "secondary": "#FFFFFF",
+      "accent": "#D4AF37",
+      "pattern": "stripes",
+      "espnId": "244",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/244.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/244.png"
+      ]
+    },
+    "t2-club-6": {
+      "id": "t2-club-6",
+      "name": "Sevilla FC",
+      "aliases": ["Sevilla", "FC Sevilla"],
+      "tier": 2,
+      "country": "esp",
+      "code": "SEV",
+      "primary": "#D40026",
+      "secondary": "#FFFFFF",
+      "accent": "#D4AF37",
+      "pattern": "halves",
+      "espnId": "243",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/243.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/243.png"
+      ]
+    },
+    "t2-club-7": {
+      "id": "t2-club-7",
+      "name": "FC Valencia",
+      "aliases": ["Valencia", "Valencia CF"],
+      "tier": 2,
+      "country": "esp",
+      "code": "VAL",
+      "primary": "#EE7600",
+      "secondary": "#111111",
+      "accent": "#FFFFFF",
+      "pattern": "chevron",
+      "espnId": "94",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/94.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/94.png"
+      ]
+    },
+    "t2-club-8": {
+      "id": "t2-club-8",
+      "name": "Girona FC",
+      "aliases": ["Girona"],
+      "tier": 2,
+      "country": "esp",
+      "code": "GIR",
+      "primary": "#CD2534",
+      "secondary": "#FFFFFF",
+      "accent": "#1D4ED8",
+      "pattern": "stripes",
+      "espnId": "9812",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/9812.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/9812.png"
+      ]
+    },
+    "t2-club-9": {
+      "id": "t2-club-9",
+      "name": "Lazio Rom",
+      "aliases": ["Lazio", "SS Lazio"],
+      "tier": 2,
+      "country": "ita",
+      "code": "LAZ",
+      "primary": "#87D8F7",
+      "secondary": "#FFFFFF",
+      "accent": "#1E3A8A",
+      "pattern": "solid",
+      "espnId": "112",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/112.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/112.png"
+      ]
+    },
+    "t2-club-10": {
+      "id": "t2-club-10",
+      "name": "AC Florenz",
+      "aliases": ["Fiorentina", "ACF Fiorentina"],
+      "tier": 2,
+      "country": "ita",
+      "code": "FIO",
+      "primary": "#482E92",
+      "secondary": "#FFFFFF",
+      "accent": "#DC2626",
+      "pattern": "chevron",
+      "espnId": "109",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/109.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/hc8nhu1656098030.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/109.png"
+      ]
+    },
+    "t2-club-11": {
+      "id": "t2-club-11",
+      "name": "FC Bologna",
+      "aliases": ["Bologna", "Bologna FC"],
+      "tier": 2,
+      "country": "ita",
+      "code": "BOL",
+      "primary": "#1A2F48",
+      "secondary": "#A21C26",
+      "accent": "#FFFFFF",
+      "pattern": "stripes",
+      "espnId": "107",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/107.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/2qi1u31655592366.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/107.png"
+      ]
+    },
+    "t2-club-12": {
+      "id": "t2-club-12",
+      "name": "SC Freiburg",
+      "aliases": ["Freiburg"],
+      "tier": 2,
+      "country": "ger",
+      "code": "SCF",
+      "primary": "#E30613",
+      "secondary": "#111111",
+      "accent": "#FFFFFF",
+      "pattern": "halves",
+      "espnId": "126",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/126.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/urwtup1473453288.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/126.png"
+      ]
+    },
+    "t2-club-13": {
+      "id": "t2-club-13",
+      "name": "VfL Wolfsburg",
+      "aliases": ["Wolfsburg"],
+      "tier": 2,
+      "country": "ger",
+      "code": "WOB",
+      "primary": "#65B32E",
+      "secondary": "#FFFFFF",
+      "accent": "#14532D",
+      "pattern": "solid",
+      "espnId": "138",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/138.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/138.png"
+      ]
+    },
+    "t2-club-14": {
+      "id": "t2-club-14",
+      "name": "TSG Hoffenheim",
+      "aliases": ["Hoffenheim", "TSG 1899 Hoffenheim"],
+      "tier": 2,
+      "country": "ger",
+      "code": "TSG",
+      "primary": "#1961B5",
+      "secondary": "#FFFFFF",
+      "accent": "#38BDF8",
+      "pattern": "halves",
+      "espnId": "7911",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/7911.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/9hwvb21621593919.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/7911.png"
+      ]
+    },
+    "t2-club-15": {
+      "id": "t2-club-15",
+      "name": "Borussia Mönchengladbach",
+      "aliases": ["Gladbach", "Borussia Monchengladbach", "BMG"],
+      "tier": 2,
+      "country": "ger",
+      "code": "BMG",
+      "primary": "#111111",
+      "secondary": "#FFFFFF",
+      "accent": "#10B981",
+      "pattern": "chevron",
+      "espnId": "268",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/268.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/sysurw1473453380.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/268.png"
+      ]
+    },
+    "t2-club-16": {
+      "id": "t2-club-16",
+      "name": "Stade Rennes",
+      "aliases": ["Stade Rennais", "Rennes"],
+      "tier": 2,
+      "country": "fra",
+      "code": "REN",
+      "primary": "#D91E2A",
+      "secondary": "#111111",
+      "accent": "#FFFFFF",
+      "pattern": "halves",
+      "espnId": "169",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/169.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/169.png"
+      ]
+    },
+    "t2-club-17": {
+      "id": "t2-club-17",
+      "name": "RC Lens",
+      "aliases": ["Lens"],
+      "tier": 2,
+      "country": "fra",
+      "code": "RCL",
+      "primary": "#EC1C24",
+      "secondary": "#FFF200",
+      "accent": "#111111",
+      "pattern": "stripes",
+      "espnId": "175",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/175.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/3pxoum1598797195.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/175.png"
+      ]
+    },
+    "t2-club-18": {
+      "id": "t2-club-18",
+      "name": "Benfica Lissabon",
+      "aliases": ["Benfica", "SL Benfica"],
+      "tier": 2,
+      "country": "por",
+      "code": "SLB",
+      "primary": "#E83030",
+      "secondary": "#FFFFFF",
+      "accent": "#FACC15",
+      "pattern": "solid",
+      "espnId": "1929",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/1929.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/s5kxf01794325225.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/1929.png"
+      ]
+    },
+    "t2-club-19": {
+      "id": "t2-club-19",
+      "name": "FC Porto",
+      "aliases": ["Porto"],
+      "tier": 2,
+      "country": "por",
+      "code": "FCP",
+      "primary": "#00428C",
+      "secondary": "#FFFFFF",
+      "accent": "#FACC15",
+      "pattern": "stripes",
+      "espnId": "437",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/437.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/437.png"
+      ]
+    },
+    "t2-club-20": {
+      "id": "t2-club-20",
+      "name": "Ajax Amsterdam",
+      "aliases": ["Ajax", "AFC Ajax"],
+      "tier": 2,
+      "country": "ned",
+      "code": "AJA",
+      "primary": "#D2122E",
+      "secondary": "#FFFFFF",
+      "accent": "#111827",
+      "pattern": "stripes",
+      "espnId": "139",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/139.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/zg9tii1755495289.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/139.png"
+      ]
+    },
+    "t3-club-1": {
+      "id": "t3-club-1",
+      "name": "Crystal Palace",
+      "aliases": ["Crystal Palace FC"],
+      "tier": 3,
+      "country": "eng",
+      "code": "CRY",
+      "primary": "#1B458F",
+      "secondary": "#C4122E",
+      "accent": "#A7A5A6",
+      "pattern": "stripes",
+      "espnId": "384",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/384.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/ia6i3m1656014992.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/384.png"
+      ]
+    },
+    "t3-club-2": {
+      "id": "t3-club-2",
+      "name": "Fulham FC",
+      "aliases": ["Fulham"],
+      "tier": 3,
+      "country": "eng",
+      "code": "FUL",
+      "primary": "#111111",
+      "secondary": "#FFFFFF",
+      "accent": "#CC0000",
+      "pattern": "halves",
+      "espnId": "370",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/370.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/xwwvyt1448811086.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/370.png"
+      ]
+    },
+    "t3-club-3": {
+      "id": "t3-club-3",
+      "name": "Brentford FC",
+      "aliases": ["Brentford"],
+      "tier": 3,
+      "country": "eng",
+      "code": "BRE",
+      "primary": "#E30613",
+      "secondary": "#FFFFFF",
+      "accent": "#FBBF24",
+      "pattern": "stripes",
+      "espnId": "337",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/337.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/grv1aw1546453779.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/337.png"
+      ]
+    },
+    "t3-club-4": {
+      "id": "t3-club-4",
+      "name": "Nottingham Forest",
+      "aliases": ["Forest"],
+      "tier": 3,
+      "country": "eng",
+      "code": "NFO",
+      "primary": "#DD0000",
+      "secondary": "#FFFFFF",
+      "accent": "#FACC15",
+      "pattern": "solid",
+      "espnId": "393",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/393.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/393.png"
+      ]
+    },
+    "t3-club-5": {
+      "id": "t3-club-5",
+      "name": "Celta Vigo",
+      "aliases": ["RC Celta", "Celta de Vigo"],
+      "tier": 3,
+      "country": "esp",
+      "code": "CEL",
+      "primary": "#8AC3EE",
+      "secondary": "#FFFFFF",
+      "accent": "#C8102E",
+      "pattern": "solid",
+      "espnId": "85",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/85.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/xfjtku1690436219.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/85.png"
+      ]
+    },
+    "t3-club-6": {
+      "id": "t3-club-6",
+      "name": "CA Osasuna",
+      "aliases": ["Osasuna"],
+      "tier": 3,
+      "country": "esp",
+      "code": "OSA",
+      "primary": "#D91A21",
+      "secondary": "#0A346F",
+      "accent": "#FACC15",
+      "pattern": "halves",
+      "espnId": "97",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/97.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/97.png"
+      ]
+    },
+    "t3-club-7": {
+      "id": "t3-club-7",
+      "name": "RCD Mallorca",
+      "aliases": ["Mallorca"],
+      "tier": 3,
+      "country": "esp",
+      "code": "MLL",
+      "primary": "#E20613",
+      "secondary": "#111111",
+      "accent": "#FACC15",
+      "pattern": "halves",
+      "espnId": "84",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/84.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/84.png"
+      ]
+    },
+    "t3-club-8": {
+      "id": "t3-club-8",
+      "name": "FC Turin",
+      "aliases": ["Torino", "Torino FC"],
+      "tier": 3,
+      "country": "ita",
+      "code": "TOR",
+      "primary": "#8A1E03",
+      "secondary": "#FFFFFF",
+      "accent": "#D4AF37",
+      "pattern": "solid",
+      "espnId": "239",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/239.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/239.png"
+      ]
+    },
+    "t3-club-9": {
+      "id": "t3-club-9",
+      "name": "Udinese Calcio",
+      "aliases": ["Udinese"],
+      "tier": 3,
+      "country": "ita",
+      "code": "UDI",
+      "primary": "#111111",
+      "secondary": "#FFFFFF",
+      "accent": "#D4AF37",
+      "pattern": "stripes",
+      "espnId": "118",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/118.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/118.png"
+      ]
+    },
+    "t3-club-10": {
+      "id": "t3-club-10",
+      "name": "CFC Genua",
+      "aliases": ["Genoa", "Genoa CFC"],
+      "tier": 3,
+      "country": "ita",
+      "code": "GEN",
+      "primary": "#AD1919",
+      "secondary": "#002B5C",
+      "accent": "#FACC15",
+      "pattern": "halves",
+      "espnId": "3263",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/3263.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/52s8dn1655553600.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/3263.png"
+      ]
+    },
+    "t3-club-11": {
+      "id": "t3-club-11",
+      "name": "1. FSV Mainz 05",
+      "aliases": ["Mainz", "Mainz 05", "FSV Mainz"],
+      "tier": 3,
+      "country": "ger",
+      "code": "M05",
+      "primary": "#C3141E",
+      "secondary": "#FFFFFF",
+      "accent": "#FACC15",
+      "pattern": "solid",
+      "espnId": "2950",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/2950.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/2950.png"
+      ]
+    },
+    "t3-club-12": {
+      "id": "t3-club-12",
+      "name": "SV Werder Bremen",
+      "aliases": ["Werder Bremen", "Werder"],
+      "tier": 3,
+      "country": "ger",
+      "code": "SVW",
+      "primary": "#1D9053",
+      "secondary": "#FFFFFF",
+      "accent": "#14532D",
+      "pattern": "chevron",
+      "espnId": "137",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/137.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/137.png"
+      ]
+    },
+    "t3-club-13": {
+      "id": "t3-club-13",
+      "name": "1. FC Union Berlin",
+      "aliases": ["Union Berlin"],
+      "tier": 3,
+      "country": "ger",
+      "code": "FCU",
+      "primary": "#EB1923",
+      "secondary": "#FFFFFF",
+      "accent": "#FACC15",
+      "pattern": "hoops",
+      "espnId": "598",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/598.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/598.png"
+      ]
+    },
+    "t3-club-14": {
+      "id": "t3-club-14",
+      "name": "FC Augsburg",
+      "aliases": ["Augsburg"],
+      "tier": 3,
+      "country": "ger",
+      "code": "FCA",
+      "primary": "#BA3733",
+      "secondary": "#007A3D",
+      "accent": "#FFFFFF",
+      "pattern": "chevron",
+      "espnId": "3841",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/3841.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/xqyyvq1473453233.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/3841.png"
+      ]
+    },
+    "t3-club-15": {
+      "id": "t3-club-15",
+      "name": "RC Straßburg",
+      "aliases": ["RC Strasbourg", "Strasbourg"],
+      "tier": 3,
+      "country": "fra",
+      "code": "RCS",
+      "primary": "#009FE3",
+      "secondary": "#FFFFFF",
+      "accent": "#1E3A8A",
+      "pattern": "sash",
+      "espnId": "180",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/180.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/180.png"
+      ]
+    },
+    "t3-club-16": {
+      "id": "t3-club-16",
+      "name": "FC Toulouse",
+      "aliases": ["Toulouse", "Toulouse FC"],
+      "tier": 3,
+      "country": "fra",
+      "code": "TFC",
+      "primary": "#6C3194",
+      "secondary": "#FFFFFF",
+      "accent": "#FACC15",
+      "pattern": "stripes",
+      "espnId": "179",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/179.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/179.png"
+      ]
+    },
+    "t3-club-17": {
+      "id": "t3-club-17",
+      "name": "Sporting Lissabon",
+      "aliases": ["Sporting CP", "Sporting Clube de Portugal"],
+      "tier": 3,
+      "country": "por",
+      "code": "SCP",
+      "primary": "#008057",
+      "secondary": "#FFFFFF",
+      "accent": "#FACC15",
+      "pattern": "hoops",
+      "espnId": "2250",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/2250.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/2250.png"
+      ]
+    },
+    "t3-club-18": {
+      "id": "t3-club-18",
+      "name": "PSV Eindhoven",
+      "aliases": ["PSV"],
+      "tier": 3,
+      "country": "ned",
+      "code": "PSV",
+      "primary": "#ED1C24",
+      "secondary": "#FFFFFF",
+      "accent": "#111111",
+      "pattern": "stripes",
+      "espnId": "148",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/148.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/148.png"
+      ]
+    },
+    "t3-club-19": {
+      "id": "t3-club-19",
+      "name": "Feyenoord Rotterdam",
+      "aliases": ["Feyenoord"],
+      "tier": 3,
+      "country": "ned",
+      "code": "FEY",
+      "primary": "#EE1C25",
+      "secondary": "#111111",
+      "accent": "#D4AF37",
+      "pattern": "halves",
+      "espnId": "142",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/142.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/uturtx1473534803.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/142.png"
+      ]
+    },
+    "t3-club-20": {
+      "id": "t3-club-20",
+      "name": "Celtic Glasgow",
+      "aliases": ["Celtic", "Celtic FC"],
+      "tier": 3,
+      "country": "sco",
+      "code": "CLT",
+      "primary": "#018749",
+      "secondary": "#FFFFFF",
+      "accent": "#FACC15",
+      "pattern": "hoops",
+      "espnId": "256",
+      "crestUrls": [
+        "https://a.espncdn.com/i/teamlogos/soccer/500/256.png",
+        "https://r2.thesportsdb.com/images/media/team/badge/3uv1641758780002.png",
+        "https://a.espncdn.com/i/teamlogos/soccer/500-dark/256.png"
+      ]
+    }
+  }
+}

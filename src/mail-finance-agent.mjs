@@ -1,9 +1,48 @@
-// Mail App (Postfach), 2-Stage Player & Agent Negotiations, Static Signature Display, and FIFA 17 Finance Tab
-import { calculatePlayerMarketValue, evaluateCpuOfferResponse } from './transfer-core.mjs';
-import { getPlayerContract } from './scouting-talent-core.mjs';
+// Mail App (Postfach), 2-Stage Player & Agent Negotiations, Static Signature Display, and FIFA 16 Finance Tab
+import {
+  calculatePlayerMarketValue,
+  cancelCompetingNegotiationsForPlayerMutable,
+  checkTransferSquadGuardrails,
+  clearDepartedPlayerFromSquadMutable,
+  computeOfferWaitWindow,
+  creditSellerWageBudgetMutable,
+  ensurePostTransferContractAndDynamics,
+  evaluateCpuOfferResponse,
+  evaluateTransferMarketPrice,
+  executeSwapPlayerMoveMutable,
+  formatDateDe,
+  getAvailableTransferBudget,
+  getTransferMarketPhase,
+  getTransferWindowClosedError,
+  isTransferWindowOpen,
+  normalizeCanonicalPosition,
+  pushUnifiedTransferInboxMessage,
+} from './transfer-core.mjs';
+import { adjustClubRelationship } from './club-relations-core.mjs';
+import { getPlayerContract, getPlayerScoutingReport } from './scouting-talent-core.mjs';
 
 const clone = (v) => structuredClone(v);
-const fail = (league, error) => ({ league, error });
+const fail = (league, error, extra = {}) => ({ ok: false, league, error, ...extra });
+
+const MAX_MAIL_ITEMS = 80;
+
+export function pruneMailItemsMutable(nextLeague, maxItems = MAX_MAIL_ITEMS) {
+  if (!nextLeague || !Array.isArray(nextLeague.mailItems)) return;
+  if (nextLeague.mailItems.length <= maxItems) return;
+  const active = [];
+  const resolved = [];
+  for (const item of nextLeague.mailItems) {
+    if (!item) continue;
+    const st = String(item.status || '').toUpperCase();
+    if (['PENDING', 'PENDING_RESPONSE', 'COUNTERED', 'AGENT_STAGE'].includes(st)) {
+      active.push(item);
+    } else {
+      resolved.push(item);
+    }
+  }
+  const keepResolvedCount = Math.max(0, maxItems - active.length);
+  nextLeague.mailItems = [...active.slice(0, maxItems), ...resolved.slice(0, keepResolvedCount)];
+}
 
 function escapeHtml(value = '') {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -107,7 +146,7 @@ export function getPlayerAgentProfile(player, league) {
 }
 
 /**
- * Computes a club's FIFA 17 style Transfer Budget & Wage Budget state.
+ * Computes a club's FIFA 16 style Transfer Budget & Wage Budget state.
  */
 export function getTeamFinanceSummary(league, teamId, players = []) {
   const team = (league?.teams ?? []).find((t) => t.id === teamId) || league?.teams?.[0];
@@ -174,7 +213,7 @@ export function getTeamFinanceSummary(league, teamId, players = []) {
 }
 
 /**
- * FIFA 17 Budget Slider adjustment: shifts disposable funds between Transfer Budget and Free Wage Budget.
+ * FIFA 16 Budget Slider adjustment: shifts disposable funds between Transfer Budget and Free Wage Budget.
  */
 export function adjustTeamBudgetSplit(league, teamId, newTransferRatioPercent, players = []) {
   if (!league || !teamId) return fail(league, 'Kein gueltiges Team ausgewaehlt.');
@@ -300,6 +339,14 @@ export function sendMailTransferOffer(league, senderOrOpts, maybeOpts = {}, now 
   let fee = 0;
   let message = '';
   let players = [];
+  let forceDelayed = false;
+  let immediate = false;
+  let isSurplusOverride;
+  let isStarOrWantedOverride;
+  let contractYearsOverride;
+  let seed = '';
+  let swapPlayerId = '';
+  let preAgreement = false;
 
   if (typeof senderOrOpts === 'object' && senderOrOpts !== null) {
     senderTeamId = senderOrOpts.fromTeamId || senderOrOpts.senderTeamId || '';
@@ -307,6 +354,14 @@ export function sendMailTransferOffer(league, senderOrOpts, maybeOpts = {}, now 
     fee = senderOrOpts.fee;
     message = senderOrOpts.note || senderOrOpts.message || '';
     players = senderOrOpts.players || [];
+    forceDelayed = Boolean(senderOrOpts.forceDelayed);
+    immediate = Boolean(senderOrOpts.immediate);
+    isSurplusOverride = senderOrOpts.isSurplus;
+    isStarOrWantedOverride = senderOrOpts.isStarOrWanted;
+    contractYearsOverride = senderOrOpts.contractYearsRemaining;
+    seed = String(senderOrOpts.seed || '');
+    swapPlayerId = String(senderOrOpts.swapPlayerId || '').trim();
+    preAgreement = Boolean(senderOrOpts.preAgreement);
     if (typeof maybeOpts === 'string') now = maybeOpts;
   } else {
     senderTeamId = String(senderOrOpts || '');
@@ -314,45 +369,221 @@ export function sendMailTransferOffer(league, senderOrOpts, maybeOpts = {}, now 
     fee = maybeOpts?.fee;
     message = maybeOpts?.message || maybeOpts?.note || '';
     players = maybeOpts?.players || [];
+    forceDelayed = Boolean(maybeOpts?.forceDelayed);
+    immediate = Boolean(maybeOpts?.immediate);
+    isSurplusOverride = maybeOpts?.isSurplus;
+    isStarOrWantedOverride = maybeOpts?.isStarOrWanted;
+    contractYearsOverride = maybeOpts?.contractYearsRemaining;
+    seed = String(maybeOpts?.seed || '');
+    swapPlayerId = String(maybeOpts?.swapPlayerId || '').trim();
+    preAgreement = Boolean(maybeOpts?.preAgreement);
+  }
+
+  if (!preAgreement && !isTransferWindowOpen(league)) {
+    return fail(league, getTransferWindowClosedError(league), { windowClosed: true });
   }
 
   const pick = (league.draft?.picks ?? []).find((p) => p.playerId === playerId);
   if (!pick) return fail(league, 'Spieler steht bei keinem Liga-Verein unter Vertrag.');
   if (pick.teamId === senderTeamId) return fail(league, 'Dieser Spieler steht bereits in deinem eigenen Kader.');
+  if (pick.onLoanFromTeamId) return fail(league, 'Für einen ausgeliehenen Spieler kann kein Direkttransfer-Angebot gesendet werden.');
 
-  const cleanFee = Math.max(1, Math.round(Number(fee) || 0));
+  const cleanFee = Math.max(0, Math.round(Number(fee) || 0));
+  if (!swapPlayerId && cleanFee < 1) {
+    return fail(league, 'Bitte eine gültige Ablösesumme oder einen Tauschspieler angeben.');
+  }
   const buyer = (league.teams ?? []).find((t) => t.id === senderTeamId);
   const seller = (league.teams ?? []).find((t) => t.id === pick.teamId);
   if (!buyer || !seller) return fail(league, 'Verhandlungspartner nicht gefunden.');
-  if (Number(buyer.budget ?? 150) < cleanFee) {
-    return fail(league, `Dein Transferbudget (${buyer.budget} Mio. €) reicht für dieses schriftliche Gebot (${cleanFee} Mio. €) nicht aus.`);
+
+  const squadGuard = checkTransferSquadGuardrails(league, seller.id, buyer.id, { isSwap: Boolean(swapPlayerId) });
+  if (!squadGuard.ok) {
+    return fail(league, squadGuard.error);
+  }
+
+  let swapMeta = null;
+  if (swapPlayerId) {
+    if (swapPlayerId === playerId) return fail(league, 'Zielspieler und Tauschspieler dürfen nicht identisch sein.');
+    const swapPick = (league.draft?.picks ?? []).find((p) => p.playerId === swapPlayerId);
+    if (!swapPick || swapPick.teamId !== senderTeamId) {
+      return fail(league, 'Der gewählte Tauschspieler steht nicht in deinem eigenen Kader.');
+    }
+    if (swapPick.onLoanFromTeamId) {
+      return fail(league, 'Ein ausgeliehener Spieler kann nicht als Tauschspieler angeboten werden.');
+    }
+    const swapValueM = Math.round(calculatePlayerMarketValue({
+      rating: swapPick.rating || 78,
+      position: swapPick.position || 'CM',
+      age: swapPick.age ?? null,
+    }));
+    swapMeta = {
+      swapPlayerId,
+      swapPlayerName: swapPick.playerName || swapPick.name || swapPlayerId,
+      swapPlayerPosition: swapPick.position || 'CM',
+      swapPlayerRating: Number(swapPick.rating) || 78,
+      swapValueM,
+    };
+  }
+
+  const availableBudget = getAvailableTransferBudget(league, buyer.id, { excludePlayerId: playerId });
+  if (Number(buyer.budget ?? 150) < cleanFee || availableBudget < cleanFee) {
+    return fail(league, `Dein verfügbares Transferbudget (${availableBudget} Mio. €; gesamt ${buyer.budget} Mio. €) reicht für dieses schriftliche Gebot (${cleanFee} Mio. €) nicht aus.`);
   }
 
   const next = clone(league);
   next.mailItems ??= [];
-  const mkt = calculatePlayerMarketValue({ rating: pick.rating || 80, position: pick.position || 'CM' });
-  const mailId = `mail-offer-${Date.now()}-${playerId}`;
+  const dateIso = String(next.currentDate || now || '2026-08-10').slice(0, 10);
+  const phase = getTransferMarketPhase(dateIso);
+  const sellerPicks = (next.draft?.picks ?? []).filter((p) => p.teamId === seller.id);
+  const sellerRosterCount = sellerPicks.length;
+  const canonicalPos = normalizeCanonicalPosition(pick.position || 'CM');
+  const sellerPositionCount = Math.max(1, sellerPicks.filter((p) => normalizeCanonicalPosition(p.position || 'CM') === canonicalPos).length);
+  const contract = getPlayerContract(next, { id: pick.playerId, name: pick.playerName, rating: pick.rating, position: pick.position });
+  const contractYearsRemaining = Number.isFinite(contractYearsOverride) ? contractYearsOverride : contract.yearsRemaining;
+  const isSurplus = typeof isSurplusOverride === 'boolean'
+    ? isSurplusOverride
+    : ((sellerPositionCount >= 4 && (pick.rating || 80) < 83) || (sellerRosterCount >= 24 && (pick.rating || 80) < 79));
+  const isStarOrWanted = typeof isStarOrWantedOverride === 'boolean'
+    ? isStarOrWantedOverride
+    : ((pick.rating || 80) >= 85 || sellerPositionCount <= 1);
 
-  // If seller is CPU, evaluate immediately and either accept (moving to Stage 2: Agent Negotiation) or send a counter-mail!
+  const pricing = evaluateTransferMarketPrice({
+    rating: pick.rating || 80,
+    position: pick.position || 'CM',
+    sellerRosterCount: Math.max(4, sellerRosterCount),
+    sellerPositionCount,
+    dateIso,
+    contractYearsRemaining,
+    isSurplus,
+    isStarOrWanted,
+  });
+  const mkt = pricing.baseValue;
+  const mailId = `mail-offer-${Date.now()}-${playerId}`;
+  const blowoutThreshold = Math.round(mkt * 1.35);
+  const effectiveBidValue = cleanFee + (swapMeta?.swapValueM || 0);
+  const swapSuffix = swapMeta ? ` + Tauschspieler ${swapMeta.swapPlayerName} (~${swapMeta.swapValueM} Mio. €)` : '';
+
+  // If seller is CPU:
+  // - Outside Deadline Day (regular window): normal offers enter 1-3 matchdays (7-21 calendar days) 'pending_response' wait, secret by default!
+  //   (Massive blowout/release-clause bids >= 1.35x market value without forceDelayed resolve immediately.)
+  // - On Deadline Day: immediate response (within hours), low AI patience (max 1-2 rounds), Panik-Kauf / Notverkauf pricing!
   if (seller.managerType === 'cpu') {
-    const sellerRosterCount = (next.draft?.picks ?? []).filter((p) => p.teamId === seller.id).length;
+    const useMultiWeekWait = !phase.isDeadlineDay && !immediate && (forceDelayed || effectiveBidValue < blowoutThreshold);
+
+    if (useMultiWeekWait) {
+      const waitInfo = computeOfferWaitWindow(`${seed || mailId}|${playerId}|${cleanFee}`, dateIso);
+      const mailItem = {
+        id: mailId,
+        type: 'TRANSFER_OFFER',
+        stage: 'CLUB_OFFER',
+        senderTeamId: buyer.id,
+        senderTeamName: buyer.name,
+        senderManagerName: buyer.managerName || buyer.name,
+        fromTeamId: buyer.id,
+        fromTeamName: buyer.name,
+        recipientTeamId: seller.id,
+        recipientTeamName: seller.name,
+        toTeamId: seller.id,
+        toTeamName: seller.name,
+        sellerTeamId: seller.id,
+        sellerTeamName: seller.name,
+        buyerTeamId: buyer.id,
+        buyerTeamName: buyer.name,
+        playerId: pick.playerId,
+        playerName: pick.playerName || pick.name,
+        position: pick.position || 'CM',
+        rating: pick.rating || 80,
+        fee: cleanFee,
+        ...(swapMeta || {}),
+        marketValue: mkt,
+        askingPrice: pricing.adjustedValue,
+        priceRegime: pricing.regime,
+        priceRegimeLabel: pricing.regimeLabel,
+        contractYearsRemaining,
+        isSurplus,
+        isStarOrWanted,
+        status: 'pending_response',
+        submittedDate: dateIso,
+        respondAfterDate: waitInfo.respondAfterDate,
+        waitDays: waitInfo.waitDays,
+        waitMatchdays: waitInfo.waitMatchdays,
+        isLeaked: false,
+        leakedAt: null,
+        patienceRemaining: phase.patienceMax,
+        maxPatience: phase.patienceMax,
+        negotiationRound: 1,
+        rushCount: 0,
+        note: message || '',
+        subject: `Angebot eingereicht (${cleanFee} Mio. €${swapMeta ? ` + ${swapMeta.swapPlayerName}` : ''}): ${pick.playerName} · Antwort erwartet am ${formatDateDe(waitInfo.respondAfterDate)}`,
+        body: message
+          ? `${buyer.name} hat ${cleanFee} Mio. €${swapSuffix} für ${pick.playerName} an ${seller.name} übermittelt ("${message}"). Reguläres Fenster: Prüfung dauert ${waitInfo.waitMatchdays} Spieltag(e) (Antwort erwartet am ${formatDateDe(waitInfo.respondAfterDate)}). Status: Streng geheim.`
+          : `${buyer.name} hat ein offizielles schriftliches Gebot über ${cleanFee} Mio. €${swapSuffix} für ${pick.playerName} (${pick.position || 'CM'} · OVR ${pick.rating || 80}) an ${seller.name} übermittelt. Reguläres Fenster: Antwort nach ${waitInfo.waitMatchdays} Spieltag(en) am ${formatDateDe(waitInfo.respondAfterDate)}. Verhandlung aktuell geheim.`,
+        unread: false,
+        read: true,
+        createdAt: now,
+      };
+      next.mailItems.unshift(mailItem);
+      pruneMailItemsMutable(next);
+      if (buyer.managerType === 'human') {
+        pushUnifiedTransferInboxMessage(next, {
+          id: `inbox-mail-${mailItem.id}-pending_response`,
+          category: 'TRANSFER',
+          recipientTeamId: buyer.id,
+          senderTeamId: seller.id,
+          senderName: seller.name,
+          title: mailItem.subject,
+          body: mailItem.body,
+          mailItemId: mailItem.id,
+          negotiationId: mailItem.id,
+          isRead: true,
+          read: true,
+          actions: ['OPEN_NEGOTIATIONS'],
+          metadata: { mailItemId: mailItem.id, negotiationId: mailItem.id, playerId: pick.playerId, playerName: mailItem.playerName, fee: cleanFee, sellerTeamId: seller.id, buyerTeamId: buyer.id, status: 'pending_response' },
+          createdAt: now,
+        });
+      }
+      return {
+        league: next,
+        mailItem,
+        decision: 'pending_response',
+        respondAfterDate: waitInfo.respondAfterDate,
+        waitDays: waitInfo.waitDays,
+        waitMatchdays: waitInfo.waitMatchdays,
+        isLeaked: false,
+        patienceRemaining: phase.patienceMax,
+        maxPatience: phase.patienceMax,
+        priceRegime: pricing.regime,
+        phase,
+      };
+    }
+
     const cpuEval = evaluateCpuOfferResponse({
       playerRating: pick.rating || 80,
       position: pick.position || 'CM',
-      fee: cleanFee,
-      sellerRosterCount,
-      offerRound: 2,
+      fee: effectiveBidValue,
+      sellerRosterCount: Math.max(4, sellerRosterCount),
+      sellerPositionCount,
+      offerRound: phase.isDeadlineDay ? 1 : 2,
       requireMultiRound: false,
+      dateIso: phase.isDeadlineDay ? dateIso : '',
+      contractYearsRemaining,
+      isSurplus,
+      isStarOrWanted,
+      patienceRemaining: phase.patienceMax,
     });
 
-    if (cpuEval.decision === 'accept' || cleanFee >= mkt) {
+    if (cpuEval.decision === 'accept' || (!phase.isDeadlineDay && effectiveBidValue >= mkt)) {
       const agreedFee = cleanFee;
       const agentSession = createAgentNegotiationSession(next, {
         buyerTeamId: buyer.id,
         sellerTeamId: seller.id,
         playerId: pick.playerId,
         agreedFee,
+        swapPlayerId: swapMeta?.swapPlayerId || '',
+        swapPlayerName: swapMeta?.swapPlayerName || '',
+        swapValueM: swapMeta?.swapValueM || 0,
         mode: 'TRANSFER',
+        mailId,
         players,
         now,
       });
@@ -372,8 +603,8 @@ export function sendMailTransferOffer(league, senderOrOpts, maybeOpts = {}, now 
         fromTeamName: seller.name,
         recipientTeamId: buyer.id,
         recipientTeamName: buyer.name,
-        toTeamId: seller.id,
-        toTeamName: seller.name,
+        toTeamId: buyer.id,
+        toTeamName: buyer.name,
         sellerTeamId: seller.id,
         sellerTeamName: seller.name,
         buyerTeamId: buyer.id,
@@ -384,16 +615,49 @@ export function sendMailTransferOffer(league, senderOrOpts, maybeOpts = {}, now 
         rating: pick.rating || 80,
         fee: agreedFee,
         agreedFee,
+        ...(swapMeta || {}),
         marketValue: mkt,
+        askingPrice: pricing.adjustedValue,
+        priceRegime: pricing.regime,
+        priceRegimeLabel: pricing.regimeLabel,
+        isDeadlineDay: phase.isDeadlineDay,
+        isLeaked: phase.isDeadlineDay,
+        leakedAt: phase.isDeadlineDay ? now : null,
+        patienceRemaining: cpuEval.patienceRemaining ?? phase.patienceMax,
+        maxPatience: phase.patienceMax,
+        submittedDate: dateIso,
+        respondAfterDate: dateIso,
+        waitDays: 0,
+        waitMatchdays: 0,
+        rushCount: 0,
         agentSessionId: agentSession.id,
-        subject: `Ablöse akzeptiert (${agreedFee} Mio. €): ${pick.playerName} bereit für Agenten-Verhandlung`,
-        body: `${seller.name} akzeptiert euer schriftliches Angebot über ${agreedFee} Mio. € für ${pick.playerName}. Stufe 2 ist jetzt freigeschaltet: Verhandle mit Berater ${agentSession.agentName} über Gehalt, Laufzeit und Vertragsunterschrift.`,
+        subject: `Ablöse akzeptiert (${agreedFee} Mio. €${swapMeta ? ` + ${swapMeta.swapPlayerName}` : ''}): ${pick.playerName} bereit für Agenten-Verhandlung`,
+        body: phase.isDeadlineDay
+          ? `DEADLINE DAY SOFORT-ANTWORT: ${seller.name} akzeptiert euer Gebot über ${agreedFee} Mio. €${swapSuffix} (${pricing.regimeLabel}) für ${pick.playerName}. Stufe 2 sofort freigeschaltet: Verhandle jetzt schnell mit Berater ${agentSession.agentName}!`
+          : `${seller.name} akzeptiert euer schriftliches Angebot über ${agreedFee} Mio. €${swapSuffix} für ${pick.playerName}. Stufe 2 ist jetzt freigeschaltet: Verhandle mit Berater ${agentSession.agentName} über Gehalt, Laufzeit und Vertragsunterschrift.`,
         status: 'AGENT_STAGE',
         unread: true,
         read: false,
         createdAt: now,
       };
       next.mailItems.unshift(mailItem);
+      pruneMailItemsMutable(next);
+      if (buyer.managerType === 'human') {
+        pushUnifiedTransferInboxMessage(next, {
+          id: `inbox-mail-${mailItem.id}-AGENT_STAGE`,
+          category: 'TRANSFER',
+          recipientTeamId: buyer.id,
+          senderTeamId: seller.id,
+          senderName: seller.name,
+          title: mailItem.subject,
+          body: mailItem.body,
+          mailItemId: mailItem.id,
+          negotiationId: agentSession.id,
+          actions: ['OPEN_NEGOTIATIONS'],
+          metadata: { mailItemId: mailItem.id, negotiationId: agentSession.id, agentSessionId: agentSession.id, playerId: pick.playerId, playerName: mailItem.playerName, fee: agreedFee, sellerTeamId: seller.id, buyerTeamId: buyer.id, status: 'AGENT_STAGE' },
+          createdAt: now,
+        });
+      }
       return {
         league: next,
         mailItem,
@@ -401,10 +665,93 @@ export function sendMailTransferOffer(league, senderOrOpts, maybeOpts = {}, now 
         decision: 'accepted_to_agent',
         agentSession,
         stage2Session: agentSession,
+        priceRegime: pricing.regime,
+        phase,
       };
     }
 
-    const counterFee = Math.max(cleanFee + 2, cpuEval.counterFee || Math.round(mkt * 1.08));
+    if (cpuEval.decision === 'decline') {
+      const mailItem = {
+        id: mailId,
+        type: 'TRANSFER_OFFER',
+        stage: 'CLUB_OFFER',
+        senderTeamId: seller.id,
+        senderTeamName: seller.name,
+        senderManagerName: `${seller.name} Vorstand (CPU)`,
+        fromTeamId: seller.id,
+        fromTeamName: seller.name,
+        recipientTeamId: buyer.id,
+        recipientTeamName: buyer.name,
+        toTeamId: buyer.id,
+        toTeamName: buyer.name,
+        sellerTeamId: seller.id,
+        sellerTeamName: seller.name,
+        buyerTeamId: buyer.id,
+        buyerTeamName: buyer.name,
+        playerId: pick.playerId,
+        playerName: pick.playerName || pick.name,
+        position: pick.position || 'CM',
+        rating: pick.rating || 80,
+        fee: cleanFee,
+        ...(swapMeta || {}),
+        marketValue: mkt,
+        askingPrice: pricing.adjustedValue,
+        priceRegime: pricing.regime,
+        priceRegimeLabel: pricing.regimeLabel,
+        isDeadlineDay: phase.isDeadlineDay,
+        isLeaked: phase.isDeadlineDay,
+        leakedAt: phase.isDeadlineDay ? now : null,
+        patienceRemaining: 0,
+        maxPatience: phase.patienceMax,
+        submittedDate: dateIso,
+        respondAfterDate: dateIso,
+        waitDays: 0,
+        waitMatchdays: 0,
+        rushCount: 0,
+        subject: `Sofort abgelehnt (${seller.name}): ${pick.playerName}`,
+        body: `${seller.name} lehnt euer Gebot (${cleanFee} Mio. €${swapSuffix} · Forderung ca. ${pricing.adjustedValue} Mio. € / ${pricing.regimeLabel}) sofort ab: ${cpuEval.reason || 'Kein Interesse.'}`,
+        status: 'DECLINED',
+        unread: true,
+        read: false,
+        createdAt: now,
+        resolvedAt: now,
+      };
+      next.mailItems.unshift(mailItem);
+      pruneMailItemsMutable(next);
+      if (buyer.managerType === 'human') {
+        pushUnifiedTransferInboxMessage(next, {
+          id: `inbox-mail-${mailItem.id}-DECLINED`,
+          category: 'TRANSFER',
+          recipientTeamId: buyer.id,
+          senderTeamId: seller.id,
+          senderName: seller.name,
+          title: mailItem.subject,
+          body: mailItem.body,
+          mailItemId: mailItem.id,
+          negotiationId: mailItem.id,
+          resolved: true,
+          status: 'DECLINED',
+          actions: [],
+          metadata: { mailItemId: mailItem.id, negotiationId: mailItem.id, playerId: pick.playerId, playerName: mailItem.playerName, fee: cleanFee, sellerTeamId: seller.id, buyerTeamId: buyer.id, status: 'DECLINED' },
+          createdAt: now,
+        });
+      }
+      return {
+        league: next,
+        mailItem,
+        cpuReplyMail: mailItem,
+        decision: 'declined',
+        walkedAway: true,
+        reason: cpuEval.reason,
+        askingPrice: pricing.adjustedValue,
+        priceRegime: pricing.regime,
+        patienceRemaining: 0,
+        maxPatience: phase.patienceMax,
+        phase,
+      };
+    }
+
+    const counterFee = Math.max(cleanFee + 2, Math.max(1, (cpuEval.counterFee || Math.round(pricing.adjustedValue * 1.05)) - (swapMeta?.swapValueM || 0)));
     const mailItem = {
       id: mailId,
       type: 'COUNTER_OFFER',
@@ -416,8 +763,8 @@ export function sendMailTransferOffer(league, senderOrOpts, maybeOpts = {}, now 
       fromTeamName: seller.name,
       recipientTeamId: buyer.id,
       recipientTeamName: buyer.name,
-      toTeamId: seller.id,
-      toTeamName: seller.name,
+      toTeamId: buyer.id,
+      toTeamName: buyer.name,
       sellerTeamId: seller.id,
       sellerTeamName: seller.name,
       buyerTeamId: buyer.id,
@@ -428,25 +775,66 @@ export function sendMailTransferOffer(league, senderOrOpts, maybeOpts = {}, now 
       rating: pick.rating || 80,
       fee: counterFee,
       previousFee: cleanFee,
+      ...(swapMeta || {}),
       marketValue: mkt,
-      subject: `Gegenangebot von ${seller.name}: ${counterFee} Mio. € für ${pick.playerName}`,
-      body: `${seller.name} hat euer schriftliches Gebot von ${cleanFee} Mio. € geprüft und fordert ${counterFee} Mio. € als fixe Ablösesumme für ${pick.playerName}. Bei Annahme startet sofort die Vertragsverhandlung mit dem Spielerberater.`,
+      askingPrice: pricing.adjustedValue,
+      priceRegime: pricing.regime,
+      priceRegimeLabel: pricing.regimeLabel,
+      isDeadlineDay: phase.isDeadlineDay,
+      isLeaked: phase.isDeadlineDay,
+      leakedAt: phase.isDeadlineDay ? now : null,
+      patienceRemaining: cpuEval.patienceRemaining ?? Math.max(1, phase.patienceMax - 1),
+      maxPatience: phase.patienceMax,
+      negotiationRound: 2,
+      submittedDate: dateIso,
+      respondAfterDate: dateIso,
+      waitDays: 0,
+      waitMatchdays: 0,
+      rushCount: 0,
+      subject: phase.isDeadlineDay
+        ? `DEADLINE DAY Gegenangebot (${seller.name}): ${counterFee} Mio. € für ${pick.playerName}`
+        : `Gegenangebot von ${seller.name}: ${counterFee} Mio. € für ${pick.playerName}`,
+      body: phase.isDeadlineDay
+        ? `DEADLINE DAY EILANTWORT: ${seller.name} fordert ${counterFee} Mio. €${swapSuffix} (${pricing.regimeLabel}) für ${pick.playerName}. Geduld extrem gering (${cpuEval.patienceRemaining ?? 1}/${phase.patienceMax}) — ein zu niedriges Gegengebot lässt den Deal sofort platzen!`
+        : `${seller.name} hat euer schriftliches Gebot von ${cleanFee} Mio. €${swapSuffix} geprüft und fordert ${counterFee} Mio. € als fixe Ablösesumme für ${pick.playerName}. Bei Annahme startet sofort die Vertragsverhandlung mit dem Spielerberater.`,
       status: 'PENDING',
       unread: true,
       read: false,
       createdAt: now,
     };
     next.mailItems.unshift(mailItem);
+    pruneMailItemsMutable(next);
+    if (buyer.managerType === 'human') {
+      pushUnifiedTransferInboxMessage(next, {
+        id: `inbox-mail-${mailItem.id}-COUNTER`,
+        category: 'TRANSFER',
+        recipientTeamId: buyer.id,
+        senderTeamId: seller.id,
+        senderName: seller.name,
+        title: mailItem.subject,
+        body: mailItem.body,
+        mailItemId: mailItem.id,
+        negotiationId: mailItem.id,
+        actions: ['OPEN_NEGOTIATIONS'],
+        metadata: { mailItemId: mailItem.id, negotiationId: mailItem.id, playerId: pick.playerId, playerName: mailItem.playerName, fee: counterFee, sellerTeamId: seller.id, buyerTeamId: buyer.id, status: 'COUNTER_OFFER' },
+        createdAt: now,
+      });
+    }
     return {
       league: next,
       mailItem,
       cpuReplyMail: mailItem,
       decision: 'counter',
       counterFee,
+      patienceRemaining: mailItem.patienceRemaining,
+      maxPatience: mailItem.maxPatience,
+      priceRegime: pricing.regime,
+      phase,
     };
   }
 
   // Human-to-Human written mail offer
+  const waitInfo = computeOfferWaitWindow(`${seed || mailId}|${playerId}|${cleanFee}`, dateIso);
   const mailItem = {
     id: mailId,
     type: 'TRANSFER_OFFER',
@@ -469,18 +857,49 @@ export function sendMailTransferOffer(league, senderOrOpts, maybeOpts = {}, now 
     position: pick.position || 'CM',
     rating: pick.rating || 80,
     fee: cleanFee,
+    ...(swapMeta || {}),
     marketValue: mkt,
-    subject: `Schriftliches Angebot von ${buyer.name}: ${cleanFee} Mio. € für ${pick.playerName}`,
+    askingPrice: pricing.adjustedValue,
+    priceRegime: pricing.regime,
+    priceRegimeLabel: pricing.regimeLabel,
+    isDeadlineDay: phase.isDeadlineDay,
+    isLeaked: phase.isDeadlineDay,
+    leakedAt: phase.isDeadlineDay ? now : null,
+    patienceRemaining: phase.patienceMax,
+    maxPatience: phase.patienceMax,
+    submittedDate: dateIso,
+    respondAfterDate: waitInfo.respondAfterDate,
+    waitDays: waitInfo.waitDays,
+    waitMatchdays: waitInfo.waitMatchdays,
+    rushCount: 0,
+    subject: `Schriftliches Angebot von ${buyer.name}: ${cleanFee} Mio. €${swapMeta ? ` + ${swapMeta.swapPlayerName}` : ''} für ${pick.playerName}`,
     body: message
-      ? `${buyer.managerName || buyer.name} (${buyer.name}) bietet ${cleanFee} Mio. € für ${pick.playerName}: "${message}"`
-      : `${buyer.managerName || buyer.name} (${buyer.name}) hat ein offizielles schriftliches Transferangebot über ${cleanFee} Mio. € für ${pick.playerName} (${pick.position || 'CM'} · OVR ${pick.rating || 80}) eingereicht.`,
+      ? `${buyer.managerName || buyer.name} (${buyer.name}) bietet ${cleanFee} Mio. €${swapSuffix} für ${pick.playerName}: "${message}"`
+      : `${buyer.managerName || buyer.name} (${buyer.name}) hat ein offizielles schriftliches Transferangebot über ${cleanFee} Mio. €${swapSuffix} für ${pick.playerName} (${pick.position || 'CM'} · OVR ${pick.rating || 80}) eingereicht.`,
     status: 'PENDING',
     unread: true,
     read: false,
     createdAt: now,
   };
   next.mailItems.unshift(mailItem);
-  return { league: next, mailItem, decision: 'sent_to_human' };
+  pruneMailItemsMutable(next);
+  if (seller.managerType === 'human') {
+    pushUnifiedTransferInboxMessage(next, {
+      id: `inbox-mail-${mailItem.id}-PENDING`,
+      category: 'TRANSFER',
+      recipientTeamId: seller.id,
+      senderTeamId: buyer.id,
+      senderName: `${buyer.name} (${buyer.managerName || buyer.name})`,
+      title: mailItem.subject,
+      body: mailItem.body,
+      mailItemId: mailItem.id,
+      negotiationId: mailItem.id,
+      actions: ['OPEN_NEGOTIATIONS'],
+      metadata: { mailItemId: mailItem.id, negotiationId: mailItem.id, playerId: pick.playerId, playerName: mailItem.playerName, fee: cleanFee, sellerTeamId: seller.id, buyerTeamId: buyer.id, status: 'PENDING' },
+      createdAt: now,
+    });
+  }
+  return { league: next, mailItem, decision: 'sent_to_human', phase };
 }
 
 /**
@@ -494,12 +913,41 @@ export function respondToMailOffer(league, mailId, actorTeamId, { decision, coun
   const item = next.mailItems.find((m) => m.id === mailId);
   if (!item) return fail(league, 'Nachricht im Postfach nicht gefunden.');
 
+  if (actorTeamId && actorTeamId !== item.buyerTeamId && actorTeamId !== item.sellerTeamId) {
+    return fail(league, 'Du bist an dieser Transferverhandlung nicht beteiligt.');
+  }
+
+  const currentStatusUpper = String(item.status || 'PENDING').toUpperCase();
+  if (['COMPLETED', 'DECLINED', 'OUTBID', 'EXPIRED', 'HIJACKED', 'ESCALATED_F2F', 'AGENT_STAGE'].includes(currentStatusUpper)) {
+    return fail(league, 'Diese Transferverhandlung ist bereits abgeschlossen oder befindet sich schon in der nächsten Phase.');
+  }
+
   item.unread = false;
   item.read = true;
 
   if (decision === 'decline') {
     item.status = 'DECLINED';
     item.resolvedAt = now;
+    const otherId = actorTeamId === item.sellerTeamId ? item.buyerTeamId : item.sellerTeamId;
+    const otherClub = (next.teams ?? []).find((t) => t.id === otherId);
+    if (otherClub?.managerType === 'human') {
+      pushUnifiedTransferInboxMessage(next, {
+        id: `inbox-mail-${item.id}-DECLINED`,
+        category: 'TRANSFER',
+        recipientTeamId: otherId,
+        senderTeamId: actorTeamId,
+        senderName: (next.teams ?? []).find((t) => t.id === actorTeamId)?.name || 'Verein',
+        title: `Angebot abgelehnt: ${item.playerName}`,
+        body: `Das Transferangebot (${item.fee} Mio. EUR) für ${item.playerName} wurde abgelehnt.`,
+        mailItemId: item.id,
+        negotiationId: item.id,
+        resolved: true,
+        status: 'DECLINED',
+        actions: [],
+        metadata: { mailItemId: item.id, negotiationId: item.id, playerId: item.playerId, playerName: item.playerName, fee: item.fee, status: 'DECLINED' },
+        createdAt: now,
+      });
+    }
     return { league: next, mailItem: item, decision: 'declined' };
   }
 
@@ -508,16 +956,77 @@ export function respondToMailOffer(league, mailId, actorTeamId, { decision, coun
     const otherTeamId = actorTeamId === item.sellerTeamId ? item.buyerTeamId : item.sellerTeamId;
     const otherTeam = (next.teams ?? []).find((t) => t.id === otherTeamId);
     const actorTeam = (next.teams ?? []).find((t) => t.id === actorTeamId);
+    if (actorTeamId === item.buyerTeamId && actorTeam) {
+      const availBudget = getAvailableTransferBudget(next, actorTeam.id, { excludeDealId: item.id, excludePlayerId: item.playerId });
+      if (Number(actorTeam.budget ?? 150) < newFee || availBudget < newFee) {
+        return fail(league, `Dein verfügbares Transferbudget (${availBudget} Mio. €) reicht für dieses Gegenangebot (${newFee} Mio. €) nicht aus.`);
+      }
+    }
+    const dateIso = String(next.currentDate || now || '2026-08-10').slice(0, 10);
+    const phase = getTransferMarketPhase(dateIso);
 
     if (otherTeam?.managerType === 'cpu') {
-      const mkt = item.marketValue || calculatePlayerMarketValue({ rating: item.rating || 82, position: item.position || 'CM' });
-      if (newFee <= Math.round(mkt * 1.18)) {
-        item.fee = newFee;
-        // Fall through to accept at countered fee
+      const isHumanBuying = actorTeamId === item.buyerTeamId;
+      const round = (Number(item.negotiationRound) || 1) + 1;
+      const maxPatience = Number.isFinite(item.maxPatience) ? item.maxPatience : phase.patienceMax;
+      const curPatience = Number.isFinite(item.patienceRemaining) ? item.patienceRemaining : maxPatience;
+      if (isHumanBuying) {
+        const sellerPicks = (next.draft?.picks ?? []).filter((p) => p.teamId === item.sellerTeamId);
+        const cpuEval = evaluateCpuOfferResponse({
+          playerRating: item.rating || 82,
+          position: item.position || 'CM',
+          fee: newFee,
+          sellerRosterCount: Math.max(4, sellerPicks.length),
+          offerRound: round,
+          dateIso,
+          contractYearsRemaining: item.contractYearsRemaining ?? null,
+          isSurplus: Boolean(item.isSurplus),
+          isStarOrWanted: Boolean(item.isStarOrWanted),
+          patienceRemaining: curPatience,
+        });
+        item.negotiationRound = round;
+        item.maxPatience = cpuEval.maxPatience ?? maxPatience;
+        item.patienceRemaining = cpuEval.patienceRemaining ?? Math.max(0, curPatience - 1);
+        if (cpuEval.decision === 'accept') {
+          item.fee = newFee;
+          // Fall through to accept at countered fee
+        } else if (cpuEval.decision === 'decline') {
+          item.status = 'DECLINED';
+          item.patienceRemaining = 0;
+          item.resolvedAt = now;
+          item.body += ` — Update: ${otherTeam.name} bricht nach deinem Gegengebot (${newFee} Mio. €) ab: ${cpuEval.reason || 'Geduld erschöpft.'}`;
+          return { league: next, mailItem: item, decision: 'cpu_declined_counter', walkedAway: true, patienceRemaining: 0 };
+        } else {
+          // Constructive CPU counteroffer
+          item.previousFee = newFee;
+          item.fee = cpuEval.counterFee;
+          item.status = 'PENDING';
+          item.type = 'COUNTER_OFFER';
+          item.subject = `Gegenangebot von ${otherTeam.name} (Runde ${round}): ${cpuEval.counterFee} Mio. € für ${item.playerName}`;
+          item.body = `${otherTeam.name} geht konstruktiv auf euer Angebot (${newFee} Mio. €) ein und fordert nun ${cpuEval.counterFee} Mio. € (${cpuEval.stageLabel || ''}).`;
+          item.unread = true;
+          item.read = false;
+          return {
+            league: next,
+            mailItem: item,
+            decision: 'counter_sent',
+            counterFee: cpuEval.counterFee,
+            patienceRemaining: item.patienceRemaining,
+            maxPatience: item.maxPatience,
+          };
+        }
       } else {
-        item.status = 'DECLINED';
-        item.body += ` — Update: ${otherTeam.name} hat die Gegenforderung von ${newFee} Mio. € als zu hoch abgelehnt.`;
-        return { league: next, mailItem: item, decision: 'cpu_declined_counter' };
+        const mkt = item.marketValue || calculatePlayerMarketValue({ rating: item.rating || 82, position: item.position || 'CM' });
+        const maxAcceptMult = phase.isDeadlineDay ? 1.32 : 1.18;
+        if (newFee <= Math.round(mkt * maxAcceptMult)) {
+          item.fee = newFee;
+          // Fall through to accept at countered fee
+        } else {
+          item.status = 'DECLINED';
+          item.patienceRemaining = 0;
+          item.body += ` — Update: ${otherTeam.name} hat die Gegenforderung von ${newFee} Mio. € als zu hoch abgelehnt.`;
+          return { league: next, mailItem: item, decision: 'cpu_declined_counter', walkedAway: true };
+        }
       }
     } else {
       item.previousFee = item.fee;
@@ -536,17 +1045,54 @@ export function respondToMailOffer(league, mailId, actorTeamId, { decision, coun
       item.status = 'PENDING';
       item.unread = true;
       item.read = false;
+      if (otherTeam?.managerType === 'human') {
+        pushUnifiedTransferInboxMessage(next, {
+          id: `inbox-mail-${item.id}-H2H-COUNTER-${newFee}`,
+          category: 'TRANSFER',
+          recipientTeamId: otherTeamId,
+          senderTeamId: actorTeamId,
+          senderName: actorTeam?.name || 'Verein',
+          title: item.subject,
+          body: item.body,
+          mailItemId: item.id,
+          negotiationId: item.id,
+          actions: ['OPEN_NEGOTIATIONS'],
+          metadata: { mailItemId: item.id, negotiationId: item.id, playerId: item.playerId, playerName: item.playerName, fee: newFee, sellerTeamId: item.sellerTeamId, buyerTeamId: item.buyerTeamId, status: 'COUNTER_OFFER' },
+          createdAt: now,
+        });
+      }
       return { league: next, mailItem: item, decision: 'counter_sent' };
     }
   }
 
   // Decision === 'accept' (Stage 1 Club Fee Agreed!)
+  if (decision === 'accept') {
+    const recId = item.recipientTeamId || item.toTeamId;
+    const sndId = item.senderTeamId || item.fromTeamId;
+    if (actorTeamId && recId && sndId && actorTeamId === sndId && actorTeamId !== recId) {
+      return fail(league, 'Du kannst dein eigenes offenes Angebot nicht selbst annehmen — warte auf die Antwort der Gegenseite.');
+    }
+    if (!item.preAgreement && !isTransferWindowOpen(next)) {
+      return fail(league, getTransferWindowClosedError(next), { windowClosed: true });
+    }
+  }
   const seller = (next.teams ?? []).find((t) => t.id === item.sellerTeamId);
   const buyer = (next.teams ?? []).find((t) => t.id === item.buyerTeamId);
   const pick = (next.draft?.picks ?? []).find((p) => p.playerId === item.playerId && p.teamId === item.sellerTeamId);
   if (!seller || !buyer || !pick) {
     item.status = 'EXPIRED';
     return fail(league, 'Spieler gehört nicht mehr dem abgebenden Verein.');
+  }
+  if (pick.onLoanFromTeamId) {
+    return fail(league, 'Ein ausgeliehener Spieler kann nicht direkt verkauft werden.');
+  }
+  const buyerAvail = getAvailableTransferBudget(next, buyer.id, { excludeDealId: item.id, excludePlayerId: item.playerId });
+  if (Number.isFinite(buyer.budget) && (buyer.budget < Number(item.fee || 0) || buyerAvail < Number(item.fee || 0))) {
+    return fail(league, `Das verfügbare Transferbudget von ${buyer.name} (${buyerAvail} Mio. €) reicht für die vereinbarte Ablöse (${item.fee} Mio. €) nicht mehr aus.`);
+  }
+  const squadGuard = checkTransferSquadGuardrails(next, seller.id, buyer.id, { isSwap: Boolean(item.swapPlayerId) });
+  if (!squadGuard.ok) {
+    return fail(league, squadGuard.error);
   }
 
   // If the BUYER is a human manager, Stage 2 (Agent Negotiation + Drawn Signature) is unlocked!
@@ -556,7 +1102,11 @@ export function respondToMailOffer(league, mailId, actorTeamId, { decision, coun
       sellerTeamId: seller.id,
       playerId: pick.playerId,
       agreedFee: item.fee,
+      swapPlayerId: item.swapPlayerId || '',
+      swapPlayerName: item.swapPlayerName || '',
+      swapValueM: item.swapValueM || 0,
       mode: 'TRANSFER',
+      mailId: item.id,
       players,
       now,
     });
@@ -569,6 +1119,20 @@ export function respondToMailOffer(league, mailId, actorTeamId, { decision, coun
     item.agentSessionId = agentSession.id;
     item.subject = `Stufe 1 perfekt (${item.fee} Mio. €) — Jetzt mit Agent von ${item.playerName} verhandeln`;
     item.body = `Die Vereine ${seller.name} und ${buyer.name} haben sich auf ${item.fee} Mio. € Ablöse geeinigt. Führe jetzt Stufe 2 (Gehalt, Laufzeit & Unterschrift) mit Berater ${agentSession.agentName} durch!`;
+    pushUnifiedTransferInboxMessage(next, {
+      id: `inbox-mail-${item.id}-AGENT_STAGE`,
+      category: 'TRANSFER',
+      recipientTeamId: buyer.id,
+      senderTeamId: seller.id,
+      senderName: seller.name,
+      title: item.subject,
+      body: item.body,
+      mailItemId: item.id,
+      negotiationId: agentSession.id,
+      actions: ['OPEN_NEGOTIATIONS'],
+      metadata: { mailItemId: item.id, negotiationId: agentSession.id, agentSessionId: agentSession.id, playerId: item.playerId, playerName: item.playerName, fee: item.fee, sellerTeamId: seller.id, buyerTeamId: buyer.id, status: 'AGENT_STAGE' },
+      createdAt: now,
+    });
     return {
       league: next,
       mailItem: item,
@@ -584,7 +1148,11 @@ export function respondToMailOffer(league, mailId, actorTeamId, { decision, coun
     sellerTeamId: seller.id,
     playerId: pick.playerId,
     agreedFee: item.fee,
+    swapPlayerId: item.swapPlayerId || '',
+    swapPlayerName: item.swapPlayerName || '',
+    swapValueM: item.swapValueM || 0,
     mode: 'CPU_BUY_RELEASE',
+    mailId: item.id,
     players,
     now,
   });
@@ -615,6 +1183,9 @@ export function createAgentNegotiationSession(league, {
   sellerTeamId,
   playerId,
   agreedFee = 0,
+  swapPlayerId = '',
+  swapPlayerName = '',
+  swapValueM = 0,
   mode = 'TRANSFER',
   mailId = '',
   players = [],
@@ -652,6 +1223,7 @@ export function createAgentNegotiationSession(league, {
     sellerTeamId,
     sellerTeamName: seller?.name || '',
     agreedFee: Number(agreedFee) || 0,
+    ...(swapPlayerId ? { swapPlayerId, swapPlayerName, swapValueM: Number(swapValueM) || 0 } : {}),
     agent,
     agentName: agent.agentName,
     agentStyle: agent.styleLabel,
@@ -722,7 +1294,7 @@ export function submitAgentContractOffer(league, sessionId, {
   if (finance.transferBudget < totalCashNeeded) {
     return fail(
       league,
-      `Transferbudget (${finance.transferBudget} Mio. EUR) reicht nicht fuer Abloese + Handgeld (${totalCashNeeded.toFixed(1)} Mio. EUR). Verschiebe im Finanzen-Tab Budget mit dem FIFA 17 Regler!`,
+      `Transferbudget (${finance.transferBudget} Mio. EUR) reicht nicht fuer Abloese + Handgeld (${totalCashNeeded.toFixed(1)} Mio. EUR). Verschiebe im Finanzen-Tab Budget mit dem FIFA 16 Regler!`,
     );
   }
 
@@ -733,7 +1305,7 @@ export function submitAgentContractOffer(league, sessionId, {
   if (finance.freeWageBudget < netAdditionalWage) {
     return fail(
       league,
-      `Freies Gehaltsbudget (${finance.freeWageBudget} Mio. EUR/J.) reicht nicht fuer dieses Gehalt (${offeredSalary} Mio. EUR/J.). Erhoehe das Gehaltsbudget ueber den FIFA 17 Regler im Finanzen-Tab!`,
+      `Freies Gehaltsbudget (${finance.freeWageBudget} Mio. EUR/J.) reicht nicht fuer dieses Gehalt (${offeredSalary} Mio. EUR/J.). Erhoehe das Gehaltsbudget ueber den FIFA 16 Regler im Finanzen-Tab!`,
     );
   }
 
@@ -796,6 +1368,13 @@ export function finalizeAgentDealWithSignature(league, sessionId, managerTeamIdO
   next.agentNegotiations ??= [];
   const session = next.agentNegotiations.find((s) => s.id === sessionId);
   if (!session) return fail(league, 'Verhandlungssitzung nicht gefunden.');
+  const sessionStatusUpper = String(session.status || '').toUpperCase();
+  if (sessionStatusUpper === 'COMPLETED' || sessionStatusUpper === 'SIGNED') {
+    return fail(league, 'Dieser Vertrag wurde bereits rechtskräftig unterzeichnet.');
+  }
+  if (sessionStatusUpper === 'WALKED_AWAY' || sessionStatusUpper === 'OUTBID') {
+    return fail(league, 'Diese Berater-Verhandlung ist nicht mehr aktiv.');
+  }
 
   const currentYear = Number(String(next.currentDate || '2026-08-01').slice(0, 4)) || 2026;
   const contractUntil = currentYear + (Number(session.offeredYears) || 3);
@@ -806,7 +1385,16 @@ export function finalizeAgentDealWithSignature(league, sessionId, managerTeamIdO
 
   if (String(session.mode).toUpperCase() === 'EXTENSION') {
     if (!buyer) return fail(league, 'Team nicht gefunden.');
-    buyer.budget = Number(Math.max(0, Number(buyer.budget ?? 150) - (session.offeredBonus || 0)).toFixed(1));
+    const extBonus = Number((session.offeredBonus || 0).toFixed(1));
+    const currentBudget = Number(buyer.budget ?? 150);
+    if (currentBudget < extBonus) {
+      return fail(league, 'Nicht genug Transferbudget für diesen Abschluss.');
+    }
+    const prevSalary = Number(getPlayerContract(next, { id: session.playerId, rating: session.rating })?.salary || 0);
+    const wageDelta = Math.max(0, Number(session.offeredSalary || 0) - prevSalary);
+    const financeBefore = getTeamFinanceSummary(next, buyer.id, opts.players || []);
+    buyer.budget = Number((currentBudget - extBonus).toFixed(1));
+    buyer.freeWageBudget = Number(Math.max(0, financeBefore.freeWageBudget - wageDelta).toFixed(1));
     next.contracts ??= {};
     next.contracts[session.playerId] = {
       playerId: session.playerId,
@@ -814,6 +1402,7 @@ export function finalizeAgentDealWithSignature(league, sessionId, managerTeamIdO
       teamName: buyer.name,
       salary: session.offeredSalary,
       contractYears: session.offeredYears,
+      yearsRemaining: session.offeredYears,
       contractUntil,
       squadRole: session.offeredRole,
       agentName: session.agentName,
@@ -842,7 +1431,7 @@ export function finalizeAgentDealWithSignature(league, sessionId, managerTeamIdO
       squadRole: session.offeredRole,
       agentName: session.agentName,
       isContractExtension: true,
-      reason: `Vertragsverlaengerung bis ${contractUntil} (${session.offeredSalary} Mio. EUR/J. · ${session.offeredRole})`,
+      reason: `Vertragsverlängerung bis ${contractUntil} (${session.offeredSalary} Mio. EUR/J. · ${session.offeredRole})`,
       signedAt: now,
       signatureSvgPath: svgPath,
       signatures: [
@@ -859,60 +1448,121 @@ export function finalizeAgentDealWithSignature(league, sessionId, managerTeamIdO
     };
     next.transfers ??= [];
     next.transfers.push(renewalTransfer);
-    return { league: next, transfer: renewalTransfer, session };
+    return { ok: true, league: next, transfer: renewalTransfer, session };
   }
 
-  // Mode: 'TRANSFER' or 'CPU_BUY_RELEASE'
+  // Mode: 'TRANSFER' or 'CPU_BUY_RELEASE' — enforce open transfer window!
+  if (!isTransferWindowOpen(next)) {
+    return fail(league, getTransferWindowClosedError(next), { windowClosed: true });
+  }
+
   const pick = (next.draft?.picks ?? []).find((p) => p.playerId === session.playerId);
   if (!pick || !buyer || !seller) {
-    return fail(league, 'Transfer konnte nicht abgeschlossen werden (Spieler oder Team nicht mehr verfuegbar).');
+    return fail(league, 'Transfer konnte nicht abgeschlossen werden (Spieler oder Team nicht mehr verfügbar).');
+  }
+  if (pick.teamId !== seller.id) {
+    return fail(league, 'Der Spieler gehört nicht mehr dem abgebenden Verein.');
+  }
+  if (pick.onLoanFromTeamId) {
+    return fail(league, 'Ein ausgeliehener Spieler kann nicht direkt verkauft werden.');
   }
 
   const isTransferMode = String(session.mode).toUpperCase() === 'TRANSFER';
   const totalBuyerCost = Number((session.agreedFee + (isTransferMode ? (session.offeredBonus || 0) : 0)).toFixed(1));
-  buyer.budget = Number(Math.max(0, Number(buyer.budget ?? 150) - totalBuyerCost).toFixed(1));
+  const currentBuyerBudget = Number(buyer.budget ?? 150);
+  const availBuyerBudget = getAvailableTransferBudget(next, buyer.id, {
+    excludeDealId: session.mailId || '',
+    excludePlayerId: session.playerId,
+  });
+  if (currentBuyerBudget < totalBuyerCost || availBuyerBudget < totalBuyerCost) {
+    return fail(league, `Nicht genug verfügbares Transferbudget für diesen Abschluss (${totalBuyerCost.toFixed(1)} Mio. EUR benötigt; verfügbar: ${availBuyerBudget.toFixed(1)} Mio. EUR).`);
+  }
+
+  const isSwap = Boolean(session.swapPlayerId);
+  const squadGuard = checkTransferSquadGuardrails(next, seller.id, buyer.id, { isSwap });
+  if (!squadGuard.ok) {
+    return fail(league, squadGuard.error);
+  }
+
+  let swapResult = null;
+  if (isSwap) {
+    const swapPick = (next.draft?.picks ?? []).find((p) => p.playerId === session.swapPlayerId);
+    if (!swapPick || swapPick.teamId !== buyer.id) {
+      return fail(league, 'Der vereinbarte Tauschspieler steht nicht mehr im Kader des Käufers.');
+    }
+    if (swapPick.onLoanFromTeamId) {
+      return fail(league, 'Ein ausgeliehener Spieler kann nicht als Tauschspieler transferiert werden.');
+    }
+  }
+
+  const financeBefore = getTeamFinanceSummary(next, buyer.id, opts.players || []);
+  creditSellerWageBudgetMutable(next, seller.id, pick.playerId, 100);
+  buyer.budget = Number(Math.max(0, currentBuyerBudget - totalBuyerCost).toFixed(1));
+  buyer.freeWageBudget = Number(Math.max(0, financeBefore.freeWageBudget - (Number(session.offeredSalary) || 0)).toFixed(1));
   seller.budget = Number((Number(seller.budget ?? 150) + session.agreedFee).toFixed(1));
 
   pick.previousTeamId = seller.id;
   pick.teamId = buyer.id;
   pick.teamName = buyer.name;
   pick.managerName = buyer.managerName || buyer.name;
+  clearDepartedPlayerFromSquadMutable(next, seller.id, pick.playerId);
 
-  if (next.squads?.[seller.id]?.starters) {
-    for (const [slotId, starterId] of Object.entries(next.squads[seller.id].starters)) {
-      if (starterId === pick.playerId) next.squads[seller.id].starters[slotId] = null;
+  if (isSwap) {
+    swapResult = executeSwapPlayerMoveMutable(next, {
+      swapPlayerId: session.swapPlayerId,
+      fromTeamId: buyer.id,
+      toTeamId: seller.id,
+      now,
+    });
+    if (!swapResult.ok) {
+      return fail(league, swapResult.error);
     }
   }
 
-  next.contracts ??= {};
-  next.contracts[session.playerId] = {
+  ensurePostTransferContractAndDynamics(next, {
     playerId: session.playerId,
-    teamId: buyer.id,
-    teamName: buyer.name,
+    buyerTeamId: buyer.id,
+    fee: session.agreedFee + (swapResult?.swapValueM || 0),
     salary: session.offeredSalary,
     contractYears: session.offeredYears,
-    contractUntil,
     squadRole: session.offeredRole,
+    releaseClause: Math.round(Math.max(session.agreedFee * 1.35, (Number(session.offeredSalary) || 4) * 11)),
+    now,
+    morale: 82,
+    deductWageBudget: false, // Already deducted exact agreed salary above
+  });
+  next.contracts[session.playerId] = {
+    ...next.contracts[session.playerId],
+    contractUntil,
     agentName: session.agentName,
-    releaseClause: Math.round(Math.max(session.agreedFee * 1.35, session.offeredSalary * 11)),
     signatureSvgPath: svgPath,
     signedByManager: signerName,
     signedAt: now,
   };
 
+  const dateIso = String(next.currentDate || now).slice(0, 10);
+  const relRes = adjustClubRelationship(next, buyer.id, seller.id, 3, 'Transfer per Vertrag abgeschlossen', {
+    now,
+    currentDate: dateIso,
+  });
+  next.clubRelationships = relRes.league.clubRelationships;
+
   session.status = 'COMPLETED';
   session.signatureSvgPath = svgPath;
 
   for (const m of next.mailItems ?? []) {
-    if (m.agentSessionId === session.id || (m.playerId === session.playerId && m.status !== 'DECLINED')) {
+    if (m.agentSessionId === session.id || m.id === session.mailId) {
       m.status = 'COMPLETED';
       m.stage = 'COMPLETED';
       m.signatureSvgPath = svgPath;
+      m.resolvedAt = now;
     }
   }
 
+  const swapText = swapResult ? ` + Tauschspieler ${swapResult.swapPlayerName}` : '';
   const transferRecord = {
     callId: session.id,
+    channel: 'mail_agent',
     playerId: session.playerId,
     playerName: session.playerName,
     position: session.position,
@@ -922,12 +1572,18 @@ export function finalizeAgentDealWithSignature(league, sessionId, managerTeamIdO
     buyerTeamId: buyer.id,
     buyerTeamName: buyer.name,
     fee: session.agreedFee,
+    ...(swapResult ? {
+      isSwap: true,
+      swapPlayerId: session.swapPlayerId,
+      swapPlayerName: swapResult.swapPlayerName,
+      swapValueM: swapResult.swapValueM,
+    } : {}),
     salary: session.offeredSalary,
     contractYears: session.offeredYears,
     signingBonus: session.offeredBonus,
     squadRole: session.offeredRole,
     agentName: session.agentName,
-    reason: `Vertrag bis ${contractUntil} (${session.offeredSalary} Mio. EUR/J. · ${session.offeredRole})`,
+    reason: `Vertrag bis ${contractUntil} (${session.offeredSalary} Mio. EUR/J. · ${session.offeredRole})${swapText}`,
     signedAt: now,
     signatureSvgPath: svgPath,
     signatures: [
@@ -946,7 +1602,60 @@ export function finalizeAgentDealWithSignature(league, sessionId, managerTeamIdO
   next.transfers ??= [];
   next.transfers.push(transferRecord);
 
-  return { league: next, transfer: transferRecord, session };
+  next.news ??= [];
+  next.news.unshift({
+    id: `news-agent-${session.id}`,
+    date: dateIso,
+    category: 'transfer',
+    headline: `Deal perfekt: ${session.playerName} wechselt für ${Number(session.agreedFee).toFixed(1)} Mio. EUR${swapText} zu ${buyer.name}`,
+    body: `${buyer.name} und ${seller.name} haben den Transfer von ${session.playerName} finalisiert (Vertrag bis ${contractUntil}, ${session.offeredSalary} Mio. EUR/J.).`,
+    at: now,
+  });
+
+  if (buyer.managerType === 'human') {
+    pushUnifiedTransferInboxMessage(next, {
+      id: `inbox-agent-done-buyer-${session.id}`,
+      category: 'TRANSFER',
+      recipientTeamId: buyer.id,
+      senderTeamId: seller.id,
+      senderName: seller.name,
+      title: `Transfer abgeschlossen: ${session.playerName} unterschreibt bei ${buyer.name}`,
+      body: `${session.playerName} wechselt für ${Number(session.agreedFee).toFixed(1)} Mio. EUR${swapText} von ${seller.name} zu ${buyer.name} (${session.offeredSalary} Mio. EUR/J., bis ${contractUntil}). Vereinsbeziehung +3.`,
+      mailItemId: session.mailId || '',
+      negotiationId: session.id,
+      resolved: true,
+      status: 'COMPLETED',
+      actions: [],
+      metadata: { mailItemId: session.mailId || '', negotiationId: session.id, playerId: session.playerId, playerName: session.playerName, buyerTeamId: buyer.id, sellerTeamId: seller.id, fee: session.agreedFee },
+      createdAt: now,
+    });
+  }
+  if (seller.managerType === 'human') {
+    pushUnifiedTransferInboxMessage(next, {
+      id: `inbox-agent-done-seller-${session.id}`,
+      category: 'TRANSFER',
+      recipientTeamId: seller.id,
+      senderTeamId: buyer.id,
+      senderName: buyer.name,
+      title: `Verkauf abgeschlossen: ${session.playerName} wechselt zu ${buyer.name}`,
+      body: `${buyer.name} hat ${session.playerName} für ${Number(session.agreedFee).toFixed(1)} Mio. EUR${swapText} verpflichtet. Vereinsbeziehung +3.`,
+      mailItemId: session.mailId || '',
+      negotiationId: session.id,
+      resolved: true,
+      status: 'COMPLETED',
+      actions: [],
+      metadata: { mailItemId: session.mailId || '', negotiationId: session.id, playerId: session.playerId, playerName: session.playerName, buyerTeamId: buyer.id, sellerTeamId: seller.id, fee: session.agreedFee },
+      createdAt: now,
+    });
+  }
+
+  cancelCompetingNegotiationsForPlayerMutable(next, session.playerId, buyer.id, {
+    now,
+    winningChannel: 'mail_agent',
+    winningId: session.id,
+  });
+
+  return { ok: true, league: next, transfer: transferRecord, session };
 }
 
 /**
@@ -1047,7 +1756,7 @@ export function renderMailInboxView({
 
   const openOffersCount = allMails.filter((m) => {
     const st = String(m.status || 'PENDING').toUpperCase();
-    return st === 'PENDING';
+    return st === 'PENDING' || st === 'PENDING_RESPONSE';
   }).length;
   const stage2ReadyCount = allMails.filter((m) => {
     const st = String(m.status || 'PENDING').toUpperCase();
@@ -1057,11 +1766,13 @@ export function renderMailInboxView({
 
   const filteredMails = allMails.filter((m) => {
     const st = String(m.status || 'PENDING').toUpperCase();
-    if (mailFilter === 'Action' || mailFilter === 'offers') return st === 'PENDING' || st === 'AGENT_STAGE';
+    if (mailFilter === 'Action' || mailFilter === 'offers') return st === 'PENDING' || st === 'PENDING_RESPONSE' || st === 'AGENT_STAGE';
     if (mailFilter === 'agent') return m.stage === 'AGENT_NEGOTIATION' || st === 'AGENT_STAGE';
     if (mailFilter === 'completed') return st === 'COMPLETED';
     return true;
   });
+
+  const marketPhase = getTransferMarketPhase(league.currentDate || '');
 
   const activeMail = filteredMails.find((m) => m.id === selectedMailId) || filteredMails[0] || null;
   const unreadCount = allMails.filter((m) => (m.unread || !m.read) && (m.recipientTeamId || m.toTeamId) === managerId).length;
@@ -1074,15 +1785,31 @@ export function renderMailInboxView({
   const selectedTargetClub = rivalTeams.find((t) => t.id === selectedTargetClubId) || rivalTeams[0] || null;
 
   const targetClubPicks = (league.draft?.picks ?? [])
-    .filter((p) => p.teamId === selectedTargetClubId)
-    .sort((a, b) => (b.rating || 80) - (a.rating || 80));
+    .filter((p) => p.teamId === selectedTargetClubId && !p.onLoanFromTeamId)
+    .sort((a, b) => {
+      const repA = getPlayerScoutingReport(league, managerId, { id: a.playerId, name: a.playerName, position: a.position, rating: a.rating });
+      const repB = getPlayerScoutingReport(league, managerId, { id: b.playerId, name: b.playerName, position: b.position, rating: b.rating });
+      if (repA.isFullyScouted !== repB.isFullyScouted) return repA.isFullyScouted ? -1 : 1;
+      if (repA.isFullyScouted) return (Number(b.rating) || 80) - (Number(a.rating) || 80);
+      return String(a.playerName || '').localeCompare(String(b.playerName || ''));
+    });
 
   const desiredPlayerId = composePlayerId || preselectedPlayerId;
   const selectedComposePick = targetClubPicks.find((p) => p.playerId === desiredPlayerId) || targetClubPicks[0] || null;
+  const selectedComposeRep = selectedComposePick
+    ? getPlayerScoutingReport(league, managerId, {
+        id: selectedComposePick.playerId,
+        name: selectedComposePick.playerName,
+        position: selectedComposePick.position,
+        rating: selectedComposePick.rating,
+      })
+    : null;
   const suggestedFee = selectedComposePick
-    ? calculatePlayerMarketValue({ rating: selectedComposePick.rating || 80, position: selectedComposePick.position || 'CM' })
+    ? (selectedComposeRep?.isFullyScouted
+      ? calculatePlayerMarketValue({ rating: selectedComposePick.rating || 80, position: selectedComposePick.position || 'CM' })
+      : 25)
     : 30;
-  const composeAgentPreview = selectedComposePick
+  const composeAgentPreview = selectedComposePick && selectedComposeRep?.isFullyScouted
     ? getPlayerAgentProfile({ id: selectedComposePick.playerId, rating: selectedComposePick.rating, position: selectedComposePick.position }, league)
     : null;
 
@@ -1099,18 +1826,36 @@ export function renderMailInboxView({
       ? 'is-stage2'
       : st === 'COMPLETED'
         ? 'is-completed'
-        : st === 'DECLINED'
+        : st === 'DECLINED' || st === 'HIJACKED'
           ? 'is-declined'
-          : 'is-pending';
+          : st === 'PENDING_RESPONSE'
+            ? 'is-waiting'
+            : 'is-pending';
     const stateText = st === 'AGENT_STAGE'
       ? 'Stufe 2 · Agent bereit'
       : st === 'COMPLETED'
         ? 'Vollzug · DONE'
-        : st === 'DECLINED'
-          ? 'Abgelehnt'
-          : 'Stufe 1 · Offen';
+        : st === 'HIJACKED'
+          ? 'Gehijackt'
+          : st === 'DECLINED'
+            ? 'Abgelehnt'
+            : st === 'PENDING_RESPONSE'
+              ? `Wartet · ${m.respondAfterDate ? formatDateDe(m.respondAfterDate) : '1–3 ST'}`
+              : 'Stufe 1 · Offen';
 
+    const mailPlayerRep = getPlayerScoutingReport(league, managerId, {
+      id: m.playerId,
+      name: m.playerName,
+      position: m.position,
+      rating: m.rating,
+    });
+    const mailOvrDisplay = mailPlayerRep.isFullyScouted || m.sellerTeamId === managerId || st === 'COMPLETED'
+      ? String(Number(m.rating) || 80)
+      : mailPlayerRep.displayedOvr;
     const mkt = Number(m.marketValue || calculatePlayerMarketValue({ rating: m.rating || 80, position: m.position || 'CM' }));
+    const mktDisplay = mailPlayerRep.isFullyScouted || m.sellerTeamId === managerId || st === 'COMPLETED'
+      ? `MW ~${mkt.toLocaleString('de-DE')} Mio. €`
+      : 'MW unbekannt';
 
     return `
       <button type="button" class="sl-mail-item ${isSelected ? 'is-selected is-active' : ''} ${isUnread ? 'is-unread' : ''} ${stateClass}" data-action="select-mail-item" data-mail-id="${escapeHtml(m.id)}">
@@ -1125,12 +1870,12 @@ export function renderMailInboxView({
             </div>
             <div class="sl-mail-subject-row">
               <strong class="sl-mail-subject">${escapeHtml(m.playerName)}</strong>
-              <span class="sl-mail-ovr-inline">${escapeHtml(m.position || 'CM')} · OVR ${Number(m.rating) || 80}</span>
+              <span class="sl-mail-ovr-inline">${escapeHtml(m.position || 'CM')} · OVR ${escapeHtml(mailOvrDisplay)}</span>
             </div>
             <div class="sl-mail-preview">
               <span class="sl-mail-fee-inline">${Number(m.fee).toLocaleString('de-DE')} Mio. €</span>
               <span aria-hidden="true">·</span>
-              <span>MW ~${mkt.toLocaleString('de-DE')} Mio. €</span>
+              <span>${escapeHtml(mktDisplay)}</span>
               <span aria-hidden="true">·</span>
               <span class="sl-mail-route-inline">${escapeHtml(m.sellerTeamName)} → ${escapeHtml(m.buyerTeamName)}</span>
             </div>
@@ -1151,15 +1896,28 @@ export function renderMailInboxView({
   if (activeMail) {
     const st = String(activeMail.status || 'PENDING').toUpperCase();
     const recId = activeMail.recipientTeamId || activeMail.toTeamId;
+    const isWaitingResponse = st === 'PENDING_RESPONSE';
     const isMyDecision = st === 'PENDING' && recId === managerId;
     const isAgentStage = st === 'AGENT_STAGE';
     const isCompleted = st === 'COMPLETED';
-    const isDeclined = st === 'DECLINED';
+    const isDeclined = st === 'DECLINED' || st === 'HIJACKED';
+    const mailMaxPatience = Number.isFinite(activeMail.maxPatience) ? activeMail.maxPatience : marketPhase.patienceMax;
+    const mailPatience = Number.isFinite(activeMail.patienceRemaining) ? activeMail.patienceRemaining : mailMaxPatience;
+    const mailIsLeaked = Boolean(activeMail.isLeaked);
+    const mailRespondLabel = activeMail.respondAfterDate ? formatDateDe(activeMail.respondAfterDate) : '';
     const agentProfile = getPlayerAgentProfile({ id: activeMail.playerId, rating: activeMail.rating, position: activeMail.position }, league);
     const playerContract = getPlayerContract(league, { id: activeMail.playerId, name: activeMail.playerName, rating: activeMail.rating, position: activeMail.position });
     const senderDisplay = activeMail.senderManagerName || activeMail.senderName || activeMail.senderTeamName || activeMail.fromTeamName || 'Verein';
     const recipientDisplay = activeMail.recipientTeamName || activeMail.toTeamName || myTeam?.name || 'Verein';
     const counterpartyTeamId = activeMail.sellerTeamId === managerId ? activeMail.buyerTeamId : activeMail.sellerTeamId;
+    const activeMailRep = getPlayerScoutingReport(league, managerId, {
+      id: activeMail.playerId,
+      name: activeMail.playerName,
+      position: activeMail.position,
+      rating: activeMail.rating,
+    });
+    const activePlayerKnown = activeMailRep.isFullyScouted || activeMail.sellerTeamId === managerId || isCompleted;
+    const activeOvrDisplay = activePlayerKnown ? String(Number(activeMail.rating) || 80) : activeMailRep.displayedOvr;
     const mktVal = Number(activeMail.marketValue || calculatePlayerMarketValue({ rating: activeMail.rating || 80, position: activeMail.position || 'CM' })) || 25;
     const feeVal = Number(activeMail.fee) || mktVal;
     const diffPct = Math.round(((feeVal - mktVal) / Math.max(1, mktVal)) * 100);
@@ -1219,16 +1977,46 @@ export function renderMailInboxView({
             <small>${isAgentStage || isCompleted ? 'VEREINBARTE ABLÖSE' : 'GEBOTENE ABLÖSE'}</small>
             <strong>${feeVal.toLocaleString('de-DE')} <span>Mio. €</span></strong>
             <div class="sl-mail-valuation-sub">
-              <span>MW ~${mktVal.toLocaleString('de-DE')} Mio. €</span>
-              <span aria-hidden="true">·</span>
-              <b class="${diffPct >= 0 ? 'is-plus' : 'is-minus'}">${diffLabel}</b>
+              ${activePlayerKnown ? `
+                <span>MW ~${mktVal.toLocaleString('de-DE')} Mio. €</span>
+                <span aria-hidden="true">·</span>
+                <b class="${diffPct >= 0 ? 'is-plus' : 'is-minus'}">${diffLabel}</b>
+              ` : `
+                <span>MW nach vollständigem Scouting</span>
+              `}
             </div>
           </div>
         </div>
 
         <div class="sl-mail-letter-sheet">
+          <div class="sl-neg-telemetry-strip" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+            <span class="sl-leak-pill ${mailIsLeaked ? 'is-leaked' : 'is-secret'}" data-leak-status="${mailIsLeaked ? 'leaked' : 'secret'}">
+              ${mailIsLeaked ? 'NEWS DURCHGESICKERT · HIJACK-GEFAHR' : 'Geheim'}
+            </span>
+            <span class="sl-patience-pill" data-patience-meter="${mailPatience}/${mailMaxPatience}">
+              Geduld: ${mailPatience}/${mailMaxPatience}
+            </span>
+            ${activeMail.priceRegimeLabel ? `<span class="sl-regime-pill">${escapeHtml(activeMail.priceRegimeLabel)}</span>` : ''}
+            ${isWaitingResponse && mailRespondLabel ? `<span class="sl-wait-pill">Antwort erwartet am ${escapeHtml(mailRespondLabel)}</span>` : ''}
+          </div>
           <p class="sl-mail-body-text">${escapeHtml(activeMail.body)}</p>
         </div>
+
+        ${isWaitingResponse ? `
+          <div class="sl-mail-decision-deck is-waiting-response" data-testid="mail-pending-response-box">
+            <div class="sl-mail-decision-head">
+              <div>
+                <strong>Verhandlung läuft · Antwort erwartet am ${escapeHtml(mailRespondLabel || 'nächsten Spieltag')}</strong>
+                <span>Reguläres Fenster: Der abgebende Verein prüft das Gebot über 1–3 Spieltage. Du kannst Druck machen und sofort eine Antwort erzwingen — das erhöht aber das Risiko eines News-Leaks (55–70%) und öffnet Rivalen das Hijack-Fenster.</span>
+              </div>
+            </div>
+            <div class="sl-mail-action-buttons">
+              <button type="button" class="button primary" data-action="rush-transfer-deal" data-deal-id="${escapeHtml(activeMail.id)}">
+                Beschleunigen (Leak-Risiko)
+              </button>
+            </div>
+          </div>
+        ` : ''}
 
         <div class="sl-mail-dossier-grid">
           <div class="sl-mail-dossier-card">
@@ -1238,21 +2026,21 @@ export function renderMailInboxView({
                 <h4>${escapeHtml(activeMail.playerName)}</h4>
               </div>
               <button type="button" class="button light small" data-action="open-pes-player" data-player-id="${escapeHtml(activeMail.playerId)}">
-                FIFA 17 Profil &amp; Hexagon
+                FIFA 16 Profil &amp; Hexagon
               </button>
             </div>
             <div class="sl-mail-dossier-metrics">
               <div>
                 <small>Position &amp; Stärke</small>
-                <strong>${escapeHtml(activeMail.position || 'CM')} · OVR ${Number(activeMail.rating) || 80}</strong>
+                <strong>${escapeHtml(activeMail.position || 'CM')} · OVR ${escapeHtml(activeOvrDisplay)}</strong>
               </div>
               <div>
                 <small>Aktueller Vertrag</small>
-                <strong>${Number(playerContract.salary).toFixed(1)} Mio. €/J. (bis ${playerContract.contractUntil})</strong>
+                <strong>${activePlayerKnown ? `${Number(playerContract.salary).toFixed(1)} Mio. €/J. (bis ${playerContract.contractUntil})` : `Vertrag bis ${playerContract.contractUntil}`}</strong>
               </div>
               <div>
                 <small>Ausstiegsklausel</small>
-                <strong>${Number(playerContract.releaseClause).toLocaleString('de-DE')} Mio. €</strong>
+                <strong>${activePlayerKnown ? `${Number(playerContract.releaseClause).toLocaleString('de-DE')} Mio. €` : 'Nach Scouting sichtbar'}</strong>
               </div>
             </div>
           </div>
@@ -1286,8 +2074,7 @@ export function renderMailInboxView({
           <div class="sl-mail-decision-deck">
             <div class="sl-mail-decision-head">
               <div>
-                <strong>Entscheidung der Vereinsführung (${escapeHtml(myTeam?.name || 'Dein Verein')})</strong>
-                <span>Nimm das Gebot an, um sofort in Stufe 2 (Berater &amp; Unterschrift) zu wechseln, oder sende ein schriftliches Gegenangebot.</span>
+                <strong>Entscheidung · ${escapeHtml(myTeam?.name || 'Dein Verein')}</strong>
               </div>
             </div>
             <div class="sl-mail-action-buttons">
@@ -1307,8 +2094,8 @@ export function renderMailInboxView({
 
               <div class="sl-mail-secondary-actions">
                 ${counterpartyTeamId ? `
-                  <button type="button" class="button light small" data-action="call-manager" data-team-id="${escapeHtml(counterpartyTeamId)}" title="Verhandlungspartner direkt auf dem Verhandlungs-Handy anrufen">
-                    Schnell-Call im Handy
+                  <button type="button" class="button light small" data-action="escalate-to-face2face" data-mail-id="${escapeHtml(activeMail.id)}" data-seller-team-id="${escapeHtml(activeMail.sellerTeamId || counterpartyTeamId)}" data-player-id="${escapeHtml(activeMail.playerId || '')}" title="Verhandlung direkt ins Face-to-Face Büro eskalieren">
+                    Ins Büro (Face-to-Face)
                   </button>
                 ` : ''}
                 <button type="button" class="button light small" data-action="mail-decline-offer" data-mail-id="${escapeHtml(activeMail.id)}">
@@ -1348,17 +2135,26 @@ export function renderMailInboxView({
       ${!embeddedInTransferHub ? `
         <div class="page-heading">
           <div>
-            <div class="eyebrow">POSTFACH · OFFIZIELLE TRANSFERKORRESPONDENZ (CPU &amp; MENSCHLICHE VEREINE)</div>
-            <h1>Postfach &amp; Transfer-Dossiers · ${escapeHtml(myTeam?.name || 'Verein')}</h1>
-            <p>Alle schriftlichen Transferangebote der CPU-Vereine und deiner Mitspieler laufen hier zusammen. Nach der Vereins-Einigung (Stufe 1) verhandelst du direkt mit dem Spielerberater und setzt deine gezeichnete Unterschrift unter den Vertrag (Stufe 2).</p>
+            <h1>Postfach · ${escapeHtml(myTeam?.name || 'Verein')}</h1>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="button light" data-action="trigger-cpu-market">Neues CPU-Angebot anfordern</button>
-            <button type="button" class="button light" data-view="transfers">Scouting &amp; TransferHub</button>
-            <button type="button" class="button primary" data-view="finances">FIFA 17 Finanzen &amp; Gehalt</button>
+            <button type="button" class="button light" data-view="transfers">TransferHub</button>
+            <button type="button" class="button primary" data-view="finances">Finanzen &amp; Gehalt</button>
           </div>
         </div>
       ` : ''}
+
+      <div class="sl-market-phase-banner ${marketPhase.isDeadlineDay ? 'is-deadline-day' : 'is-regular'}" data-testid="${marketPhase.isDeadlineDay ? 'deadline-day-banner' : 'transfer-phase-banner'}" data-market-phase="${marketPhase.isDeadlineDay ? 'deadline-day' : (marketPhase.isOpen ? 'regular' : 'closed')}" style="margin-bottom:14px;padding:12px 16px;border-radius:12px;border:1px solid ${marketPhase.isDeadlineDay ? 'rgba(239,68,68,0.65)' : 'rgba(56,189,248,0.35)'};background:${marketPhase.isDeadlineDay ? 'linear-gradient(135deg,rgba(127,29,29,0.55),rgba(15,23,42,0.92))' : 'rgba(15,23,42,0.72)'};display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <strong style="letter-spacing:0.04em;color:${marketPhase.isDeadlineDay ? '#fca5a5' : '#93c5fd'}">${marketPhase.isDeadlineDay ? 'DEADLINE DAY LIVE' : escapeHtml(marketPhase.label)}</strong>
+          <div class="draft-sub">${escapeHtml(marketPhase.label)} · Antwortzeit: ${escapeHtml(marketPhase.responseTimeLabel)} · KI-Geduld: max. ${marketPhase.patienceMax} Runden</div>
+        </div>
+        <div class="draft-sub" style="text-align:right">
+          ${marketPhase.isDeadlineDay
+            ? 'Preise: Panik-Kauf (1.25x–1.55x) / Notverkauf (0.60x–0.80x) · Hijacking im Fokus leichter'
+            : 'Preise: Regulärer Marktwert (0.95x–1.15x) · Hijacking erst nach News-Leak'}
+        </div>
+      </div>
 
       <div class="sl-mail-kpi-strip" role="region" aria-label="Postfach und Budget Kennzahlen">
         <div class="sl-mail-kpi-card">
@@ -1386,16 +2182,20 @@ export function renderMailInboxView({
       <section class="panel sl-mail-compose-bar">
         <div class="sl-mail-compose-top">
           <div>
-            <span class="eyebrow">NEUES SCHRIFTLICHES GEBOT EINREICHEN</span>
-            <h2>Offizielles Transferangebot per Mail senden</h2>
+            <h2>Transferangebot senden</h2>
           </div>
-          ${selectedComposePick && composeAgentPreview ? `
+          ${selectedComposePick ? `
             <div class="sl-mail-compose-target-preview">
-              <span>Zielspieler: <b>${escapeHtml(selectedComposePick.playerName)}</b> (${escapeHtml(selectedComposePick.position || 'CM')} · OVR ${selectedComposePick.rating || 80})</span>
+              <span>Zielspieler: <b>${escapeHtml(selectedComposePick.playerName)}</b> (${escapeHtml(selectedComposePick.position || 'CM')} · OVR ${escapeHtml(selectedComposeRep?.isFullyScouted ? String(selectedComposePick.rating || 80) : (selectedComposeRep?.displayedOvr || '??'))})</span>
               <span aria-hidden="true">·</span>
-              <span>Marktwert: <b>~${suggestedFee} Mio. €</b></span>
-              <span aria-hidden="true">·</span>
-              <span>Berater: <b>${escapeHtml(composeAgentPreview.agentName)}</b> (~${composeAgentPreview.targetSalary} Mio. €/J.)</span>
+              <span>Marktwert: <b>${selectedComposeRep?.isFullyScouted ? `~${suggestedFee} Mio. €` : 'Nach Scouting'}</b></span>
+              ${composeAgentPreview ? `
+                <span aria-hidden="true">·</span>
+                <span>Berater: <b>${escapeHtml(composeAgentPreview.agentName)}</b> (~${composeAgentPreview.targetSalary} Mio. €/J.)</span>
+              ` : `
+                <span aria-hidden="true">·</span>
+                <span>Scouting: <b>${escapeHtml(selectedComposeRep?.statusLabel || 'Ungescoutet')}</b></span>
+              `}
               <span aria-hidden="true">·</span>
               <span>Empfänger: <b>${escapeHtml(selectedTargetClub?.name || '')}</b> (${selectedTargetClub?.managerType === 'human' ? 'Mensch' : 'CPU-Vorstand'})</span>
             </div>
@@ -1413,8 +2213,12 @@ export function renderMailInboxView({
             <label for="mail-target-player">Spieler auswählen</label>
             <select id="mail-target-player" name="playerId" data-mail-compose-player>
               ${targetClubPicks.map((p) => {
-                const mv = calculatePlayerMarketValue({ rating: p.rating || 80, position: p.position || 'CM' });
-                return `<option value="${escapeHtml(p.playerId)}" ${p.playerId === selectedComposePick?.playerId ? 'selected' : ''}>${escapeHtml(p.playerName)} (${escapeHtml(p.position || 'CM')} · OVR ${p.rating || 80} · MW ~${mv}M)</option>`;
+                const pRep = getPlayerScoutingReport(league, managerId, { id: p.playerId, name: p.playerName, position: p.position, rating: p.rating });
+                if (pRep.isFullyScouted) {
+                  const mv = calculatePlayerMarketValue({ rating: p.rating || 80, position: p.position || 'CM' });
+                  return `<option value="${escapeHtml(p.playerId)}" ${p.playerId === selectedComposePick?.playerId ? 'selected' : ''}>${escapeHtml(p.playerName)} (${escapeHtml(p.position || 'CM')} · OVR ${p.rating || 80} · MW ~${mv}M)</option>`;
+                }
+                return `<option value="${escapeHtml(p.playerId)}" ${p.playerId === selectedComposePick?.playerId ? 'selected' : ''}>${escapeHtml(p.playerName)} (${escapeHtml(p.position || 'CM')} · OVR ${escapeHtml(pRep.displayedOvr)} · Ungescoutet)</option>`;
               }).join('')}
             </select>
           </div>
@@ -1480,7 +2284,77 @@ export function renderMailInboxView({
 }
 
 /**
- * Renders the FIFA 17 Style Finance & Wage Budget Management Tab ("Finanzen").
+ * Computes active and triggered transfer bonus clause metrics for a club.
+ */
+export function getTeamBonusClausesMetrics(league, teamId) {
+  const allClauses = Array.isArray(league?.activeBonusClauses) ? league.activeBonusClauses : [];
+  const relevant = teamId
+    ? allClauses.filter((c) => c.buyerTeamId === teamId || c.sellerTeamId === teamId)
+    : allClauses;
+  const activeClauses = relevant.filter((c) => c.status !== 'triggered');
+  const triggeredClauses = relevant.filter((c) => c.status === 'triggered');
+  const pendingVolume = Number(
+    activeClauses.reduce((sum, c) => sum + (Number(c.amountM) || 0), 0).toFixed(1),
+  );
+  const paidVolume = Number(
+    triggeredClauses.reduce((sum, c) => sum + (Number(c.paidAmountM || c.amountM) || 0), 0).toFixed(1),
+  );
+  return {
+    totalCount: relevant.length,
+    activeCount: activeClauses.length,
+    triggeredCount: triggeredClauses.length,
+    pendingVolume,
+    paidVolume,
+  };
+}
+
+/**
+ * Renders the crisp two-tone Cobalt + Neon-Volt Transfer vs. Gehaltsbudget Split Bar.
+ */
+export function renderFinanceSplitBar({
+  transferBudget = 0,
+  freeWageBudget = 0,
+  splitRatio = 75,
+  compact = false,
+} = {}) {
+  const ratio = clamp(Math.round(Number(splitRatio) || 75), 5, 95);
+  const wagePct = 100 - ratio;
+  const txText = Number(transferBudget || 0).toLocaleString('de-DE', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const wageText = Number(freeWageBudget || 0).toLocaleString('de-DE', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+
+  return `
+    <div class="tf-split-bar-wrap ${compact ? 'is-compact' : ''}" data-testid="finance-split-bar" data-split-ratio="${ratio}">
+      <div class="tf-split-bar-labels">
+        <span class="tf-split-label is-transfer">
+          <i class="tf-split-dot is-cobalt" aria-hidden="true"></i>
+          <span>Transfer</span>
+          <strong>${txText} Mio. €</strong>
+          <em>${ratio}%</em>
+        </span>
+        <span class="tf-split-label is-wage">
+          <em>${wagePct}%</em>
+          <strong>${wageText} Mio. €</strong>
+          <span>Gehalt</span>
+          <i class="tf-split-dot is-volt" aria-hidden="true"></i>
+        </span>
+      </div>
+      <div class="tf-split-bar-track" role="img" aria-label="Budget-Aufteilung: ${ratio}% Transferbudget (${txText} Mio. €) und ${wagePct}% Gehaltsbudget (${wageText} Mio. €)">
+        <div class="tf-split-seg is-transfer" style="width:${ratio}%"></div>
+        <div class="tf-split-seg is-wage" style="width:${wagePct}%"></div>
+        <span class="tf-split-thumb" style="left:${ratio}%" aria-hidden="true"></span>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Renders the Superdesign Finance & Wage Budget Management Tab ("Finanzen & Gehalt").
  */
 export function renderFinanceTabView({
   league,
@@ -1490,9 +2364,9 @@ export function renderFinanceTabView({
 } = {}) {
   if (!league) {
     return `
-      <section class="panel empty-wide">
-        <h2>Finanzen &amp; Gehaltsbudget (FIFA 17 Stil)</h2>
-        <p>Starte zuerst eure Super League im Liga-Setup, um Transferbudget, Gehaltsbudget, den FIFA 17 Budget-Schieberegler und Spielervertraege zu verwalten.</p>
+      <section class="panel empty-wide tf-empty-state">
+        <h2>Finanzen &amp; Gehaltsbudget</h2>
+        <p>Starte zuerst eure Super League im Liga-Setup, um Transferbudget, Gehaltsbudget, Budget-Split und Spielerverträge zu verwalten.</p>
         <button type="button" class="button primary" data-view="setup">Zum Liga-Setup</button>
       </section>
     `;
@@ -1500,14 +2374,41 @@ export function renderFinanceTabView({
 
   const managerId = activeManagerTeamId || league.teams?.[0]?.id || '';
   const finance = getTeamFinanceSummary(league, managerId, players);
+  const bonusMetrics = getTeamBonusClausesMetrics(league, managerId);
   const currentRatio = previewSplitRatio !== null ? clamp(Number(previewSplitRatio), 10, 95) : finance.splitRatio;
   const previewTransfer = Number(((finance.totalDisposablePool * currentRatio) / 100).toFixed(1));
   const previewFreeWage = Number(Math.max(2.0, finance.totalDisposablePool - previewTransfer).toFixed(1));
   const previewTotalWage = Number((finance.committedWages + previewFreeWage).toFixed(1));
+  const availableReserve = Number(Math.max(0, finance.totalDisposablePool - bonusMetrics.pendingVolume).toFixed(1));
 
   const myPicks = (league.draft?.picks ?? [])
     .filter((p) => p.teamId === managerId)
     .sort((a, b) => (b.rating || 80) - (a.rating || 80));
+
+  const topEarners = myPicks
+    .map((pick) => {
+      const raw = (players ?? []).find((p) => p.id === pick.playerId) || {
+        id: pick.playerId,
+        name: pick.playerName,
+        position: pick.position,
+        rating: pick.rating,
+      };
+      const contract = getPlayerContract(league, raw);
+      return {
+        id: pick.playerId,
+        name: pick.playerName || raw.name,
+        position: pick.position || 'CM',
+        rating: Number(pick.rating) || 80,
+        salary: Number(contract.salary) || 0,
+        contractUntil: contract.contractUntil,
+      };
+    })
+    .sort((a, b) => b.salary - a.salary)
+    .slice(0, 4);
+
+  const avgSalary = myPicks.length > 0
+    ? Number((finance.committedWages / myPicks.length).toFixed(1))
+    : 0;
 
   const rosterRowsHtml = myPicks.map((pick) => {
     const raw = (players ?? []).find((p) => p.id === pick.playerId) || {
@@ -1521,8 +2422,8 @@ export function renderFinanceTabView({
     const agent = getPlayerAgentProfile(raw, league);
     const roleLabel = storedContract.squadRole || agent.preferredRole;
     const sigHtml = storedContract.signatureSvgPath
-      ? `<svg width="92" height="28" viewBox="0 0 180 54" style="background:rgba(15,23,42,0.7);border:1px solid rgba(56,189,248,0.35);border-radius:6px"><path d="${escapeHtml(storedContract.signatureSvgPath)}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/></svg>`
-      : '<span class="draft-sub">Standard-Vertrag</span>';
+      ? `<svg width="92" height="28" viewBox="0 0 180 54" class="tf-signature-mini"><path d="${escapeHtml(storedContract.signatureSvgPath)}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/></svg>`
+      : '<span class="tf-muted-tag">Standard-Vertrag</span>';
 
     return `
       <tr>
@@ -1530,120 +2431,214 @@ export function renderFinanceTabView({
           <button type="button" class="pes-inline-player-trigger" data-action="open-pes-player" data-player-id="${escapeHtml(pick.playerId)}">
             <strong>${escapeHtml(pick.playerName || raw.name)}</strong>
           </button>
-          <div class="draft-sub">Berater: ${escapeHtml(agent.agentName)} (${escapeHtml(agent.styleLabel)})</div>
+          <div class="tf-row-sub">Berater: ${escapeHtml(agent.agentName)} · ${escapeHtml(agent.styleLabel)}</div>
         </td>
         <td><span class="position-tag">${escapeHtml(pick.position || 'CM')}</span></td>
-        <td><strong>OVR ${Number(pick.rating) || 80}</strong></td>
+        <td class="tf-num-cell"><strong>${Number(pick.rating) || 80}</strong></td>
         <td><span class="pes-mode-pill">${escapeHtml(roleLabel)}</span></td>
-        <td style="font-family:var(--font-mono);font-variant-numeric:tabular-nums"><strong>${Number(contract.salary).toFixed(1)} Mio. EUR / J.</strong></td>
-        <td style="font-family:var(--font-mono);font-variant-numeric:tabular-nums">
+        <td class="tf-num-cell"><strong>${Number(contract.salary).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. € / J.</strong></td>
+        <td class="tf-num-cell">
           <span class="fm-contract-pill ${contract.isExpiring ? 'is-expiring' : 'is-safe'}">
             ${contract.yearsRemaining} J. (bis ${contract.contractUntil})
           </span>
         </td>
         <td>${sigHtml}</td>
         <td>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="button primary small" data-action="start-agent-extension" data-player-id="${escapeHtml(pick.playerId)}">
-              Mit Agent verhandeln
-            </button>
-          </div>
+          <button type="button" class="button primary small" data-action="start-agent-extension" data-player-id="${escapeHtml(pick.playerId)}">
+            Mit Agent verhandeln
+          </button>
         </td>
       </tr>
     `;
   }).join('');
 
   return `
-    <section class="calendar-page finance-command-page" aria-label="FIFA 17 Finanzen und Gehaltsbudget">
-      <div class="page-heading">
+    <section class="calendar-page finance-command-page tf-finance-page" data-testid="finance-tab-view" aria-label="Finanzen und Gehaltsbudget">
+      <header class="page-heading tf-page-head">
         <div>
-          <div class="eyebrow">FINANZEN · FIFA 17 BUDGET-VERTEILUNG &amp; GEHALTSMANAGEMENT</div>
-          <h1>Finanzen &amp; Gehaltsbudget · ${escapeHtml(finance.teamName)}</h1>
-          <p>Verwalte dein Transfer- und Gehaltsbudget wie in FIFA 17 per Schieberegler und verhandle Spielervertraege direkt mit den Beratern.</p>
+          <h1>Finanzen &amp; Gehalt · ${escapeHtml(finance.teamName)}</h1>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="button light" data-view="mail">Zum Postfach</button>
-          <button type="button" class="button primary" data-view="transfers">Zum TransferHub</button>
+        <div class="tf-head-actions">
+          <button type="button" class="button light" data-view="mail">Postfach</button>
+          <button type="button" class="button primary" data-view="transfers">TransferHub</button>
         </div>
-      </div>
+      </header>
 
-      <div class="metric-grid">
-        <div class="panel metric">
-          <div class="metric-top"><span class="metric-icon is-blue">TB</span><span class="metric-trend is-positive">${currentRatio}% Anteil</span></div>
-          <div class="metric-label">Verfuegbares Transferbudget</div>
-          <div class="metric-value" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums">${previewTransfer.toLocaleString('de-DE')} <small>Mio. EUR</small></div>
-          <div class="metric-note">Fuer Abloesesummen &amp; Handgelder</div>
-        </div>
-        <div class="panel metric">
-          <div class="metric-top"><span class="metric-icon is-emerald">GB</span><span class="metric-trend is-positive">${100 - currentRatio}% Anteil</span></div>
-          <div class="metric-label">Freies Gehaltsbudget (Spielraum)</div>
-          <div class="metric-value" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums">${previewFreeWage.toLocaleString('de-DE')} <small>Mio. EUR / Jahr</small></div>
-          <div class="metric-note">Gesamter Gehaltsetat: ${previewTotalWage.toLocaleString('de-DE')} Mio. EUR/J.</div>
-        </div>
-        <div class="panel metric">
-          <div class="metric-top"><span class="metric-icon is-gold">KG</span><span class="metric-trend is-gold">${finance.rosterCount} Profis</span></div>
-          <div class="metric-label">Gebundene Kader-Gehaelter</div>
-          <div class="metric-value" style="font-family:var(--font-mono);font-variant-numeric:tabular-nums">${finance.committedWages.toLocaleString('de-DE')} <small>Mio. EUR / Jahr</small></div>
-          <div class="metric-note">${finance.expiringCount} Vertraege laufen in 1 Jahr aus</div>
-        </div>
-      </div>
-
-      <section class="panel sl-fifa-budget-panel" style="margin-bottom:20px">
-        <div class="panel-header">
-          <div>
-            <h2>FIFA 17 Budget-Aufteilung (Transferbudget / Gehaltsbudget)</h2>
-            <div class="draft-sub">Verschiebe dein frei verfuegbares Vereinskapital (${finance.totalDisposablePool.toLocaleString('de-DE')} Mio. EUR) stufenlos zwischen Transfer- und Gehaltstopf.</div>
+      <div class="tf-kpi-grid" role="region" aria-label="Finanz-Kennzahlen">
+        <article class="tf-kpi-tile is-cobalt" data-spotlight-card="1" data-motion-sheen="1" data-testid="finance-kpi-transfer">
+          <span class="tf-kpi-sheen" aria-hidden="true"></span>
+          <div class="tf-kpi-top">
+            <span class="tf-kpi-kicker">Transferbudget</span>
+            <span class="tf-kpi-pill is-cobalt">${currentRatio}%</span>
           </div>
-          <span id="fifa-slider-ratio-label" class="pes-team-kpi-pill" style="font-family:var(--font-mono)">${currentRatio}% Transfer / ${100 - currentRatio}% Gehalt</span>
+          <div class="tf-kpi-value">
+            <strong
+              data-anim-count="${previewTransfer}"
+              data-anim-decimals="1"
+              data-anim-suffix=" Mio. €"
+              data-anim-key="finance-tx-budget">${previewTransfer.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €</strong>
+          </div>
+          <div class="tf-kpi-foot">Für Ablösen</div>
+        </article>
+
+        <article class="tf-kpi-tile is-volt" data-spotlight-card="1" data-motion-sheen="1" data-testid="finance-kpi-wage">
+          <span class="tf-kpi-sheen" aria-hidden="true"></span>
+          <div class="tf-kpi-top">
+            <span class="tf-kpi-kicker">Gehaltsbudget</span>
+            <span class="tf-kpi-pill is-volt">${100 - currentRatio}%</span>
+          </div>
+          <div class="tf-kpi-value">
+            <strong
+              data-anim-count="${previewFreeWage}"
+              data-anim-decimals="1"
+              data-anim-suffix=" Mio. €/J."
+              data-anim-key="finance-wage-budget">${previewFreeWage.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €/J.</strong>
+          </div>
+          <div class="tf-kpi-foot">Etat ${previewTotalWage.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M · ${finance.rosterCount} Profis</div>
+        </article>
+
+        <article class="tf-kpi-tile is-cyan" data-spotlight-card="1" data-motion-sheen="1" data-testid="finance-kpi-reserve">
+          <span class="tf-kpi-sheen" aria-hidden="true"></span>
+          <div class="tf-kpi-top">
+            <span class="tf-kpi-kicker">Verfügbare Reserve</span>
+            <span class="tf-kpi-pill is-neutral">Netto</span>
+          </div>
+          <div class="tf-kpi-value">
+            <strong
+              data-anim-count="${availableReserve}"
+              data-anim-decimals="1"
+              data-anim-suffix=" Mio. €"
+              data-anim-key="finance-reserve">${availableReserve.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €</strong>
+          </div>
+          <div class="tf-kpi-foot">Pool ${finance.totalDisposablePool.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M</div>
+        </article>
+
+        <article class="tf-kpi-tile is-amber" data-spotlight-card="1" data-motion-sheen="1" data-testid="finance-kpi-bonuses">
+          <span class="tf-kpi-sheen" aria-hidden="true"></span>
+          <div class="tf-kpi-top">
+            <span class="tf-kpi-kicker">Aktive Bonusklauseln</span>
+            <span class="tf-kpi-pill ${bonusMetrics.activeCount > 0 ? 'is-amber' : 'is-neutral'}">${bonusMetrics.triggeredCount} aktiv</span>
+          </div>
+          <div class="tf-kpi-value">
+            <strong
+              data-anim-count="${bonusMetrics.activeCount}"
+              data-anim-decimals="0"
+              data-anim-key="finance-bonuses">${bonusMetrics.activeCount}</strong>
+            <span class="tf-kpi-sub-unit">(${bonusMetrics.pendingVolume.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €)</span>
+          </div>
+          <div class="tf-kpi-foot">${bonusMetrics.activeCount > 0 ? `${bonusMetrics.paidVolume.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M gezahlt` : 'Keine offenen Boni'}</div>
+        </article>
+      </div>
+
+      <section class="panel sl-fifa-budget-panel tf-split-panel" data-spotlight-card="1">
+        <div class="panel-header tf-panel-head">
+          <div>
+            <h2>Budget-Split</h2>
+          </div>
+          <span id="fifa-slider-ratio-label" class="tf-ratio-badge">${currentRatio}% Transfer / ${100 - currentRatio}% Gehalt</span>
         </div>
 
-        <div class="sl-fifa-slider-card">
+        ${renderFinanceSplitBar({
+          transferBudget: previewTransfer,
+          freeWageBudget: previewFreeWage,
+          splitRatio: currentRatio,
+          compact: false,
+        })}
+
+        <div class="sl-fifa-slider-card tf-slider-deck">
           <div class="sl-fifa-slider-side is-transfer">
-            <span>TRANSFERBUDGET</span>
-            <strong id="fifa-slider-tx-val">${previewTransfer.toLocaleString('de-DE')} Mio. EUR</strong>
-            <small>Sofort verfuegbar fuer Abloesen &amp; Boni</small>
+            <span>TRANSFER</span>
+            <strong id="fifa-slider-tx-val">${previewTransfer.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €</strong>
           </div>
 
           <div class="sl-fifa-slider-center">
             <input
               type="range"
               id="fifa-budget-slider"
-              class="sl-fifa-range-input"
+              class="sl-fifa-range-input tf-range-slider"
               min="15"
               max="95"
               step="1"
               value="${currentRatio}"
-              aria-label="FIFA 17 Budget-Regler zwischen Transferbudget und Gehaltsbudget"
+              aria-label="Budget-Regler zwischen Transferbudget und Gehaltsbudget"
             >
             <div class="sl-fifa-slider-ticks">
-              <span>Mehr Gehaltsbudget</span>
+              <span>Mehr Gehalt</span>
               <span>Ausgewogen</span>
-              <span>Mehr Transferbudget</span>
+              <span>Mehr Transfer</span>
             </div>
-            <div style="display:flex;justify-content:center;margin-top:6px">
+            <div class="tf-slider-submit-row">
               <button type="button" class="button primary" data-action="apply-fifa-budget-split">
-                Budget-Aufteilung uebernehmen
+                Übernehmen
               </button>
             </div>
           </div>
 
           <div class="sl-fifa-slider-side is-wage">
-            <span>FREIES GEHALTSBUDGET</span>
-            <strong id="fifa-slider-wage-val">${previewFreeWage.toLocaleString('de-DE')} Mio. EUR / Jahr</strong>
-            <small>Spielraum fuer Agenten-Verhandlungen</small>
+            <span>GEHALT</span>
+            <strong id="fifa-slider-wage-val">${previewFreeWage.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €/J.</strong>
           </div>
         </div>
       </section>
 
-      <section class="panel">
-        <div class="panel-header">
+      <div class="tf-structure-grid">
+        <section class="panel tf-cashflow-card" data-spotlight-card="1">
+          <div class="tf-card-head">
+            <h3>Finanzstruktur &amp; Verpflichtungen</h3>
+          </div>
+          <div class="tf-hairline-list">
+            <div class="tf-hairline-row">
+              <span>Gesamtpool</span>
+              <strong>${finance.totalDisposablePool.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €</strong>
+            </div>
+            <div class="tf-hairline-row">
+              <span>Kader-Gehälter</span>
+              <strong>${finance.committedWages.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €/J.</strong>
+            </div>
+            <div class="tf-hairline-row">
+              <span>Ø Gehalt</span>
+              <strong>${avgSalary.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €/J.</strong>
+            </div>
+            <div class="tf-hairline-row">
+              <span>Auslaufend (≤ 1 J.)</span>
+              <strong class="${finance.expiringCount > 0 ? 'is-warn' : ''}">${finance.expiringCount} Profis</strong>
+            </div>
+            <div class="tf-hairline-row">
+              <span>Offene Boni</span>
+              <strong>${bonusMetrics.pendingVolume.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel tf-cashflow-card" data-spotlight-card="1">
+          <div class="tf-card-head">
+            <h3>Top-Verdiener im Kader</h3>
+          </div>
+          <div class="tf-hairline-list tf-scroll-surface is-compact-scroll">
+            ${topEarners.length ? topEarners.map((earner, idx) => `
+              <div class="tf-hairline-row">
+                <div class="tf-earner-meta">
+                  <span class="tf-earner-rank">0${idx + 1}</span>
+                  <button type="button" class="pes-inline-player-trigger" data-action="open-pes-player" data-player-id="${escapeHtml(earner.id)}">
+                    <span>${escapeHtml(earner.name)}</span>
+                  </button>
+                  <small>${escapeHtml(earner.position)} · OVR ${earner.rating}</small>
+                </div>
+                <strong>${earner.salary.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €/J.</strong>
+              </div>
+            `).join('') : '<div class="tf-hairline-empty">Keine Verträge vorhanden.</div>'}
+          </div>
+        </section>
+      </div>
+
+      <section class="panel tf-payroll-panel">
+        <div class="panel-header tf-panel-head">
           <div>
-            <h2>Kader-Gehaltsliste, Berater &amp; Vertragsunterschriften (${myPicks.length} Spieler)</h2>
-            <div class="draft-sub">Jeder Spieler hat Laufzeit, Jahresgehalt, Kaderrolle und einen Berater fuer Vertragsverhandlungen.</div>
+            <h2>Kader-Verträge (${myPicks.length})</h2>
           </div>
         </div>
-        <div class="standings-scroll">
-          <table class="player-table fm-scouting-table">
+        <div class="standings-scroll tf-scroll-surface">
+          <table class="player-table fm-scouting-table tf-payroll-table">
             <thead>
               <tr>
                 <th>Spieler &amp; Berater</th>
@@ -1651,9 +2646,9 @@ export function renderFinanceTabView({
                 <th>OVR</th>
                 <th>Kaderrolle</th>
                 <th>Jahresgehalt</th>
-                <th>Vertragslaufzeit</th>
-                <th>Gezeichnete Signatur</th>
-                <th>Agenten-Verhandlung</th>
+                <th>Laufzeit</th>
+                <th>Signatur</th>
+                <th>Aktion</th>
               </tr>
             </thead>
             <tbody>
@@ -1685,6 +2680,7 @@ export function renderAgentNegotiationModal(leagueOrObj, maybeSession) {
   const canSign = statusUpper === 'AWAITING_SIGNATURE' || statusUpper === 'AGREED';
   const walkedAway = statusUpper === 'WALKED_AWAY';
   const isExtension = String(session.mode || '').toUpperCase() === 'EXTENSION';
+  const currentYear = Number(String(league?.currentDate || '2026-08-01').slice(0, 4)) || 2026;
 
   return `
     <div class="signing-backdrop" role="dialog" aria-modal="true" aria-label="Stufe 2 Spieler und Agenten Vertragsverhandlung">
@@ -1737,7 +2733,7 @@ export function renderAgentNegotiationModal(leagueOrObj, maybeSession) {
             <div class="field">
               <label for="agent-offer-years">Vertragslaufzeit (Jahre)</label>
               <select id="agent-offer-years" name="years">
-                ${[1, 2, 3, 4, 5].map((yr) => `<option value="${yr}" ${Number(session.offeredYears) === yr ? 'selected' : ''}>${yr} ${yr === 1 ? 'Jahr' : 'Jahre'} (bis ${2026 + yr})</option>`).join('')}
+                ${[1, 2, 3, 4, 5].map((yr) => `<option value="${yr}" ${Number(session.offeredYears) === yr ? 'selected' : ''}>${yr} ${yr === 1 ? 'Jahr' : 'Jahre'} (bis ${currentYear + yr})</option>`).join('')}
               </select>
             </div>
             <div class="field">
@@ -1752,7 +2748,7 @@ export function renderAgentNegotiationModal(leagueOrObj, maybeSession) {
               </select>
             </div>
             <div style="grid-column: 1 / -1; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:6px">
-              <button type="button" class="button light small" data-action="agent-open-finance-tab">FIFA 17 Budget-Regler oeffnen</button>
+              <button type="button" class="button light small" data-action="agent-open-finance-tab">FIFA 16 Budget-Regler oeffnen</button>
               <button type="submit" class="button primary">Vertragsangebot an Berater vorlegen</button>
             </div>
           </form>

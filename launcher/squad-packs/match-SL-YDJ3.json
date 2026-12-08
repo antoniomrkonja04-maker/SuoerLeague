@@ -1,0 +1,376 @@
+{
+  "schema": "super-league-match-pack-v1",
+  "generatedAt": "2026-12-07T14:27:06.551Z",
+  "lobbyCode": "SL-YDJ3",
+  "fixtureId": null,
+  "round": null,
+  "hostSide": "home",
+  "home": {
+    "teamId": "club-7",
+    "teamName": "Real Madrid",
+    "managerName": "Admin",
+    "formation": "3-5-2",
+    "tacticalPreset": "gegenpressing",
+    "overall": 83,
+    "starters": [
+      {
+        "slot": "GK",
+        "playerId": "fc27-259532",
+        "name": "Joan García",
+        "position": "GK",
+        "rating": 86,
+        "shirtNumber": 1
+      },
+      {
+        "slot": "LB",
+        "playerId": "fc27-227647",
+        "name": "Maximilian Mittelstädt",
+        "position": "LB",
+        "rating": 83,
+        "shirtNumber": 2
+      },
+      {
+        "slot": "LCB",
+        "playerId": "fc27-225859",
+        "name": "Moussa Niakhaté",
+        "position": "CB",
+        "rating": 81,
+        "shirtNumber": 4
+      },
+      {
+        "slot": "RCB",
+        "playerId": "fc27-240359",
+        "name": "Omar Alderete",
+        "position": "CB",
+        "rating": 81,
+        "shirtNumber": 5
+      },
+      {
+        "slot": "LW",
+        "playerId": "fc27-231677",
+        "name": "Marcus Rashford",
+        "position": "LW",
+        "rating": 82,
+        "shirtNumber": 7
+      },
+      {
+        "slot": "LCM",
+        "playerId": "fc27-252371",
+        "name": "Jude Bellingham",
+        "position": "CAM",
+        "rating": 90,
+        "shirtNumber": 10
+      },
+      {
+        "slot": "DM",
+        "playerId": "fc27-277954",
+        "name": "Kenan Yıldız",
+        "position": "CAM",
+        "rating": 84,
+        "shirtNumber": 8
+      },
+      {
+        "slot": "RCM",
+        "playerId": "fc27-272449",
+        "name": "Pablo Barrios",
+        "position": "CM",
+        "rating": 83,
+        "shirtNumber": 13
+      },
+      {
+        "slot": "RB",
+        "playerId": "fc27-236401",
+        "name": "Noussair Mazraoui",
+        "position": "RB",
+        "rating": 80,
+        "shirtNumber": 16
+      },
+      {
+        "slot": "RW",
+        "playerId": "fc27-231416",
+        "name": "Dodi Lukébakio",
+        "position": "RW",
+        "rating": 80,
+        "shirtNumber": 11
+      },
+      {
+        "slot": "ST",
+        "playerId": "fc27-230142",
+        "name": "Oyarzabal",
+        "position": "ST",
+        "rating": 84,
+        "shirtNumber": 9
+      }
+    ],
+    "bench": [
+      {
+        "playerId": "fc27-237238",
+        "name": "Scott McTominay",
+        "position": "CM",
+        "rating": 86,
+        "shirtNumber": 6
+      },
+      {
+        "playerId": "fc27-192984",
+        "name": "Koen Casteels",
+        "position": "GK",
+        "rating": 82,
+        "shirtNumber": 12
+      },
+      {
+        "playerId": "fc27-208268",
+        "name": "Bryan Cristante",
+        "position": "CM",
+        "rating": 81,
+        "shirtNumber": 18
+      },
+      {
+        "playerId": "fc27-247394",
+        "name": "Dejan Kulusevski",
+        "position": "CM",
+        "rating": 81,
+        "shirtNumber": 3
+      },
+      {
+        "playerId": "fc27-235735",
+        "name": "Ethan Ampadu",
+        "position": "CDM",
+        "rating": 80,
+        "shirtNumber": 14
+      },
+      {
+        "playerId": "fc27-244749",
+        "name": "Nayef Aguerd",
+        "position": "CB",
+        "rating": 80,
+        "shirtNumber": 15
+      },
+      {
+        "playerId": "fc27-237034",
+        "name": "Cucho Hernández",
+        "position": "ST",
+        "rating": 79,
+        "shirtNumber": 19
+      },
+      {
+        "playerId": "fc27-216150",
+        "name": "Davide Zappacosta",
+        "position": "RM",
+        "rating": 79,
+        "shirtNumber": 17
+      },
+      {
+        "playerId": "fc27-259633",
+        "name": "Giannis Konstantelias",
+        "position": "CAM",
+        "rating": 79,
+        "shirtNumber": 31
+      },
+      {
+        "playerId": "fc27-206085",
+        "name": "Jacob Murphy",
+        "position": "RW",
+        "rating": 79,
+        "shirtNumber": 32
+      },
+      {
+        "playerId": "fc27-205988",
+        "name": "Luke Shaw",
+        "position": "LB",
+        "rating": 79,
+        "shirtNumber": 25
+      },
+      {
+        "playerId": "fc27-227290",
+        "name": "Marko Dmitrović",
+        "position": "GK",
+        "rating": 79,
+        "shirtNumber": 23
+      }
+    ]
+  },
+  "away": {
+    "teamId": "club-1",
+    "teamName": "Manchester City",
+    "managerName": "Manager 2",
+    "formation": "4-3-3",
+    "tacticalPreset": "gegenpressing",
+    "overall": 84,
+    "starters": [
+      {
+        "slot": "GK",
+        "playerId": "fc27-167495",
+        "name": "Manuel Neuer",
+        "position": "GK",
+        "rating": 81,
+        "shirtNumber": 1
+      },
+      {
+        "slot": "LB",
+        "playerId": "fc27-229891",
+        "name": "Julian Ryerson",
+        "position": "RB",
+        "rating": 82,
+        "shirtNumber": 2
+      },
+      {
+        "slot": "LCB",
+        "playerId": "fc27-237678",
+        "name": "Ibrahima Konaté",
+        "position": "CB",
+        "rating": 84,
+        "shirtNumber": 4
+      },
+      {
+        "slot": "RCB",
+        "playerId": "fc27-243854",
+        "name": "Mohamed Simakan",
+        "position": "CB",
+        "rating": 82,
+        "shirtNumber": 5
+      },
+      {
+        "slot": "RB",
+        "playerId": "fc27-251854",
+        "name": "Pedri",
+        "position": "CM",
+        "rating": 90,
+        "shirtNumber": 6
+      },
+      {
+        "slot": "LCM",
+        "playerId": "fc27-226271",
+        "name": "Fabián Ruiz",
+        "position": "CM",
+        "rating": 86,
+        "shirtNumber": 8
+      },
+      {
+        "slot": "DM",
+        "playerId": "fc27-212616",
+        "name": "Rodrigo De Paul",
+        "position": "CM",
+        "rating": 83,
+        "shirtNumber": 18
+      },
+      {
+        "slot": "RCM",
+        "playerId": "fc27-234153",
+        "name": "Carlos Soler",
+        "position": "CM",
+        "rating": 79,
+        "shirtNumber": 11
+      },
+      {
+        "slot": "LW",
+        "playerId": "fc27-264652",
+        "name": "Bradley Barcola",
+        "position": "LW",
+        "rating": 85,
+        "shirtNumber": 7
+      },
+      {
+        "slot": "ST",
+        "playerId": "fc27-188545",
+        "name": "Robert Lewandowski",
+        "position": "ST",
+        "rating": 84,
+        "shirtNumber": 9
+      },
+      {
+        "slot": "RW",
+        "playerId": "fc27-246147",
+        "name": "Mason Greenwood",
+        "position": "RM",
+        "rating": 83,
+        "shirtNumber": 13
+      }
+    ],
+    "bench": [
+      {
+        "playerId": "fc27-208333",
+        "name": "Emre Can",
+        "position": "CB",
+        "rating": 81,
+        "shirtNumber": 15
+      },
+      {
+        "playerId": "fc27-264453",
+        "name": "Micky van de Ven",
+        "position": "CB",
+        "rating": 81,
+        "shirtNumber": 24
+      },
+      {
+        "playerId": "fc27-255654",
+        "name": "Pierre Kalulu",
+        "position": "CB",
+        "rating": 81,
+        "shirtNumber": 3
+      },
+      {
+        "playerId": "fc27-223952",
+        "name": "David Soria",
+        "position": "GK",
+        "rating": 80,
+        "shirtNumber": 12
+      },
+      {
+        "playerId": "fc27-232756",
+        "name": "Fikayo Tomori",
+        "position": "CB",
+        "rating": 80,
+        "shirtNumber": 10
+      },
+      {
+        "playerId": "fc27-241508",
+        "name": "Mikkel Damsgaard",
+        "position": "CAM",
+        "rating": 80,
+        "shirtNumber": 14
+      },
+      {
+        "playerId": "fc27-216547",
+        "name": "Rafa",
+        "position": "CAM",
+        "rating": 80,
+        "shirtNumber": 21
+      },
+      {
+        "playerId": "fc27-270039",
+        "name": "Diego Moreira",
+        "position": "RM",
+        "rating": 79,
+        "shirtNumber": 16
+      },
+      {
+        "playerId": "fc27-279709",
+        "name": "Lucas Beraldo",
+        "position": "CDM",
+        "rating": 79,
+        "shirtNumber": 17
+      },
+      {
+        "playerId": "fc27-248793",
+        "name": "Mats Wieffer",
+        "position": "RB",
+        "rating": 79,
+        "shirtNumber": 25
+      },
+      {
+        "playerId": "fc27-265459",
+        "name": "Tyler Morton",
+        "position": "CDM",
+        "rating": 79,
+        "shirtNumber": 19
+      },
+      {
+        "playerId": "fc27-259524",
+        "name": "Aitor Paredes",
+        "position": "CB",
+        "rating": 78,
+        "shirtNumber": 20
+      }
+    ]
+  }
+}

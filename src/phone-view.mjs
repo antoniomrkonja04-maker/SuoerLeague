@@ -72,9 +72,8 @@ export function renderUnderDockCallWidget({ league, manager }) {
       <div class="under-dock-call-copy">
         <span class="under-dock-call-status"><i></i>ANRUF-WIDGET · LEITUNG FREI</span>
         <strong>${manager ? escapeHtml(`${manager.managerName || manager.name} · ${manager.name}`) : 'Kein aktiver Anruf'}</strong>
-        <small>Eingehende Anrufe &amp; CPU-Angebote erscheinen hier unterm Dock</small>
+        <small>Verhandlungen laufen zentral über Postfach &amp; Transfer-Hub</small>
       </div>
-      ${league?.draft?.picks?.length ? `<button type="button" class="under-dock-action-pill" data-action="trigger-cpu-market" title="Simuliert CPU-Transfers &amp; einen eingehenden CPU-Anruf">CPU-Anruf</button>` : ''}
     </section>`;
   }
 
@@ -197,7 +196,7 @@ export function renderPhoneShell({
         <small>Letzter Transfer:</small>
         <strong>${latestTransfer ? `${escapeHtml(latestTransfer.playerName)} (${escapeHtml(latestTransfer.sellerTeamName)} → ${escapeHtml(latestTransfer.buyerTeamName)} · ${Number(latestTransfer.fee).toLocaleString('de-DE')} Mio.)` : 'Noch kein Transfer abgeschlossen'}</strong>
       </div>
-      ${league?.draft?.picks?.length ? `<button type="button" class="iphone-widget-cta" data-action="trigger-cpu-market">CPU-Transfers &amp; Angebot simulieren</button>` : `<button type="button" class="iphone-widget-cta" data-action="close-phone-go-setup">Erst Liga &amp; Auto-Draft starten</button>`}
+      ${league?.draft?.picks?.length ? `<button type="button" class="iphone-widget-cta" data-action="open-phone-app" data-phone-app="transfers">TransferHub öffnen</button>` : `<button type="button" class="iphone-widget-cta" data-action="close-phone-go-setup">Erst Liga &amp; Auto-Draft starten</button>`}
     </section>
   </div>`;
 

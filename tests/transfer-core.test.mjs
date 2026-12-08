@@ -260,5 +260,99 @@ test('recordManagerSignature stores recorded signature strokes on a transfer so 
   assert.equal(sig.strokes[0].length, 3);
 });
 
+test('H2H mail guards block self-accept, double-accept, double-signature, loaned-player sales, and credit seller wage budget', async () => {
+  const mailMod = await import('../src/mail-finance-agent.mjs');
+  const tiersMod = await import('../src/tiers-core.mjs');
+  const scoutMod = await import('../src/scouting-talent-core.mjs');
+  const { createLoanTransfer } = await loadTransferCore();
+
+  let league = {
+    currentDate: '2026-08-10',
+    teams: [
+      { id: 'a', name: 'Alpha FC', managerType: 'human', managerName: 'Alex', budget: 120, freeWageBudget: 30 },
+      { id: 'b', name: 'Beta FC', managerType: 'human', managerName: 'Sam', budget: 100, freeWageBudget: 25 },
+      { id: 'c', name: 'Gamma FC', managerType: 'human', managerName: 'Kim', budget: 140, freeWageBudget: 35 },
+    ],
+    draft: {
+      picks: [
+        { playerId: 'p-a', playerName: 'Player A', position: 'ST', rating: 86, teamId: 'a', teamName: 'Alpha FC' },
+        { playerId: 'p-b', playerName: 'Player B', position: 'CM', rating: 84, teamId: 'b', teamName: 'Beta FC' },
+        { playerId: 'p-c', playerName: 'Player C', position: 'CB', rating: 82, teamId: 'c', teamName: 'Gamma FC' },
+      ],
+    },
+    contracts: {
+      'p-b': { playerId: 'p-b', teamId: 'b', salary: 6.0, contractUntil: 2029, yearsRemaining: 3, releaseClause: 70 },
+    },
+    squads: { b: { formation: '4-3-3', starters: { LCM: 'p-b' } } },
+    mailItems: [],
+    agentNegotiations: [],
+    transfers: [],
+    calls: [],
+  };
+
+  // 1. Human A sends mail offer to Human B for p-b (fee 40M)
+  const sent = mailMod.sendMailTransferOffer(league, {
+    fromTeamId: 'a',
+    toTeamId: 'b',
+    playerId: 'p-b',
+    fee: 40,
+  });
+  assert.equal(sent.error, undefined);
+  league = sent.league;
+
+  // 2. Sender A CANNOT accept their own outgoing offer!
+  const selfAcc = mailMod.respondToMailOffer(league, sent.mailItem.id, 'a', { decision: 'accept' });
+  assert.ok(selfAcc.error, 'Sender must not be able to accept their own mail offer');
+
+  // 3. Unrelated Human C CANNOT respond to A<->B mail offer!
+  const outsider = mailMod.respondToMailOffer(league, sent.mailItem.id, 'c', { decision: 'decline' });
+  assert.ok(outsider.error, 'Non-participant must not be able to respond');
+
+  // 4. Seller B accepts -> Stage 2 unlocked; second accept MUST fail (no duplicate session)
+  const acc1 = mailMod.respondToMailOffer(league, sent.mailItem.id, 'b', { decision: 'accept' });
+  assert.equal(acc1.error, undefined);
+  league = acc1.league;
+  const acc2 = mailMod.respondToMailOffer(league, sent.mailItem.id, 'b', { decision: 'accept' });
+  assert.ok(acc2.error, 'Double-accepting a mail offer must be blocked');
+
+  // 5. Buyer A negotiates with agent & signs; double-signing MUST fail; seller gets wage credit
+  const sessionId = acc1.agentSession.id;
+  const neg = mailMod.submitAgentContractOffer(league, sessionId, {
+    salary: acc1.agentSession.demandedSalary + 1,
+    years: 4,
+    signingBonus: acc1.agentSession.demandedBonus,
+    role: 'Schluesselspieler',
+  });
+  assert.equal(neg.error, undefined);
+  league = neg.league;
+
+  const sig1 = mailMod.finalizeAgentDealWithSignature(league, sessionId, 'a', { svgPath: 'M 5 20 L 90 15' });
+  assert.equal(sig1.error, undefined);
+  league = sig1.league;
+  assert.equal(league.draft.picks.find((p) => p.playerId === 'p-b').teamId, 'a');
+  assert.equal(league.squads.b.starters.LCM, null);
+  assert.equal(league.teams.find((t) => t.id === 'b').budget, 140);
+  assert.equal(league.teams.find((t) => t.id === 'b').freeWageBudget, 31, 'Seller must receive departed salary credit');
+
+  const sig2 = mailMod.finalizeAgentDealWithSignature(league, sessionId, 'a', { svgPath: 'M 5 20 L 90 15' });
+  assert.ok(sig2.error, 'Double-finalizing an already completed agent session must be blocked');
+
+  // 6. Loaned player CANNOT be sold via mail offer
+  const loaned = createLoanTransfer(league, { borrowerTeamId: 'b', playerId: 'p-c', loanFee: 3, optionToBuyFee: 25, wageSharePct: 80 });
+  assert.equal(loaned.error, undefined);
+  const badLoanSale = mailMod.sendMailTransferOffer(loaned.league, { fromTeamId: 'a', toTeamId: 'b', playerId: 'p-c', fee: 30 });
+  assert.ok(badLoanSale.error, 'Must block transfer offers for loaned players');
+
+  // 7. Lower-tier purchase MUST NOT leak 100% scouting report to other human managers!
+  const withTiers = tiersMod.ensureLeagueTiers(league).league;
+  const t2Team = withTiers.lowerTiers.tiers['tier-2'].teams[0];
+  const t2Player = withTiers.lowerTiers.tiers['tier-2'].rosters[t2Team.id][0];
+  const bought = tiersMod.transferLowerTierPlayerToTier1(withTiers, t2Player.id, 'a', 8);
+  assert.equal(bought.error, undefined);
+  assert.equal(bought.league.scouting.reports[t2Player.id], undefined, 'Must not write unscoped global scouting report key');
+  assert.equal(scoutMod.getPlayerScoutingReport(bought.league, 'a', bought.player).isFullyScouted, true);
+  assert.equal(scoutMod.getPlayerScoutingReport(bought.league, 'b', bought.player).isFullyScouted, false, 'Other human manager must NOT see bought lower-tier player stats');
+});
+
 
 

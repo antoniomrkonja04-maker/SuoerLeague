@@ -1,0 +1,1183 @@
+/* ============================================================================
+   KABINE & KERNGRUPPEN (FM26 DYNAMICS DASHBOARD)
+   Superdesign.dev Dark-Glass · Motion Primitives · ReactBits Craft
+   Identity: Obsidian (#030816) · Deep Cobalt (#0b2252) · Neon-Volt (#e8ff00)
+   ============================================================================ */
+
+@keyframes dynFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dynRingDraw {
+  0% {
+    stroke-dashoffset: var(--ring-circ, 301.59);
+  }
+  100% {
+    stroke-dashoffset: var(--ring-offset, 75);
+  }
+}
+
+@keyframes dynBarGrow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+/* Root Layout */
+.dynamics-view {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 16px;
+}
+
+.dynamics-view > .panel {
+  padding: 24px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, rgba(10, 23, 54, 0.86) 0%, rgba(4, 10, 26, 0.94) 100%);
+  border: 1px solid rgba(148, 184, 255, 0.14);
+  box-shadow:
+    0 22px 48px -18px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: dynFadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dynamics-view > .panel:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.dynamics-view > .panel:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.dynamics-view > .panel:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.dynamics-view .dynamics-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.dynamics-view .dynamics-section-head h2,
+.dynamics-view .dynamics-hero-heading h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 4px 0 4px;
+  font-family: 'Satoshi', 'General Sans', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+}
+
+.dynamics-view .dynamics-section-head span:not(.eyebrow):not(.dynamics-pill) {
+  display: block;
+  font: 500 13px/1.45 'General Sans', 'Satoshi', sans-serif;
+  color: #94a3b8;
+}
+
+.dynamics-section-counter,
+.dynamics-radar-summary,
+.dynamics-hero-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+   1. COHESION & MOOD HERO (SUPERDESIGN BENTO ROW + RADIAL SVG RING)
+   ============================================================================ */
+
+.dynamics-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.dynamics-hero-bento {
+  display: grid;
+  grid-template-columns: minmax(320px, 1.45fr) minmax(220px, 1fr) minmax(220px, 1fr);
+  gap: 16px;
+}
+
+.dynamics-bento-card {
+  position: relative;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(13, 28, 64, 0.68) 0%, rgba(5, 12, 30, 0.88) 100%);
+  border: 1px solid rgba(148, 184, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  transition:
+    border-color 200ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+.dynamics-bento-card:hover {
+  border-color: rgba(148, 184, 255, 0.28);
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 32px -14px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.dynamics-bento-card.is-ring-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 22px;
+  background:
+    radial-gradient(circle at 22% 50%, rgba(56, 189, 248, 0.11) 0%, transparent 56%),
+    linear-gradient(160deg, rgba(14, 30, 68, 0.78) 0%, rgba(5, 12, 30, 0.92) 100%);
+  border-color: rgba(232, 255, 0, 0.18);
+}
+
+.dynamics-cohesion-ring-wrap {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dynamics-cohesion-svg {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.22));
+}
+
+.dynamics-cohesion-ring-wrap.is-high .dynamics-cohesion-svg {
+  filter: drop-shadow(0 0 16px rgba(232, 255, 0, 0.22));
+}
+
+.dynamics-cohesion-ring-wrap.is-low .dynamics-cohesion-svg {
+  filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.28));
+}
+
+.dynamics-ring-track {
+  stroke: rgba(148, 163, 184, 0.16);
+}
+
+.dynamics-ring-arc {
+  animation: dynRingDraw 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transition: stroke-dashoffset 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dynamics-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transform: translateY(-4px);
+}
+
+.dynamics-ring-score {
+  font-family: 'Panchang', 'Satoshi', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  color: #f8fafc;
+  letter-spacing: -0.03em;
+}
+
+.dynamics-ring-max {
+  margin-top: 3px;
+  font: 700 10.5px/1 'Satoshi', sans-serif;
+  color: #94a3b8;
+  letter-spacing: 0.06em;
+}
+
+.dynamics-ring-mood-tag {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(3, 8, 22, 0.94);
+  border: 1px solid rgba(148, 184, 255, 0.24);
+  font: 700 10px/1.25 'Satoshi', sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.dynamics-ring-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dynamics-ring-caption {
+  margin: 0;
+  font: 500 12.5px/1.45 'General Sans', 'Satoshi', sans-serif;
+  color: #94a3b8;
+  max-width: 240px;
+}
+
+.dynamics-impact-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font: 700 11.5px/1.2 'Satoshi', sans-serif;
+  background: rgba(30, 41, 59, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  color: #e2e8f0;
+}
+
+.dynamics-impact-pill strong {
+  font-weight: 800;
+}
+
+.dynamics-impact-pill small {
+  font-size: 10.5px;
+  opacity: 0.8;
+}
+
+.dynamics-impact-pill.is-high {
+  background: rgba(232, 255, 0, 0.12);
+  border-color: rgba(232, 255, 0, 0.38);
+  color: #e8ff00;
+}
+
+.dynamics-impact-pill.is-critical {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}
+
+.dynamics-view .dynamics-metric-label {
+  font: 700 10.5px/1.2 'Satoshi', sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.dynamics-view .dynamics-metric-value {
+  font-family: 'Panchang', 'Satoshi', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #f8fafc;
+}
+
+.dynamics-view .dynamics-metric-value.is-volt {
+  color: #e8ff00;
+}
+
+.dynamics-view .dynamics-metric-value.is-warn {
+  color: #fbbf24;
+}
+
+.dynamics-view .dynamics-metric-value.is-calm {
+  color: #6ee7b7;
+}
+
+.dynamics-bento-card small {
+  font: 600 12px/1.35 'General Sans', 'Satoshi', sans-serif;
+  color: #94a3b8;
+}
+
+.dynamics-bento-footnote {
+  font: 600 11px/1.3 'Satoshi', sans-serif;
+  color: #64748b;
+}
+
+.dynamics-segmented-bar {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.dynamics-segmented-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dynamics-segmented-bar .is-core {
+  background: #e8ff00;
+}
+
+.dynamics-segmented-bar .is-secondary {
+  background: #38bdf8;
+}
+
+.dynamics-segmented-bar .is-other {
+  background: #64748b;
+}
+
+/* ============================================================================
+   2. 3-COLUMN SOCIAL HIERARCHY (KERNGRUPPE · SEKUNDÄRE · SONSTIGE)
+   ============================================================================ */
+
+.dynamics-view .dynamics-hierarchy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 4px;
+}
+
+.dynamics-view .dynamics-tier-col {
+  position: relative;
+  border-radius: 16px;
+  padding: 16px;
+  background: rgba(5, 12, 28, 0.78);
+  border: 1px solid rgba(148, 184, 255, 0.13);
+  border-top-width: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.dynamics-view .dynamics-tier-col.is-core {
+  border-top-color: #e8ff00;
+  background: linear-gradient(180deg, rgba(232, 255, 0, 0.04) 0%, rgba(5, 12, 28, 0.84) 90px);
+}
+
+.dynamics-view .dynamics-tier-col.is-secondary {
+  border-top-color: #38bdf8;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.05) 0%, rgba(5, 12, 28, 0.84) 90px);
+}
+
+.dynamics-view .dynamics-tier-col.is-other {
+  border-top-color: #64748b;
+  background: linear-gradient(180deg, rgba(100, 116, 139, 0.06) 0%, rgba(5, 12, 28, 0.84) 90px);
+}
+
+.dynamics-view .dynamics-tier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(148, 184, 255, 0.11);
+}
+
+.dynamics-tier-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dynamics-view .dynamics-tier-head h3 {
+  margin: 0;
+  font: 800 14.5px/1.2 'Satoshi', sans-serif;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+
+.dynamics-tier-title small {
+  font: 500 11px/1.3 'General Sans', 'Satoshi', sans-serif;
+  color: #64748b;
+}
+
+.dynamics-view .dynamics-tier-count {
+  min-width: 28px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 11.5px/1 'Satoshi', sans-serif;
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+}
+
+.dynamics-view .dynamics-tier-count.is-core {
+  background: rgba(232, 255, 0, 0.14);
+  color: #e8ff00;
+  border: 1px solid rgba(232, 255, 0, 0.32);
+}
+
+.dynamics-view .dynamics-tier-count.is-secondary {
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.dynamics-view .dynamics-tier-count.is-other {
+  background: rgba(100, 116, 139, 0.18);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+/* Dark thin custom scrollbars */
+.dynamics-view .dynamics-tier-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 520px;
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 184, 255, 0.28) rgba(4, 10, 24, 0.35);
+}
+
+.dynamics-view .dynamics-tier-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dynamics-view .dynamics-tier-list::-webkit-scrollbar-track {
+  background: rgba(4, 10, 24, 0.35);
+  border-radius: 999px;
+}
+
+.dynamics-view .dynamics-tier-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 184, 255, 0.24);
+  border-radius: 999px;
+}
+
+.dynamics-view .dynamics-tier-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 255, 0, 0.45);
+}
+
+/* Airy Player Cards */
+.dynamics-view .dynamics-player-card {
+  padding: 13px 14px;
+  border-radius: 13px;
+  background: linear-gradient(160deg, rgba(13, 25, 54, 0.82) 0%, rgba(7, 15, 34, 0.92) 100%);
+  border: 1px solid rgba(148, 184, 255, 0.13);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition:
+    border-color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 180ms ease;
+}
+
+.dynamics-view .dynamics-player-card:hover {
+  border-color: rgba(148, 184, 255, 0.32);
+  transform: translateY(-1px);
+}
+
+.dynamics-view .dynamics-player-card.is-tier-core:hover {
+  border-color: rgba(232, 255, 0, 0.38);
+}
+
+.dynamics-view .dynamics-player-card.is-tier-secondary:hover {
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.dynamics-player-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dynamics-portrait-frame {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 80%, rgba(56, 189, 248, 0.18), rgba(4, 10, 26, 0.9));
+  border: 1px solid rgba(148, 184, 255, 0.18);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.dynamics-portrait-frame.is-crisis {
+  background: radial-gradient(circle at 50% 80%, rgba(239, 68, 68, 0.22), rgba(4, 10, 26, 0.92));
+  border-color: rgba(239, 68, 68, 0.34);
+}
+
+.dynamics-player-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dynamics-view .dynamics-player-meta strong {
+  font: 700 13.5px/1.25 'Satoshi', sans-serif;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dynamics-ovr-chip {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 184, 255, 0.2);
+  font: 700 10.5px/1.2 'Satoshi', sans-serif;
+  color: #cbd5e1;
+}
+
+.dynamics-player-tags {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+/* Bond Progress Bar */
+.dynamics-bond-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dynamics-bond-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 11px/1.2 'Satoshi', sans-serif;
+  color: #94a3b8;
+}
+
+.dynamics-bond-row strong {
+  color: #e2e8f0;
+  font-weight: 800;
+}
+
+.dynamics-view .dynamics-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.15);
+  overflow: hidden;
+}
+
+.dynamics-view .dynamics-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  animation: dynBarGrow 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: linear-gradient(90deg, #38bdf8, #e8ff00);
+}
+
+.dynamics-view .dynamics-progress-fill.is-tier-core {
+  background: linear-gradient(90deg, #a3e635, #e8ff00);
+}
+
+.dynamics-view .dynamics-progress-fill.is-tier-secondary {
+  background: linear-gradient(90deg, #2563eb, #38bdf8);
+}
+
+.dynamics-view .dynamics-progress-fill.is-tier-other {
+  background: linear-gradient(90deg, #475569, #94a3b8);
+}
+
+.dynamics-view .dynamics-progress-fill.is-course {
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+}
+
+/* Language Barrier Row */
+.dynamics-lang-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148, 184, 255, 0.14);
+}
+
+.dynamics-view .dynamics-lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+   3. PILLS & 1-CLICK ACTION BUTTONS
+   ============================================================================ */
+
+.dynamics-view .dynamics-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font: 700 10.5px/1.2 'Satoshi', sans-serif;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.dynamics-view .dynamics-pill.is-subtle {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: rgba(148, 163, 184, 0.16);
+  color: #94a3b8;
+}
+
+.dynamics-view .dynamics-pill.is-high,
+.dynamics-view .dynamics-pill.is-ecstatic,
+.dynamics-view .dynamics-pill.is-happy {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.38);
+  color: #6ee7b7;
+}
+
+.dynamics-view .dynamics-pill.is-warn,
+.dynamics-view .dynamics-pill.is-mid,
+.dynamics-view .dynamics-pill.is-unhappy {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fde68a;
+}
+
+.dynamics-view .dynamics-pill.is-critical,
+.dynamics-view .dynamics-pill.is-low {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.48);
+  color: #fecaca;
+}
+
+.dynamics-view .dynamics-pill.is-info,
+.dynamics-view .dynamics-pill.is-personality {
+  background: rgba(56, 189, 248, 0.13);
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
+}
+
+.dynamics-view .dynamics-pill.is-pod {
+  background: rgba(232, 255, 0, 0.11);
+  border-color: rgba(232, 255, 0, 0.34);
+  color: #e8ff00;
+}
+
+.dynamics-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 184, 255, 0.24);
+  background: rgba(15, 29, 62, 0.85);
+  color: #e2e8f0;
+  font: 700 11px/1.2 'Satoshi', sans-serif;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dynamics-action-pill:hover:not(:disabled) {
+  border-color: rgba(232, 255, 0, 0.5);
+  background: rgba(232, 255, 0, 0.12);
+  color: #f8fafc;
+  transform: translateY(-1px);
+}
+
+.dynamics-action-pill.is-primary,
+.dynamics-action-pill.is-course-cta {
+  background: rgba(232, 255, 0, 0.14);
+  border-color: rgba(232, 255, 0, 0.46);
+  color: #e8ff00;
+}
+
+.dynamics-action-pill.is-primary:hover:not(:disabled),
+.dynamics-action-pill.is-course-cta:hover:not(:disabled) {
+  background: #e8ff00;
+  color: #030816;
+}
+
+.dynamics-action-pill.is-ghost-danger {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+}
+
+.dynamics-action-pill.is-ghost-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.58);
+  color: #ffffff;
+}
+
+/* ============================================================================
+   4. 3-PLAYER MENTORING PODS (TRIO CARDS WITH HAIRLINE CONNECTOR + BUILDER)
+   ============================================================================ */
+
+.dynamics-view .dynamics-mentoring-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(5, 12, 28, 0.72);
+  border: 1px solid rgba(148, 184, 255, 0.13);
+  margin-bottom: 18px;
+}
+
+.dynamics-view .dynamics-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dynamics-view .dynamics-form-field label {
+  font: 700 10.5px/1.2 'Satoshi', sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.dynamics-view .dynamics-form-field select {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgba(9, 19, 44, 0.92);
+  border: 1px solid rgba(148, 184, 255, 0.22);
+  color: #f8fafc;
+  font: 600 12.5px/1.2 'General Sans', 'Satoshi', sans-serif;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.dynamics-view .dynamics-form-field select:focus {
+  border-color: rgba(232, 255, 0, 0.55);
+  box-shadow: 0 0 0 3px rgba(232, 255, 0, 0.12);
+}
+
+.dynamics-pod-submit {
+  height: 38px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+.dynamics-view .dynamics-pods-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  margin-top: 0;
+}
+
+.dynamics-pod-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, rgba(11, 24, 54, 0.84) 0%, rgba(5, 11, 26, 0.94) 100%);
+  border: 1px solid rgba(232, 255, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dynamics-pod-card:hover {
+  border-color: rgba(232, 255, 0, 0.42);
+  transform: translateY(-2px);
+}
+
+.dynamics-pod-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dynamics-pod-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dynamics-pod-sessions {
+  font: 600 11.5px/1.2 'Satoshi', sans-serif;
+  color: #94a3b8;
+}
+
+.dynamics-pod-trio {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dynamics-pod-member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 20, 44, 0.78);
+  border: 1px solid rgba(148, 184, 255, 0.14);
+  min-width: 0;
+}
+
+.dynamics-pod-member.is-mentor {
+  background: linear-gradient(135deg, rgba(232, 255, 0, 0.08) 0%, rgba(11, 26, 62, 0.86) 100%);
+  border-color: rgba(232, 255, 0, 0.32);
+}
+
+.dynamics-pod-avatar {
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: rgba(4, 10, 24, 0.75);
+  border: 1px solid rgba(148, 184, 255, 0.16);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.dynamics-pod-member-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dynamics-pod-member-copy strong {
+  font: 700 13px/1.2 'Satoshi', sans-serif;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dynamics-pod-member-copy small {
+  font: 600 11px/1.2 'Satoshi', sans-serif;
+  color: #94a3b8;
+}
+
+.dynamics-pod-role-badge {
+  align-self: flex-start;
+  font: 800 9.5px/1.15 'Satoshi', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dynamics-pod-role-badge.is-mentor {
+  color: #e8ff00;
+}
+
+.dynamics-pod-role-badge.is-mentee {
+  color: #7dd3fc;
+}
+
+/* Subtle hairline connector linking Mentor -> 2 Mentees */
+.dynamics-pod-connector {
+  position: relative;
+  height: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dynamics-pod-connector-stem {
+  width: 1px;
+  height: 11px;
+  background: linear-gradient(180deg, rgba(232, 255, 0, 0.5), rgba(56, 189, 248, 0.35));
+}
+
+.dynamics-pod-connector-branch {
+  width: 52%;
+  height: 11px;
+  border-top: 1px solid rgba(148, 184, 255, 0.3);
+  border-left: 1px solid rgba(148, 184, 255, 0.3);
+  border-right: 1px solid rgba(148, 184, 255, 0.3);
+  border-radius: 6px 6px 0 0;
+}
+
+.dynamics-pod-mentees {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* ============================================================================
+   5. SPIELERZUFRIEDENHEIT & KRISEN-RADAR
+   ============================================================================ */
+
+.dynamics-view .dynamics-crisis-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  margin-top: 0;
+}
+
+.dynamics-view .dynamics-crisis-card {
+  padding: 16px;
+  border-radius: 15px;
+  background: linear-gradient(160deg, rgba(14, 22, 46, 0.88) 0%, rgba(6, 11, 26, 0.95) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-left: 3px solid #f59e0b;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dynamics-view .dynamics-crisis-card.is-critical {
+  border-color: rgba(239, 68, 68, 0.38);
+  border-left-color: #ef4444;
+  background: linear-gradient(160deg, rgba(44, 14, 26, 0.52) 0%, rgba(7, 12, 28, 0.95) 100%);
+}
+
+.dynamics-view .dynamics-crisis-card:hover {
+  transform: translateY(-2px);
+}
+
+.dynamics-crisis-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dynamics-crisis-sub {
+  font: 600 11.5px/1.25 'Satoshi', sans-serif;
+  color: #94a3b8;
+}
+
+.dynamics-view .dynamics-crisis-flags {
+  margin-top: 6px;
+}
+
+.dynamics-reasons-list {
+  margin: 0;
+  padding: 10px 12px 10px 26px;
+  border-radius: 10px;
+  background: rgba(4, 9, 22, 0.56);
+  border: 1px solid rgba(148, 184, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 500 12px/1.4 'General Sans', 'Satoshi', sans-serif;
+  color: #cbd5e1;
+}
+
+.dynamics-view .dynamics-crisis-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+/* Incoming Offers Strip */
+.dynamics-unhappy-offers {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(7, 15, 34, 0.78);
+  border: 1px solid rgba(245, 158, 11, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dynamics-offers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dynamics-offers-head h3 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 700 14px/1.2 'Satoshi', sans-serif;
+  color: #f8fafc;
+}
+
+.dynamics-view .dynamics-offers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 0;
+}
+
+.dynamics-offer-chip {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(12, 24, 52, 0.8);
+  border: 1px solid rgba(148, 184, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dynamics-offer-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 700 13px/1.2 'Satoshi', sans-serif;
+  color: #f8fafc;
+}
+
+.dynamics-offer-fee {
+  color: #e8ff00;
+  font-weight: 800;
+}
+
+.dynamics-offer-chip small {
+  font: 500 11.5px/1.35 'General Sans', 'Satoshi', sans-serif;
+  color: #94a3b8;
+}
+
+/* Clean Empty States */
+.dynamics-empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: rgba(6, 14, 32, 0.65);
+  border: 1px dashed rgba(148, 184, 255, 0.18);
+}
+
+.dynamics-empty-state.is-calm {
+  border-color: rgba(16, 185, 129, 0.28);
+  background: rgba(6, 26, 30, 0.42);
+}
+
+.dynamics-empty-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #7dd3fc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dynamics-empty-icon.is-calm {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.34);
+  color: #6ee7b7;
+}
+
+.dynamics-empty-state strong {
+  display: block;
+  font: 700 13.5px/1.25 'Satoshi', sans-serif;
+  color: #f8fafc;
+}
+
+.dynamics-view .dynamics-empty-hint {
+  margin: 3px 0 0;
+  font: 500 12.5px/1.45 'General Sans', 'Satoshi', sans-serif;
+  color: #94a3b8;
+}
+
+/* ============================================================================
+   6. RESPONSIVE & REDUCED MOTION
+   ============================================================================ */
+
+@media (max-width: 1180px) {
+  .dynamics-hero-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dynamics-bento-card.is-ring-card {
+    grid-column: 1 / -1;
+  }
+
+  .dynamics-view .dynamics-hierarchy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dynamics-view .dynamics-mentoring-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .dynamics-view > .panel {
+    padding: 18px;
+  }
+
+  .dynamics-hero-bento {
+    grid-template-columns: 1fr;
+  }
+
+  .dynamics-bento-card.is-ring-card {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .dynamics-impact-pill {
+    align-self: center;
+  }
+
+  .dynamics-view .dynamics-mentoring-form {
+    grid-template-columns: 1fr;
+  }
+
+  .dynamics-pod-mentees {
+    grid-template-columns: 1fr;
+  }
+
+  .dynamics-view .dynamics-pods-list,
+  .dynamics-view .dynamics-crisis-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dynamics-view > .panel,
+  .dynamics-ring-arc,
+  .dynamics-view .dynamics-progress-fill {
+    animation: none !important;
+  }
+
+  .dynamics-bento-card,
+  .dynamics-view .dynamics-player-card,
+  .dynamics-pod-card,
+  .dynamics-view .dynamics-crisis-card,
+  .dynamics-action-pill {
+    transition: none !important;
+  }
+}

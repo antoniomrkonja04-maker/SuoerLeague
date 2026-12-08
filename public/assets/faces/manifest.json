@@ -1,0 +1,4 @@
+{
+  "description": "Local cached transparent cutout player faces directory (served at /assets/faces/<key>.png by src/career-server.mjs). Populate or refresh via: node tools/fetch-player-faces.mjs",
+  "cachedKeys": []
+}

@@ -81,15 +81,23 @@ export function parseRosterCsv(text, limit = MAX_DRAFT_POOL) {
   const delimiter = detectDelimiter(csvText);
   const [headers = [], ...rows] = parseRows(csvText, delimiter);
   const normalized = headers.map((header) => header.toLowerCase().trim().replace(/[\s-]+/g, '_'));
-  const nameIndex = ['player_name', 'name', 'player'].map((key) => normalized.indexOf(key)).find((index) => index >= 0);
-  if (nameIndex === undefined) throw new Error('CSV needs a player_name or name column.');
   const getIndex = (...keys) => keys.map((key) => normalized.indexOf(key)).find((index) => index >= 0);
+  const nameIndex = getIndex('player_name', 'name', 'player');
+  const commonNameIndex = getIndex('common_name', 'commonname');
+  const firstNameIndex = getIndex('first_name', 'firstname');
+  const lastNameIndex = getIndex('last_name', 'lastname');
+  if (nameIndex === undefined && commonNameIndex === undefined && firstNameIndex === undefined && lastNameIndex === undefined) {
+    throw new Error('CSV needs a player_name, common_name, name, or first_name / last_name column.');
+  }
   const clubIndex = getIndex('club', 'currentclub', 'current_club', 'team', 'club_name');
   const originClubIndex = getIndex('originclub', 'origin_club');
   const positionIndex = getIndex('position', 'pos');
-  const ratingIndex = getIndex('overall', 'ovr', 'rating', 'ca', 'current_ability', 'ability', 'fmb_abi', 'abi');
-  const ratingSource = ['fmb_abi', 'abi'].some((key) => normalized.includes(key)) ? 'FMB ABI' : '';
-  const sourcePlayerIdIndex = getIndex('source_player_id', 'pes_id', 'player_id', 'external_id');
+  const alternatePositionsIndex = getIndex('alternate_positions', 'alt_positions', 'secondary_positions');
+  const ratingIndex = getIndex('overall', 'overall_rating', 'ovr', 'rating', 'ca', 'current_ability', 'ability', 'fmb_abi', 'abi');
+  const ratingSourceIndex = getIndex('rating_source', 'ratings_source', 'data_source', 'source');
+  const editionIndex = getIndex('edition', 'game_edition');
+  const snapshotDateIndex = getIndex('snapshot_date', 'ratings_date');
+  const sourcePlayerIdIndex = getIndex('source_player_id', 'ea_player_id', 'player_id', 'external_id', 'pes_id');
   const potentialIndex = getIndex('fmb_potential', 'potential', 'pa');
   const nationalityIndex = getIndex('nationality', 'nation', 'country');
   const ageIndex = getIndex('age');
@@ -109,26 +117,37 @@ export function parseRosterCsv(text, limit = MAX_DRAFT_POOL) {
     dribbling: getIndex('dribbling'),
     ballControl: getIndex('ballcontrol', 'ball_control'),
     tightPossession: getIndex('tightpossession', 'tight_possession'),
-    lowPass: getIndex('lowpass', 'low_pass'),
-    loftedPass: getIndex('loftedpass', 'lofted_pass'),
-    speed: getIndex('speed'),
+    lowPass: getIndex('lowpass', 'low_pass', 'short_pass', 'short_passing'),
+    loftedPass: getIndex('loftedpass', 'lofted_pass', 'long_pass', 'long_passing'),
+    speed: getIndex('speed', 'sprint_speed'),
     acceleration: getIndex('acceleration'),
-    kickingPower: getIndex('kickingpower', 'kicking_power'),
-    physicalContact: getIndex('physicalcontact', 'physical_contact'),
+    kickingPower: getIndex('kickingpower', 'kicking_power', 'shot_power'),
+    physicalContact: getIndex('physicalcontact', 'physical_contact', 'strength'),
     stamina: getIndex('stamina'),
     defensiveAwareness: getIndex('defensiveawareness', 'defensive_awareness'),
-    ballWinning: getIndex('ballwinning', 'ball_winning'),
+    ballWinning: getIndex('ballwinning', 'ball_winning', 'standing_tackle'),
   };
   const genderIndex = getIndex('gender', 'sex', 'geschlecht');
   const maleValues = new Set(['m', 'male', 'man', 'men', 'männlich', 'maennlich', 'männer', 'maenner']);
   const players = rows.map((row, index) => {
-    const name = row[nameIndex]?.trim();
+    const name = (nameIndex === undefined ? '' : row[nameIndex]?.trim())
+      || (commonNameIndex === undefined ? '' : row[commonNameIndex]?.trim())
+      || [firstNameIndex === undefined ? '' : row[firstNameIndex]?.trim(), lastNameIndex === undefined ? '' : row[lastNameIndex]?.trim()]
+        .filter(Boolean)
+        .join(' ');
     const club = clubIndex === undefined ? '' : row[clubIndex]?.trim() ?? '';
     const originClub = originClubIndex === undefined ? '' : row[originClubIndex]?.trim() ?? '';
     const sourcePlayerId = sourcePlayerIdIndex === undefined ? '' : row[sourcePlayerIdIndex]?.trim() ?? '';
     const ratingText = ratingIndex === undefined ? '' : row[ratingIndex]?.trim() ?? '';
     const ratingMatch = ratingText.replace(/,/g, '.').match(/-?\d+(?:\.\d+)?/);
-    const rating = ratingMatch ? Number(ratingMatch[0]) : 0;
+    const parsedRating = ratingMatch ? Number(ratingMatch[0]) : 0;
+    // 99 is reserved for an in-career all-time great progression unlock.
+    const rating = parsedRating > 0 ? Math.min(98, parsedRating) : 0;
+    const declaredSource = ratingSourceIndex === undefined ? '' : row[ratingSourceIndex]?.trim() ?? '';
+    const edition = editionIndex === undefined ? '' : row[editionIndex]?.trim() ?? '';
+    const ratingSource = declaredSource
+      || (['fmb_abi', 'abi'].some((key) => normalized.includes(key)) ? 'FMB ABI' : (/fc\s?27/i.test(edition) ? 'EA SPORTS FC 27' : ''));
+    const isFc27Source = /fc\s?27/i.test(`${ratingSource} ${edition}`);
     const gender = genderIndex === undefined ? '' : row[genderIndex]?.trim().toLowerCase() ?? '';
     const hexagon = {};
     for (const [key, idx] of Object.entries(hexIdx)) {
@@ -139,14 +158,19 @@ export function parseRosterCsv(text, limit = MAX_DRAFT_POOL) {
       if (idx !== undefined && Number(row[idx])) attributes[key] = Number(row[idx]);
     }
     return {
-      id: sourcePlayerId ? `fm26-${slug(sourcePlayerId)}` : `${slug(name || `player-${index + 1}`)}-${slug(club || 'club')}-${index + 1}`,
+      id: sourcePlayerId ? `${isFc27Source ? 'fc27' : 'fm26'}-${slug(sourcePlayerId)}` : `${slug(name || `player-${index + 1}`)}-${slug(club || 'club')}-${index + 1}`,
       name,
       club,
       ...(originClub ? { originClub } : {}),
       position: positionIndex === undefined ? '' : row[positionIndex]?.trim() ?? '',
+      ...(alternatePositionsIndex === undefined || !row[alternatePositionsIndex]?.trim() ? {} : {
+        alternatePositions: row[alternatePositionsIndex].split(/[;,\s]+/).map((position) => position.trim()).filter(Boolean),
+      }),
       coach: coachIndex === undefined ? '' : row[coachIndex]?.trim() ?? '',
       rating,
+      _sortRating: parsedRating,
       ...(ratingSource ? { ratingSource } : {}),
+      ...(snapshotDateIndex === undefined || !row[snapshotDateIndex]?.trim() ? {} : { ratingSnapshotDate: row[snapshotDateIndex].trim() }),
       ...(sourcePlayerId ? { sourcePlayerId } : {}),
       ...(potentialIndex === undefined || !row[potentialIndex]?.trim() ? {} : { potential: Number(row[potentialIndex].trim()) || 0 }),
       ...(nationalityIndex === undefined || !row[nationalityIndex]?.trim() ? {} : { nationality: row[nationalityIndex].trim() }),
@@ -165,8 +189,8 @@ export function parseRosterCsv(text, limit = MAX_DRAFT_POOL) {
   if (players.length > limit && ratingIndex === undefined) {
     throw new Error(`CSV enthält mehr als ${limit} Spieler und keine Bewertungs-Spalte (overall, rating oder current ability).`);
   }
-  return (ratingIndex === undefined ? players : players.sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name)))
-    .slice(0, limit).map(({ gender: _gender, ...player }) => player);
+  return (ratingIndex === undefined ? players : players.sort((a, b) => b._sortRating - a._sortRating || a.name.localeCompare(b.name)))
+    .slice(0, limit).map(({ gender: _gender, _sortRating: _discardedSortRating, ...player }) => player);
 }
 
 export function mergeRosterPools(existingPlayers = [], addedPlayers = [], limit = MAX_DRAFT_POOL) {
@@ -218,6 +242,16 @@ export function canManagerAutoDraft(activeManager, adminName) {
   return Boolean(activeManager && activeManager.managerName === adminName);
 }
 
+function classifyDraftPositionBucket(position = '') {
+  const raw = String(position || '').trim().toUpperCase();
+  if (!raw) return 'ANY';
+  const primary = raw.split(/[,/]/)[0].trim();
+  if (primary === 'GK' || primary === 'TW') return 'GK';
+  if (['CB', 'LB', 'RB', 'LWB', 'RWB', 'IV', 'LV', 'RV', 'D', 'DEF', 'DC', 'DL', 'DR', 'WB'].some((k) => primary === k || primary.startsWith(`${k} `))) return 'DEF';
+  if (['ST', 'CF', 'LW', 'RW', 'SS', 'RF', 'LF', 'AML', 'AMR', 'FW', 'ATT'].some((k) => primary === k || primary.startsWith(`${k} `))) return 'FWD';
+  return 'MID';
+}
+
 export function autoDraftAllPicks(teams, order, existingPicks = [], players = [], now = () => new Date().toISOString()) {
   const picks = [...existingPicks];
   if (!Array.isArray(order) || order.length === 0 || !Array.isArray(players) || players.length === 0) {
@@ -230,14 +264,62 @@ export function autoDraftAllPicks(teams, order, existingPicks = [], players = []
   const teamById = new Map(teams.map((team) => [team.id, team]));
   const timestamp = now();
   const targetPicks = getDraftTargetPicks(order.length, players.length);
+  const hasPositions = remaining.some((p) => Boolean(p.position));
+  const teamCounts = new Map();
+  const getCounts = (tid) => {
+    if (!teamCounts.has(tid)) teamCounts.set(tid, { GK: 0, DEF: 0, MID: 0, FWD: 0, ANY: 0, total: 0 });
+    return teamCounts.get(tid);
+  };
+  for (const pk of picks) {
+    const c = getCounts(pk.teamId);
+    const b = classifyDraftPositionBucket(pk.position);
+    c[b] += 1;
+    c.total += 1;
+  }
 
-  for (const player of remaining) {
-    if (picks.length >= targetPicks) break;
+  const MAX_CAPS = { GK: 3, DEF: 10, MID: 10, FWD: 9 };
+
+  while (picks.length < targetPicks && remaining.length > 0) {
     const round = Math.floor(picks.length / order.length);
     const offset = picks.length % order.length;
     const teamId = order[round % 2 === 0 ? offset : order.length - 1 - offset];
     const team = teamById.get(teamId);
     if (!team) break;
+
+    let chosenIdx = -1;
+    if (!hasPositions) {
+      chosenIdx = 0;
+    } else {
+      const counts = getCounts(teamId);
+      // Ensure every club secures at least 1 GK by round 10 and 2 GKs by round 22 if available
+      const needGkNow = (counts.GK === 0 && round >= 9) || (counts.GK < 2 && round >= 21);
+      if (needGkNow) {
+        chosenIdx = remaining.findIndex((p) => classifyDraftPositionBucket(p.position) === 'GK');
+      }
+      // Otherwise pick highest-rated player respecting position caps (strictly max 3 GK, balanced DEF/MID/FWD)
+      if (chosenIdx < 0) {
+        chosenIdx = remaining.findIndex((p) => {
+          const b = classifyDraftPositionBucket(p.position);
+          if (b === 'ANY') return true;
+          return counts[b] < MAX_CAPS[b];
+        });
+      }
+      // Soft fallback if DEF/MID/FWD caps are saturated: still NEVER draft >3 GKs if any outfield player exists
+      if (chosenIdx < 0) {
+        chosenIdx = remaining.findIndex((p) => {
+          const b = classifyDraftPositionBucket(p.position);
+          return b !== 'GK' || counts.GK < MAX_CAPS.GK;
+        });
+      }
+      if (chosenIdx < 0) chosenIdx = 0;
+    }
+
+    const [player] = remaining.splice(chosenIdx, 1);
+    const counts = getCounts(teamId);
+    const bucket = classifyDraftPositionBucket(player.position);
+    counts[bucket] += 1;
+    counts.total += 1;
+
     picks.push({
       playerId: player.id,
       playerName: player.name,
@@ -253,6 +335,43 @@ export function autoDraftAllPicks(teams, order, existingPicks = [], players = []
     drafted.add(player.id);
   }
   return picks;
+}
+
+/**
+ * Chooses ONE balanced pick for a CPU team (same rules as autoDraftAllPicks):
+ * best available rating, position caps (max 3 GK), at least 1 GK by round 10 and 2 GK by round 22.
+ */
+export function chooseBalancedCpuPick(team, existingPicks = [], players = []) {
+  if (!team || !Array.isArray(players) || players.length === 0) return null;
+  const drafted = new Set((existingPicks || []).map((pick) => pick.playerId));
+  const remaining = players
+    .filter((player) => !drafted.has(player.id))
+    .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0) || String(a.name).localeCompare(String(b.name)));
+  if (!remaining.length) return null;
+  if (!remaining.some((p) => Boolean(p.position))) return remaining[0];
+
+  const counts = { GK: 0, DEF: 0, MID: 0, FWD: 0, ANY: 0, total: 0 };
+  for (const pick of existingPicks || []) {
+    if (pick.teamId !== team.id) continue;
+    counts[classifyDraftPositionBucket(pick.position)] += 1;
+    counts.total += 1;
+  }
+  const round = counts.total;
+  const MAX_CAPS = { GK: 3, DEF: 10, MID: 10, FWD: 9 };
+  const needGkNow = (counts.GK === 0 && round >= 9) || (counts.GK < 2 && round >= 21);
+  let chosenIdx = -1;
+  if (needGkNow) chosenIdx = remaining.findIndex((p) => classifyDraftPositionBucket(p.position) === 'GK');
+  if (chosenIdx < 0) {
+    chosenIdx = remaining.findIndex((p) => {
+      const b = classifyDraftPositionBucket(p.position);
+      return b === 'ANY' || counts[b] < MAX_CAPS[b];
+    });
+  }
+  if (chosenIdx < 0) {
+    chosenIdx = remaining.findIndex((p) => classifyDraftPositionBucket(p.position) !== 'GK' || counts.GK < MAX_CAPS.GK);
+  }
+  if (chosenIdx < 0) chosenIdx = 0;
+  return remaining[chosenIdx];
 }
 
 export function shuffle(values, random = Math.random) {

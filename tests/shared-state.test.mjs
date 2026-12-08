@@ -77,29 +77,17 @@ test('shared API persists state, tracks browser managers, and blocks runtime fil
     });
     assert.equal(seeded.status, 200);
 
-    const pesSyncResp = await fetch(`${base}/api/pes-sync`, {
+    const removedPesSync = await fetch(`${base}/api/pes-sync`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        source: 'sider-lua-bridge',
-        fixtureId: '2026/27-r1-t1-t2',
-        homeTeamId: 't1',
-        awayTeamId: 't2',
-        homeScore: 4,
-        awayScore: 2,
-      }),
+      body: JSON.stringify({ fixtureId: '2026/27-r1-t1-t2', homeScore: 4, awayScore: 2 }),
     });
-    assert.equal(pesSyncResp.status, 200);
-    const pesSyncJson = await pesSyncResp.json();
-    assert.equal(pesSyncJson.ok, true);
-    assert.equal(pesSyncJson.syncRecord.homeScore, 4);
-    assert.equal(pesSyncJson.syncRecord.awayScore, 2);
+    assert.equal(removedPesSync.status, 404);
 
-    const updatedState = await fetch(`${base}/api/state`).then((r) => r.json());
-    assert.equal(updatedState.state.league.schedule[0].status, 'completed');
-    assert.equal(updatedState.state.league.schedule[0].homeScore, 4);
-    assert.equal(updatedState.state.league.matchHistory.length, 1);
-    assert.ok(updatedState.state.league.news.length >= 1);
+    const exportResp = await fetch(`${base}/api/career/export-package`);
+    assert.equal(exportResp.status, 200);
+    const exported = await exportResp.json();
+    assert.equal(exported.state.league.name, 'Career Premier');
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     await rm(dir, { recursive: true, force: true });

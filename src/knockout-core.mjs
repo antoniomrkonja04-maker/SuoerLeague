@@ -269,6 +269,8 @@ function advanceWinner(knockout, match) {
       seed: winnerEntry.seed,
       homeScore: match.homeScore,
       awayScore: match.awayScore,
+      penaltyScore: match.penaltyScore ? { home: match.penaltyScore.home, away: match.penaltyScore.away } : null,
+      decidedBy: match.decidedBy || 'regular',
       runnerUpTeamId: match.winnerTeamId === match.home?.teamId ? match.away?.teamId : match.home?.teamId,
       runnerUpTeamName: match.winnerTeamId === match.home?.teamId ? match.away?.teamName : match.home?.teamName,
     };
@@ -288,6 +290,19 @@ function advanceWinner(knockout, match) {
   if (targetMatch.home && targetMatch.away && targetMatch.status === 'pending') {
     targetMatch.status = 'scheduled';
   }
+}
+
+export function findKnockoutMatch(league, matchId) {
+  const ko = league?.knockout;
+  if (!ko?.rounds || !matchId) return null;
+  const allMatches = [
+    ...(ko.rounds.playoffs ?? []),
+    ...(ko.rounds.r16 ?? []),
+    ...(ko.rounds.qf ?? []),
+    ...(ko.rounds.sf ?? []),
+    ...(ko.rounds.final ?? []),
+  ];
+  return allMatches.find((m) => m.id === matchId) || null;
 }
 
 export function getNextKnockoutRoundKey(knockout) {
@@ -340,7 +355,7 @@ export function simulateEntireKnockout(league, { allowIncomplete = false } = {})
   return { league: current.league, knockout: current.knockout, simulatedCount: totalSimulated };
 }
 
-export function recordKnockoutMatchScore(league, matchId, homeScore, awayScore) {
+export function recordKnockoutMatchScore(league, matchId, homeScore, awayScore, options = {}) {
   const ensured = ensureKnockoutBracket(league, { allowIncomplete: true });
   if (ensured.error && ensured.locked) return ensured;
   if (ensured.error) return ensured;
@@ -349,9 +364,26 @@ export function recordKnockoutMatchScore(league, matchId, homeScore, awayScore) 
   if (!Number.isInteger(h) || !Number.isInteger(a) || h < 0 || a < 0 || h > 99 || a > 99) {
     return { error: 'Bitte gültige Tore zwischen 0 und 99 eingeben.' };
   }
-  if (h === a) {
+
+  const rawPen = options?.penaltyScore || null;
+  let normalizedPen = null;
+  if (rawPen && rawPen.home != null && rawPen.away != null) {
+    const ph = Number(rawPen.home);
+    const pa = Number(rawPen.away);
+    if (!Number.isInteger(ph) || !Number.isInteger(pa) || ph < 0 || pa < 0 || ph === pa) {
+      return { error: 'Ungültiges Elfmeterschießen-Ergebnis (es muss einen Sieger geben).' };
+    }
+    normalizedPen = {
+      home: ph,
+      away: pa,
+      kicks: Array.isArray(rawPen.kicks) ? rawPen.kicks.map((k) => ({ ...k })) : [],
+    };
+  }
+
+  if (h === a && !normalizedPen) {
     return { error: 'In der K.-o.-Phase muss es einen Sieger geben (kein Unentschieden).' };
   }
+
   const next = structuredClone(ensured.league);
   const ko = next.knockout;
   const allMatches = [
@@ -367,7 +399,21 @@ export function recordKnockoutMatchScore(league, matchId, homeScore, awayScore) 
 
   match.homeScore = h;
   match.awayScore = a;
-  match.winnerTeamId = h > a ? match.home.teamId : match.away.teamId;
+  if (h === a && normalizedPen) {
+    match.penaltyScore = normalizedPen;
+    match.extraTime = true;
+    match.decidedBy = 'penalties';
+    match.winnerTeamId = normalizedPen.home > normalizedPen.away ? match.home.teamId : match.away.teamId;
+  } else {
+    match.penaltyScore = null;
+    match.extraTime = Boolean(options?.extraTime);
+    match.decidedBy = options?.extraTime ? 'extra-time' : 'regular';
+    match.winnerTeamId = h > a ? match.home.teamId : match.away.teamId;
+  }
+  if (options?.liveStats) match.liveStats = structuredClone(options.liveStats);
+  if (Array.isArray(options?.events)) match.events = structuredClone(options.events);
+  if (options?.manOfTheMatch) match.manOfTheMatch = structuredClone(options.manOfTheMatch);
+  if (options?.syncedVia) match.syncedVia = options.syncedVia;
   match.status = 'completed';
   advanceWinner(ko, match);
 

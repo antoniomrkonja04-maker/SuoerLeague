@@ -1,0 +1,376 @@
+{
+  "schema": "super-league-match-pack-v1",
+  "generatedAt": "2026-11-25T17:23:35.698Z",
+  "lobbyCode": "SL-KC3H",
+  "fixtureId": "2026/27-r53-club-1-club-7",
+  "round": 53,
+  "hostSide": "home",
+  "home": {
+    "teamId": "club-1",
+    "teamName": "Manchester City",
+    "managerName": "Manager 2",
+    "formation": "4-3-3",
+    "tacticalPreset": "gegenpressing",
+    "overall": 91,
+    "starters": [
+      {
+        "slot": "GK",
+        "playerId": "fm26-fm26-fc-240709",
+        "name": "Bote Baku",
+        "position": "RW",
+        "rating": 90,
+        "shirtNumber": 17
+      },
+      {
+        "slot": "LB",
+        "playerId": "fm26-fm26-fc-211688",
+        "name": "Gayà",
+        "position": "LB",
+        "rating": 88,
+        "shirtNumber": 2
+      },
+      {
+        "slot": "LCB",
+        "playerId": "fm26-fm26-fc-229905",
+        "name": "Abdülkerim Bardakcı",
+        "position": "CB",
+        "rating": 82,
+        "shirtNumber": 15
+      },
+      {
+        "slot": "RCB",
+        "playerId": "fm26-37047745",
+        "name": "Frenkie de Jong",
+        "position": "MC, DM",
+        "rating": 92,
+        "shirtNumber": 13
+      },
+      {
+        "slot": "RB",
+        "playerId": "fm26-fm26-fc-222542",
+        "name": "Manolis Saliakas",
+        "position": "RB",
+        "rating": 85,
+        "shirtNumber": 25
+      },
+      {
+        "slot": "LCM",
+        "playerId": "fm26-fm26-fc-231913",
+        "name": "Fredrik Aursnes",
+        "position": "CM",
+        "rating": 92,
+        "shirtNumber": 8
+      },
+      {
+        "slot": "DM",
+        "playerId": "fm26-49056243",
+        "name": "Eduardo Camavinga",
+        "position": "DM",
+        "rating": 98,
+        "shirtNumber": 6
+      },
+      {
+        "slot": "RCM",
+        "playerId": "fm26-fm26-fc-231969",
+        "name": "Ruslan Malinovskyi",
+        "position": "CM",
+        "rating": 88,
+        "shirtNumber": 4
+      },
+      {
+        "slot": "LW",
+        "playerId": "fm26-7458500",
+        "name": "Lionel Messi",
+        "position": "AMR, AMC, ST",
+        "rating": 99,
+        "shirtNumber": 19
+      },
+      {
+        "slot": "ST",
+        "playerId": "fm26-fm26-fc-238794",
+        "name": "Vini Jr.",
+        "position": "LW",
+        "rating": 92,
+        "shirtNumber": 7
+      },
+      {
+        "slot": "RW",
+        "playerId": "fm26-85139014",
+        "name": "Kylian Mbappé",
+        "position": "AML, ST",
+        "rating": 99,
+        "shirtNumber": 9
+      }
+    ],
+    "bench": [
+      {
+        "playerId": "fm26-29232937",
+        "name": "Jude Bellingham",
+        "position": "MC",
+        "rating": 89,
+        "shirtNumber": 18
+      },
+      {
+        "playerId": "fm26-67260204",
+        "name": "Oihan Sancet",
+        "position": "MC, AMC",
+        "rating": 94,
+        "shirtNumber": 10
+      },
+      {
+        "playerId": "fm26-18077264",
+        "name": "Youri Tielemans",
+        "position": "MC, DM, AMC",
+        "rating": 89,
+        "shirtNumber": 14
+      },
+      {
+        "playerId": "fm26-19220266",
+        "name": "Gabriel Jesus",
+        "position": "ST",
+        "rating": 92,
+        "shirtNumber": 11
+      },
+      {
+        "playerId": "fm26-67296654",
+        "name": "Alejandro Balde",
+        "position": "DL, WBL",
+        "rating": 89,
+        "shirtNumber": 1
+      },
+      {
+        "playerId": "fm26-fm26-fc-236822",
+        "name": "Gabriel Gudmundsson",
+        "position": "LB",
+        "rating": 89,
+        "shirtNumber": 3
+      },
+      {
+        "playerId": "fm26-fm26-fc-254817",
+        "name": "Maximiliano Araújo",
+        "position": "LW",
+        "rating": 86,
+        "shirtNumber": 22
+      },
+      {
+        "playerId": "fm26-83111483",
+        "name": "Rafael Leão",
+        "position": "AML, ST",
+        "rating": 84,
+        "shirtNumber": 20
+      },
+      {
+        "playerId": "fm26-fm26-fc-226456",
+        "name": "Fornals",
+        "position": "DM",
+        "rating": 83,
+        "shirtNumber": 5
+      },
+      {
+        "playerId": "fm26-fm26-fc-203980",
+        "name": "Konstantinos Fortounis",
+        "position": "Al Khaleej",
+        "rating": 84,
+        "shirtNumber": 12
+      },
+      {
+        "playerId": "fm26-fm26-fc-268756",
+        "name": "Daniele Casiraghi",
+        "position": "CM",
+        "rating": 85,
+        "shirtNumber": 16
+      },
+      {
+        "playerId": "fm26-fm26-fc-239744",
+        "name": "Michaël Cuisance",
+        "position": "CM",
+        "rating": 86,
+        "shirtNumber": 21
+      }
+    ]
+  },
+  "away": {
+    "teamId": "club-7",
+    "teamName": "Real Madrid",
+    "managerName": "Admin",
+    "formation": "4-3-3",
+    "tacticalPreset": "gegenpressing",
+    "overall": 95,
+    "starters": [
+      {
+        "slot": "GK",
+        "playerId": "fm26-fm26-fc-204485",
+        "name": "Riyad Mahrez",
+        "position": "RW",
+        "rating": 99,
+        "shirtNumber": 7
+      },
+      {
+        "slot": "LB",
+        "playerId": "fm26-fm26-fc-208364",
+        "name": "Clinton Mata",
+        "position": "CB",
+        "rating": 93,
+        "shirtNumber": 4
+      },
+      {
+        "slot": "LCB",
+        "playerId": "fm26-28106491",
+        "name": "Declan Rice",
+        "position": "MC, DM",
+        "rating": 99,
+        "shirtNumber": 6
+      },
+      {
+        "slot": "RCB",
+        "playerId": "fm26-fm26-fc-253109",
+        "name": "Joey Veerman",
+        "position": "CM",
+        "rating": 98,
+        "shirtNumber": 8
+      },
+      {
+        "slot": "RB",
+        "playerId": "fm26-fm26-fc-257470",
+        "name": "Anthony Elanga",
+        "position": "RW",
+        "rating": 97,
+        "shirtNumber": 11
+      },
+      {
+        "slot": "LCM",
+        "playerId": "fm26-fm26-fc-273018",
+        "name": "Andrey Santos",
+        "position": "CM",
+        "rating": 96,
+        "shirtNumber": 13
+      },
+      {
+        "slot": "DM",
+        "playerId": "fm26-2000125958",
+        "name": "Pablo Barrios",
+        "position": "MC, DM",
+        "rating": 93,
+        "shirtNumber": 1
+      },
+      {
+        "slot": "RCM",
+        "playerId": "fm26-fm26-fc-235353",
+        "name": "Ismaïla Sarr",
+        "position": "Crystal Palace",
+        "rating": 92,
+        "shirtNumber": 19
+      },
+      {
+        "slot": "LW",
+        "playerId": "fm26-fm26-fc-264001",
+        "name": "Oğuz Aydın",
+        "position": "LW",
+        "rating": 92,
+        "shirtNumber": 17
+      },
+      {
+        "slot": "ST",
+        "playerId": "fm26-fm26-fc-254117",
+        "name": "Maximilian Beier",
+        "position": "ST",
+        "rating": 97,
+        "shirtNumber": 9
+      },
+      {
+        "slot": "RW",
+        "playerId": "fm26-fm26-fc-245253",
+        "name": "Leandro Barreiro",
+        "position": "CM",
+        "rating": 92,
+        "shirtNumber": 2
+      }
+    ],
+    "bench": [
+      {
+        "playerId": "fm26-fm26-fc-215270",
+        "name": "Lucas Zelarayán",
+        "position": "Belgrano de Córdoba",
+        "rating": 91,
+        "shirtNumber": 18
+      },
+      {
+        "playerId": "fm26-37063644",
+        "name": "Jurriën Timber",
+        "position": "DR, DL",
+        "rating": 87,
+        "shirtNumber": 3
+      },
+      {
+        "playerId": "fm26-fm26-fc-246646",
+        "name": "Maxence Caqueret",
+        "position": "CM",
+        "rating": 88,
+        "shirtNumber": 5
+      },
+      {
+        "playerId": "fm26-fm26-fc-252037",
+        "name": "Fábio Silva",
+        "position": "ST",
+        "rating": 86,
+        "shirtNumber": 20
+      },
+      {
+        "playerId": "fm26-fm26-fc-264174",
+        "name": "Juanlu Sánchez",
+        "position": "RB",
+        "rating": 88,
+        "shirtNumber": 16
+      },
+      {
+        "playerId": "fm26-fm26-fc-247679",
+        "name": "Victor Boniface",
+        "position": "ST",
+        "rating": 84,
+        "shirtNumber": 10
+      },
+      {
+        "playerId": "fm26-fm26-fc-212523",
+        "name": "Anderson Talisca",
+        "position": "Fenerbahçe SK",
+        "rating": 84,
+        "shirtNumber": 25
+      },
+      {
+        "playerId": "fm26-fm26-fc-211784",
+        "name": "Neal Maupay",
+        "position": "ST",
+        "rating": 87,
+        "shirtNumber": 12
+      },
+      {
+        "playerId": "fm26-fm26-fc-257919",
+        "name": "Rocco Reitz",
+        "position": "CM",
+        "rating": 84,
+        "shirtNumber": 14
+      },
+      {
+        "playerId": "fm26-fm26-fc-217338",
+        "name": "Jari Vandeputte",
+        "position": "CM",
+        "rating": 85,
+        "shirtNumber": 15
+      },
+      {
+        "playerId": "fm26-fm26-fc-254579",
+        "name": "Lucas Da Cunha",
+        "position": "DM",
+        "rating": 85,
+        "shirtNumber": 21
+      },
+      {
+        "playerId": "fm26-fm26-fc-203864",
+        "name": "Bruno Zuculini",
+        "position": "CM",
+        "rating": 85,
+        "shirtNumber": 22
+      }
+    ]
+  }
+}
