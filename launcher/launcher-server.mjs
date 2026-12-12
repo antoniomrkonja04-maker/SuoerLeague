@@ -1545,6 +1545,16 @@ export function createLauncherServer({
     }
 
     const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const rawUrl = String(request.url || '');
+    if (
+      relative.includes('\\') ||
+      /%5c/i.test(rawUrl) ||
+      /(^|[\\/])\.\.([\\/]|$)/.test(relative)
+    ) {
+      response.writeHead(403, { ...SECURITY_HEADERS, 'content-type': 'text/plain; charset=utf-8' });
+      response.end('Forbidden');
+      return;
+    }
     const targetFile = path.resolve(resolvedUiDir, relative);
     if (!targetFile.startsWith(`${resolvedUiDir}${path.sep}`)) {
       response.writeHead(403, { ...SECURITY_HEADERS, 'content-type': 'text/plain; charset=utf-8' });

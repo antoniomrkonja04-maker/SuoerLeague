@@ -87,7 +87,7 @@ function buildWave3League({ humanIndices = [0, 1], currentDate = '2026-08-05' } 
     budget: 260,
   }));
 
-  const positions = ['GK', 'LB', 'CB', 'CB', 'RB', 'DM', 'CM', 'CM', 'LW', 'RW', 'ST', 'ST', 'CM', 'CB', 'GK', 'LW'];
+  const positions = ['GK', 'LB', 'CB', 'CB', 'RB', 'DM', 'CM', 'CM', 'LW', 'RW', 'ST', 'ST', 'CM', 'CB', 'GK', 'LW', 'RB', 'ST'];
   const players = [];
   const picks = [];
   const contracts = {};

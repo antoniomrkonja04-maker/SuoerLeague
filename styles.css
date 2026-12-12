@@ -11858,21 +11858,10 @@ body[data-state="app"] .app-shell {
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
 }
 
-/* Smooth Prompt-Motion View Entrance (backwards + transform: none so position: fixed modals are never trapped) */
+/* View entrance transitions are handled cleanly by .view-root.sl-view-entering in styles-animations.css */
 .view-root > section,
 .view-root > div {
-  animation: slViewSpringIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-@keyframes slViewSpringIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
+  animation: none;
 }
 
 /* ==========================================================================

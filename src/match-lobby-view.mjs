@@ -1,6 +1,7 @@
 import { icon } from './icons.mjs';
 import { calculateTeamPesStrength } from './pes-core.mjs';
 import { isLeagueHost } from './squad-core.mjs';
+import { renderClubCrest } from './club-crests.mjs';
 import {
   buildLauncherDeepLink,
   getLobbyList,
@@ -94,7 +95,39 @@ function renderTeamOptions(teams, selectedId) {
   return parts.join('');
 }
 
+function renderStrengthComparisonBar(homeStrength, awayStrength) {
+  const metrics = [
+    { key: 'ATT', h: Number(homeStrength?.attack || 78), a: Number(awayStrength?.attack || 78) },
+    { key: 'MID', h: Number(homeStrength?.midfield || 78), a: Number(awayStrength?.midfield || 78) },
+    { key: 'DEF', h: Number(homeStrength?.defense || 78), a: Number(awayStrength?.defense || 78) },
+  ];
+  return `
+    <div class="ml-strength-compare" aria-label="Teamstärken-Vergleich">
+      ${metrics.map((m) => {
+        const total = Math.max(1, m.h + m.a);
+        const homePct = Math.round((m.h / total) * 100);
+        const awayPct = 100 - homePct;
+        return `
+          <div class="ml-compare-row">
+            <strong class="ml-compare-num is-home ${m.h >= m.a ? 'is-lead' : ''}">${m.h}</strong>
+            <div class="ml-compare-bar-wrap">
+              <div class="ml-compare-track">
+                <span class="ml-compare-fill is-home" style="width:${homePct}%"></span>
+                <span class="ml-compare-fill is-away" style="width:${awayPct}%"></span>
+              </div>
+              <span class="ml-compare-label">${m.key}</span>
+            </div>
+            <strong class="ml-compare-num is-away ${m.a > m.h ? 'is-lead' : ''}">${m.a}</strong>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
 function renderTeamSlotCard({
+  league,
+  teamObj,
   side,
   teamName,
   managerName,
@@ -115,31 +148,29 @@ function renderTeamSlotCard({
   const isMe = role === side;
   const isOtherParticipant = (side === 'home' && role === 'away') || (side === 'away' && role === 'home');
   const canToggleReady = isPlayable && (isMe || isAdmin || (isCpuSlot && isOtherParticipant)) && lobby.status !== 'completed';
-  const starterNames = (strength.lineup || [])
-    .filter((entry) => entry.player)
-    .slice(0, 4)
-    .map((entry) => `${entry.slot.id} ${entry.player.name.split(' ').at(-1)} (${entry.player.rating})`)
-    .join(' · ');
+  const crestTarget = teamObj || { id: teamId, name: teamName };
 
   return `
-    <article class="ml-player-slot ${ready ? 'is-ready' : ''} ${isHost ? 'is-host-pc' : ''}" data-testid="lobby-slot-${side}">
+    <article class="ml-player-slot ml-arena-slot ${isHome ? 'is-home' : 'is-away'} ${ready ? 'is-ready' : ''} ${isHost ? 'is-host-pc' : ''}" data-testid="lobby-slot-${side}">
       <div class="ml-slot-top">
         <div class="ml-slot-badges">
-          <span class="ml-side-tag">${isHome ? 'HEIMTEAM' : 'GASTTEAM'}</span>
-          ${isHost ? '<span class="ml-host-badge">HOST-PC</span>' : ''}
+          <span class="ml-side-tag">${isHome ? 'HEIM' : 'GAST'}</span>
+          ${isHost ? '<span class="ml-host-badge">HOST</span>' : ''}
         </div>
         <span class="ml-presence-dot ${isOnline || joined ? 'is-online' : ''}">${isOnline ? 'Online' : joined ? 'In Lobby' : 'Offen'}</span>
       </div>
 
-      <div class="ml-slot-identity">
-        <h3>${esc(teamName)}</h3>
-        <p>${esc(managerName)} · ${esc(strength.formation)} · <strong>OVR ${strength.overall}</strong> (ATT ${strength.attack} · MID ${strength.midfield} · DEF ${strength.defense})</p>
-        ${starterNames ? `<small class="ml-slot-lineup">${esc(starterNames)}</small>` : ''}
+      <div class="ml-slot-club-row">
+        <div class="ml-slot-crest">${renderClubCrest(crestTarget, { league, size: 48 })}</div>
+        <div class="ml-slot-identity">
+          <h3>${esc(teamName)}</h3>
+          <p>${esc(managerName)} · ${esc(strength.formation)} · <strong>OVR ${strength.overall}</strong></p>
+        </div>
       </div>
 
       <div class="ml-slot-footer">
         <span class="ml-ready-pill ${ready ? 'is-ready' : ''}">
-          ${ready ? `${icon('check', { size: 13 })} Bereit` : 'Noch nicht bereit'}
+          ${ready ? `${icon('check', { size: 13 })} Bereit` : 'Wartet auf Bereit'}
         </span>
         ${canToggleReady ? `
           <button
@@ -149,7 +180,7 @@ function renderTeamSlotCard({
             data-lobby-id="${esc(lobby.id)}"
             data-side="${side}"
           >
-            ${ready ? 'Bereit aufheben' : (isMe ? 'Ich bin bereit' : `${isHome ? 'Heim' : 'Gast'} bereit setzen`)}
+            ${ready ? 'Bereit aufheben' : (isMe ? 'Ich bin bereit' : `${isHome ? 'Heim' : 'Gast'} bereit`)}
           </button>
         ` : ''}
       </div>
@@ -232,8 +263,7 @@ export function renderMatchLobbyView({
     const meta = STATUS_META[l.status] || STATUS_META.open;
     const specCount = (l.spectatorIds || []).length;
     const isSelected = activeLobby?.id === l.id;
-    const role = getManagerRoleInLobby(l, activeManagerTeamId);
-    const modeLabel = l.isFriendly || !l.fixtureId ? 'Freies 1v1 · ' : (l.round ? `ST ${l.round} · ` : '');
+    const modeLabel = l.isFriendly || !l.fixtureId ? 'Freies 1v1' : (l.round ? `ST ${l.round}` : 'Liga');
     return `
       <button
         type="button"
@@ -247,14 +277,13 @@ export function renderMatchLobbyView({
         </div>
         <strong>${esc(l.homeTeamName)} <i>vs</i> ${esc(l.awayTeamName)}</strong>
         <small>
-          ${modeLabel}Host: ${l.hostSide === 'away' ? esc(l.awayManagerName) : esc(l.homeManagerName)}
-          ${l.finalScore ? ` · Endstand ${l.finalScore.home}:${l.finalScore.away}` : ''}
+          ${modeLabel} · Host: ${l.hostSide === 'away' ? esc(l.awayManagerName) : esc(l.homeManagerName)}
+          ${l.finalScore ? ` · ${l.finalScore.home}:${l.finalScore.away}` : ''}
           ${specCount ? ` · ${specCount} Zuschauer` : ''}
-          ${role === 'none' && l.status !== 'completed' ? ' · Zum Zuschauen klicken' : ''}
         </small>
       </button>
     `;
-  }).join('') : '<div class="ml-empty-list">Noch keine aktive 1v1-Lobby — erstelle links direkt ein freies 1v1-Match oder öffne ein Ligaspiel.</div>';
+  }).join('') : '<div class="ml-empty-list">Noch keine aktive 1v1-Lobby — erstelle rechts ein Match oder öffne ein Ligaspiel.</div>';
 
   let roomHtml = '';
   if (activeLobby) {
@@ -293,12 +322,12 @@ export function renderMatchLobbyView({
     const isFriendlyLobby = Boolean(activeLobby.isFriendly || !activeLobby.fixtureId);
 
     roomHtml = `
-      <section class="panel ml-room" data-testid="active-match-lobby" data-lobby-code="${esc(activeLobby.code)}">
+      <section class="panel ml-room ml-broadcast-arena" data-testid="active-match-lobby" data-lobby-code="${esc(activeLobby.code)}">
         <header class="ml-room-head">
           <div>
             <div class="ml-room-kicker">
               <span class="ml-status-badge ${meta.tone}">${esc(meta.label)}</span>
-              ${isFriendlyLobby ? '<span>FREIES 1v1 ONLINE-MATCH</span>' : (activeLobby.round ? `<span>SPIELTAG ${activeLobby.round}</span>` : '<span>1v1 ONLINE-MATCH</span>')}
+              ${isFriendlyLobby ? '<span>FREIES 1v1</span>' : (activeLobby.round ? `<span>SPIELTAG ${activeLobby.round}</span>` : '<span>1v1 LIGA-MATCH</span>')}
               ${activeLobby.date ? `<span>· ${esc(activeLobby.date)}</span>` : ''}
             </div>
             <h2>${esc(activeLobby.homeTeamName)} <span>vs</span> ${esc(activeLobby.awayTeamName)}</h2>
@@ -308,13 +337,13 @@ export function renderMatchLobbyView({
             <small>RAUMCODE</small>
             <div class="ml-code-actions">
               <strong class="ml-code-value" data-testid="lobby-room-code">${esc(activeLobby.code)}</strong>
-              <button type="button" class="button light small" data-action="copy-lobby-code" data-code="${esc(activeLobby.code)}">Kopieren</button>
+              <button type="button" class="button light small" data-action="copy-lobby-code" data-code="${esc(activeLobby.code)}">${icon('copy', { size: 13 })} <span>Kopieren</span></button>
               ${role === 'none' && activeLobby.status !== 'completed' ? `
                 <button type="button" class="button primary small" data-action="spectate-match-lobby" data-lobby-id="${esc(activeLobby.id)}">
-                  ${icon('eye', { size: 13 })} <span>Als Zuschauer beitreten</span>
+                  ${icon('eye', { size: 13 })} <span>Zuschauen</span>
                 </button>
               ` : role === 'spectator' ? `
-                <button type="button" class="button light small" data-action="leave-match-lobby" data-lobby-id="${esc(activeLobby.id)}">Zuschauen beenden</button>
+                <button type="button" class="button light small" data-action="leave-match-lobby" data-lobby-id="${esc(activeLobby.id)}">Beenden</button>
               ` : ''}
             </div>
           </div>
@@ -322,35 +351,11 @@ export function renderMatchLobbyView({
 
         ${renderStatusStepper(activeLobby.status)}
 
-        <!-- Flexible Host Selection (Upload-friendly) -->
-        <div class="ml-host-bar">
-          <div class="ml-host-info">
-            <strong>Lobby-Host: ${esc(hostManagerName)}</strong>
-            <small>Die Host-Auswahl organisiert die Lobby. Sie baut keine FIFA-Netzwerkverbindung auf.</small>
-          </div>
-          ${activeLobbyPlayable && (isParticipant || isAdmin) && activeLobby.status !== 'completed' ? `
-            <div class="ml-host-switch" role="group" aria-label="Match-Host wählen">
-              <button
-                type="button"
-                class="ml-seg-btn ${activeLobby.hostSide === 'home' ? 'is-active' : ''}"
-                data-action="set-lobby-host-side"
-                data-lobby-id="${esc(activeLobby.id)}"
-                data-host-side="home"
-              >Heim hostet (${esc(activeLobby.homeManagerName)})</button>
-              <button
-                type="button"
-                class="ml-seg-btn ${activeLobby.hostSide === 'away' ? 'is-active' : ''}"
-                data-action="set-lobby-host-side"
-                data-lobby-id="${esc(activeLobby.id)}"
-                data-host-side="away"
-              >Gast hostet (${esc(activeLobby.awayManagerName)})</button>
-            </div>
-          ` : ''}
-        </div>
-
-        <!-- Two Manager Slots -->
-        <div class="ml-slots-grid">
+        <!-- Symmetric Broadcast Matchday Arena -->
+        <div class="ml-slots-grid ml-arena-grid">
           ${renderTeamSlotCard({
+            league,
+            teamObj: homeTeamObj,
             side: 'home',
             teamName: activeLobby.homeTeamName,
             managerName: activeLobby.homeManagerName,
@@ -364,6 +369,8 @@ export function renderMatchLobbyView({
             isCpuSlot: homeIsCpu,
           })}
           ${renderTeamSlotCard({
+            league,
+            teamObj: awayTeamObj,
             side: 'away',
             teamName: activeLobby.awayTeamName,
             managerName: activeLobby.awayManagerName,
@@ -378,12 +385,40 @@ export function renderMatchLobbyView({
           })}
         </div>
 
-        <!-- Parsec + Launcher + Squad Pack + Spectator Links -->
+        <!-- ATT / MID / DEF Segmented Telemetry Comparison -->
+        ${renderStrengthComparisonBar(homeStrength, awayStrength)}
+
+        <!-- Compact Host Switch & Launch Actions -->
+        <div class="ml-host-bar">
+          <div class="ml-host-info">
+            <strong>Lobby-Host: ${esc(hostManagerName)}</strong>
+            <small>Koordiniert Bereitschaft, Parsec-Link &amp; Ergebnis — startet kein FIFA-Online-Spiel.</small>
+          </div>
+          ${activeLobbyPlayable && (isParticipant || isAdmin) && activeLobby.status !== 'completed' ? `
+            <div class="ml-host-switch" role="group" aria-label="Match-Host wählen">
+              <button
+                type="button"
+                class="ml-seg-btn ${activeLobby.hostSide === 'home' ? 'is-active' : ''}"
+                data-action="set-lobby-host-side"
+                data-lobby-id="${esc(activeLobby.id)}"
+                data-host-side="home"
+              >Heim (${esc(activeLobby.homeManagerName)})</button>
+              <button
+                type="button"
+                class="ml-seg-btn ${activeLobby.hostSide === 'away' ? 'is-active' : ''}"
+                data-action="set-lobby-host-side"
+                data-lobby-id="${esc(activeLobby.id)}"
+                data-host-side="away"
+              >Gast (${esc(activeLobby.awayManagerName)})</button>
+            </div>
+          ` : ''}
+        </div>
+
         <div class="ml-launch-panel">
           <div class="ml-launch-head">
             <div>
-              <span class="sl-kicker">SPIELSTATUS &amp; ZUSCHAUER-LINKS</span>
-              <h3>Lobby-Status</h3>
+              <span class="sl-kicker">MATCH-STEUERUNG &amp; EXPORTE</span>
+              <h3>Anpfiff &amp; Links</h3>
             </div>
             <div class="ml-launch-cta-row">
               ${activeLobby.status !== 'completed' && activeLobbyPlayable && (isParticipant || isAdmin) ? `
@@ -399,18 +434,18 @@ export function renderMatchLobbyView({
                 </button>
               ` : ''}
               ${activeLobby.parsecLink && activeLobbyPlayable ? `
-                <a class="button light" href="${esc(activeLobby.parsecLink)}" target="_blank" rel="noopener noreferrer">
-                  ${icon('matches', { size: 14 })} <span>Parsec öffnen</span>
+                <a class="button light small" href="${esc(activeLobby.parsecLink)}" target="_blank" rel="noopener noreferrer">
+                  ${icon('matches', { size: 13 })} <span>Parsec</span>
                 </a>
               ` : ''}
-              ${activeLobbyPlayable ? `<a class="button light small" href="${esc(launcherUrl)}" title="Öffnet den konfigurierten Super League Launcher; stellt selbst kein FIFA-Netplay her">
-                ${icon('hijack', { size: 13 })} <span>Launcher-Link (Phase 2)</span>
+              ${activeLobbyPlayable ? `<a class="button light small" href="${esc(launcherUrl)}" title="Öffnet den konfigurierten Super League Launcher">
+                ${icon('hijack', { size: 13 })} <span>Launcher</span>
               </a>` : ''}
               <button type="button" class="button light small" data-action="download-match-squad-pack" data-lobby-id="${esc(activeLobby.id)}">
-                ${icon('download', { size: 13 })} <span>Squad-Paket (JSON)</span>
+                ${icon('download', { size: 13 })} <span>Squad JSON</span>
               </button>
-              <a class="button light small" href="/api/career/export-fifa16?lobby=${encodeURIComponent(activeLobby.code)}&amp;download=1" title="Exportiert teams.txt, players.txt &amp; teamplayerlinks.txt für RDBM 16 / Creation Master 16">
-                ${icon('fileText', { size: 13 })} <span>FIFA 16 RDBM-Export</span>
+              <a class="button light small" href="/api/career/export-fifa16?lobby=${encodeURIComponent(activeLobby.code)}&amp;download=1" title="Exportiert teams.txt, players.txt &amp; teamplayerlinks.txt für RDBM 16">
+                ${icon('fileText', { size: 13 })} <span>FIFA 16 Export</span>
               </a>
             </div>
           </div>
@@ -418,22 +453,21 @@ export function renderMatchLobbyView({
           ${activeLobbyPlayable && (isParticipant || isAdmin) && activeLobby.status !== 'completed' ? `
             <form class="ml-links-form" data-lobby-links-form="${esc(activeLobby.id)}">
               <label class="ml-field">
-                <span>Parsec Einladungs-Link (Host teilt seinen Parsec-Link)</span>
+                <span>Parsec Einladungs-Link</span>
                 <input type="text" name="parsecLink" value="${esc(activeLobby.parsecLink)}" placeholder="https://parsec.app/g/... oder parsec://...">
               </label>
               <label class="ml-field">
-                <span>Zuschauer-Stream (Discord Go Live / YouTube / Twitch — 0 Extra-Upload für Host!)</span>
-                <input type="text" name="spectatorUrl" value="${esc(activeLobby.spectatorUrl)}" placeholder="https://discord.gg/... oder YouTube-/Twitch-Link">
+                <span>Zuschauer-Stream (Discord / YouTube / Twitch)</span>
+                <input type="text" name="spectatorUrl" value="${esc(activeLobby.spectatorUrl)}" placeholder="https://discord.gg/... oder Stream-Link">
               </label>
-              <button type="submit" class="button light small">Links speichern</button>
+              <button type="submit" class="button light small">Speichern</button>
             </form>
           ` : ''}
 
-          <!-- Spectator Strip + Optional Embedded Player -->
           <div class="ml-spectator-bar">
             <div class="ml-spectator-meta">
               <span>${icon('eye', { size: 14 })} <strong>Zuschauer (${spectators.length}):</strong></span>
-              <span>${spectators.length ? esc(spectators.join(' · ')) : 'Noch keine Zuschauer — andere Manager können jederzeit per Raumcode oder Klick zuschauen.'}</span>
+              <span>${spectators.length ? esc(spectators.join(' · ')) : 'Offen für alle Liga-Manager per Raumcode.'}</span>
             </div>
             ${specEmbed ? `
               <a class="button primary small" href="${esc(specEmbed.externalUrl)}" target="_blank" rel="noopener noreferrer">
@@ -468,7 +502,7 @@ export function renderMatchLobbyView({
           ${!activeLobbyPlayable && activeLobby.status !== 'completed' ? '<p class="ml-stale-lobby-note">Diese Lobby ist nicht mehr aktiv.</p>' : ''}
           ${activeLobby.status === 'completed' ? `
             <p class="ml-result-done">
-              ${icon('check', { size: 15 })} Ergebnis <strong>${esc(activeLobby.homeTeamName)} ${activeLobby.finalScore?.home ?? 0} : ${activeLobby.finalScore?.away ?? 0} ${esc(activeLobby.awayTeamName)}</strong> ${isFriendlyLobby ? 'wurde als freies 1v1-Online-Match bestätigt und in der Match-Historie gespeichert (ohne Einfluss auf die Ligatabelle).' : 'wurde bestätigt und in Ligatabelle, Spielplan &amp; NewsHub gespeichert.'}
+              ${icon('check', { size: 15 })} Ergebnis <strong>${esc(activeLobby.homeTeamName)} ${activeLobby.finalScore?.home ?? 0} : ${activeLobby.finalScore?.away ?? 0} ${esc(activeLobby.awayTeamName)}</strong> ${isFriendlyLobby ? 'wurde als freies 1v1-Online-Match bestätigt und in der Match-Historie gespeichert.' : 'wurde bestätigt und in Ligatabelle, Spielplan &amp; NewsHub gespeichert.'}
               ${proposal?.scorersNote ? `<br><small>Torschützen / Notiz: ${esc(proposal.scorersNote)}</small>` : ''}
             </p>
           ` : `
@@ -512,7 +546,7 @@ export function renderMatchLobbyView({
                   </label>
                 </div>
                 <button type="submit" class="button primary small">
-                  ${icon('send', { size: 13 })} <span>${proposal ? 'Gegenvorschlag / Gleiches Ergebnis senden' : 'Endstand melden'}</span>
+                  ${icon('send', { size: 13 })} <span>${proposal ? 'Gegenvorschlag senden' : 'Endstand melden'}</span>
                 </button>
               </form>
             ` : ''}
@@ -534,31 +568,33 @@ export function renderMatchLobbyView({
     `;
   } else {
     roomHtml = `
-      <section class="panel ml-room ml-room-empty">
-        <span class="sl-kicker">IMMER 1v1 ONLINE SPIELEN</span>
+      <section class="panel ml-room ml-room-empty ml-broadcast-arena">
+        <span class="sl-kicker">MATCHDAY ARENA · 1v1 ONLINE-SYNC</span>
         <h2>Bereit für euer nächstes 1v1-Match?</h2>
-        <p>Starte links jederzeit ein freies 1v1-Online-Match zwischen beliebigen Teams oder öffne direkt eines der offenen Ligaspiele — unabhängig vom aktuellen Spieltag. Die Lobby synchronisiert Bereitschaft, Parsec-Link und Ergebnis; sie startet kein FIFA-Online-Spiel.</p>
-        <div class="ml-create-cards">
-          ${openHumanFixtures.length ? `
-            <div class="ml-upcoming-pick">
-              <h4>Alle offenen 1v1-Ligaspiele</h4>
-              ${openHumanFixtures.map((f) => {
-                const h = teamsById.get(f.homeId);
-                const a = teamsById.get(f.awayId);
-                const isToday = f.date === currentDate;
-                return `
-                  <div class="ml-fixture-pick-row">
-                    <div>
+        <p>Öffne unten ein offenes Ligaspiel oder erstelle rechts ein freies 1v1-Match. Die Lobby synchronisiert Bereitschaft, Parsec-Link und Ergebnis; sie startet kein FIFA-Online-Spiel.</p>
+        ${openHumanFixtures.length ? `
+          <div class="ml-upcoming-pick">
+            <h4>Offene 1v1-Ligaspiele (${openHumanFixtures.length})</h4>
+            ${openHumanFixtures.slice(0, 6).map((f) => {
+              const h = teamsById.get(f.homeId);
+              const a = teamsById.get(f.awayId);
+              const isToday = f.date === currentDate;
+              return `
+                <div class="ml-fixture-pick-row">
+                  <div class="ml-fixture-pick-main">
+                    <div class="ml-fixture-crests">
+                      ${h ? renderClubCrest(h, { league, size: 22 }) : ''}
                       <strong>${isToday ? '<span class="ml-status-badge is-ready">HEUTE</span> ' : ''}${esc(h?.name || f.homeId)} vs ${esc(a?.name || f.awayId)}</strong>
-                      <small>ST ${f.round} · ${esc(f.date)} · ${esc(h?.managerName || '')} vs ${esc(a?.managerName || '')}</small>
+                      ${a ? renderClubCrest(a, { league, size: 22 }) : ''}
                     </div>
-                    <button type="button" class="button primary small" data-action="create-match-lobby-fixture" data-fixture-id="${esc(f.id)}">Lobby öffnen</button>
+                    <small>ST ${f.round} · ${esc(f.date)} · ${esc(h?.managerName || '')} vs ${esc(a?.managerName || '')}</small>
                   </div>
-                `;
-              }).join('')}
-            </div>
-          ` : ''}
-        </div>
+                  <button type="button" class="button primary small" data-action="create-match-lobby-fixture" data-fixture-id="${esc(f.id)}">Lobby öffnen</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
       </section>
     `;
   }
@@ -568,17 +604,21 @@ export function renderMatchLobbyView({
     const a = teamsById.get(nextManagerFixture.awayId);
     const isToday = nextManagerFixture.date === currentDate;
     return `
-      <section class="panel ml-create-panel">
+      <section class="panel ml-side-card">
         <div class="panel-header">
           <h2>Dein nächstes Ligaspiel</h2>
           <span>${isToday ? 'HEUTE' : `ST ${nextManagerFixture.round || '-'}`}</span>
         </div>
         <div class="ml-fixture-pick-row">
-          <div>
-            <strong>${esc(h?.name || nextManagerFixture.homeId)} vs ${esc(a?.name || nextManagerFixture.awayId)}</strong>
-            <small>${esc(nextManagerFixture.date || '')} · Auch vs. Freund als Gegner spielbar</small>
+          <div class="ml-fixture-pick-main">
+            <div class="ml-fixture-crests">
+              ${h ? renderClubCrest(h, { league, size: 20 }) : ''}
+              <strong>${esc(h?.name || nextManagerFixture.homeId)} vs ${esc(a?.name || nextManagerFixture.awayId)}</strong>
+              ${a ? renderClubCrest(a, { league, size: 20 }) : ''}
+            </div>
+            <small>${esc(nextManagerFixture.date || '')} · Auch gegen Freund spielbar</small>
           </div>
-          <button type="button" class="button primary small" data-action="create-match-lobby-fixture" data-fixture-id="${esc(nextManagerFixture.id)}">1v1 Lobby öffnen</button>
+          <button type="button" class="button primary small" data-action="create-match-lobby-fixture" data-fixture-id="${esc(nextManagerFixture.id)}">Öffnen</button>
         </div>
       </section>
     `;
@@ -590,79 +630,90 @@ export function renderMatchLobbyView({
     const isToday = f.date === currentDate;
     return `
       <div class="ml-fixture-pick-row">
-        <div>
-          <strong>${isToday ? '<span class="ml-status-badge is-ready">HEUTE</span> ' : ''}${esc(h?.name || f.homeId)} vs ${esc(a?.name || f.awayId)}</strong>
-          <small>ST ${f.round} · ${esc(f.date)} · ${esc(h?.managerName || '')} vs ${esc(a?.managerName || '')}</small>
+        <div class="ml-fixture-pick-main">
+          <div class="ml-fixture-crests">
+            ${h ? renderClubCrest(h, { league, size: 18 }) : ''}
+            <strong>${isToday ? '<span class="ml-status-badge is-ready">HEUTE</span> ' : ''}${esc(h?.name || f.homeId)} vs ${esc(a?.name || f.awayId)}</strong>
+            ${a ? renderClubCrest(a, { league, size: 18 }) : ''}
+          </div>
+          <small>ST ${f.round} · ${esc(f.date)}</small>
         </div>
-        <button type="button" class="button primary small" data-action="create-match-lobby-fixture" data-fixture-id="${esc(f.id)}">Lobby öffnen</button>
+        <button type="button" class="button light small" data-action="create-match-lobby-fixture" data-fixture-id="${esc(f.id)}">Öffnen</button>
       </div>
     `;
-  }).join('') : '<p class="ml-empty-list">Keine offenen 1v1-Ligaspiele mehr — nutze jederzeit das freie 1v1-Match oben.</p>';
+  }).join('') : '<p class="ml-empty-list">Keine offenen 1v1-Ligaspiele — nutze jederzeit das freie 1v1-Match.</p>';
 
   return `
-    <section class="ml-page" data-testid="online-lobby-page">
-      <div class="page-heading">
+    <section class="ml-page ml-broadcast-page" data-testid="online-lobby-page">
+      <header class="page-heading ml-page-head">
         <div>
-          <div class="eyebrow">IMMER 1v1 ONLINE SPIELEN · LOBBY &amp; ERGEBNIS</div>
-          <h1>1v1 Match-Lobby.</h1>
-          <p>Spiele Online-Partien jederzeit gegeneinander — freie 1v1-Matches, alle offenen Ligaduelle oder dein nächstes Ligaspiel gegen einen Freund. Die Lobby synchronisiert Bereitschaft und Ergebnis; sie startet kein FIFA-Online-Spiel.</p>
+          <div class="eyebrow">BROADCAST MATCHDAY ARENA · 1v1 ONLINE-LOBBY</div>
+          <h1>1v1 Match-Lobby</h1>
         </div>
         <form class="ml-join-code-form" data-lobby-join-form="1">
           <input type="text" name="code" placeholder="Raumcode (z. B. SL-7K3Q)" maxlength="10" aria-label="Raumcode eingeben" required>
           <button type="submit" class="button primary small">${icon('arrowRight', { size: 14 })} <span>Beitreten</span></button>
         </form>
-      </div>
+      </header>
 
-      <div class="ml-workspace">
+      <div class="ml-workspace ml-arena-layout">
+        <div class="ml-main-col">
+          ${roomHtml}
+
+          <section class="panel ml-fixtures-deck">
+            <div class="panel-header">
+              <h2>Offene 1v1-Ligaspiele</h2>
+              <span>${openHumanFixtures.length} OFFEN</span>
+            </div>
+            <div class="ml-fixtures-grid">
+              ${sidebarFixturesHtml}
+            </div>
+          </section>
+        </div>
+
         <aside class="ml-sidebar-col">
-          <section class="panel ml-create-panel">
+          ${nextManagerFixtureHtml}
+
+          <section class="panel ml-side-card ml-create-panel">
             <div class="panel-header">
               <h2>Freies 1v1-Match erstellen</h2>
-              <span>IMMER</span>
+              <span>SOFORT</span>
             </div>
             <form class="ml-create-form" data-lobby-create-form="1">
-              <label class="ml-field">
-                <span>Heimteam</span>
-                <select name="homeTeamId" required>
-                  ${renderTeamOptions(selectableTeams, defaultHomeId)}
-                </select>
-              </label>
-              <label class="ml-field">
-                <span>Gastteam</span>
-                <select name="awayTeamId" required>
-                  ${renderTeamOptions(selectableTeams, defaultAwayId)}
-                </select>
-              </label>
-              <label class="ml-field">
-                <span>Host-Seite</span>
-                <select name="hostSide">
-                  <option value="home">Heim-Manager hostet</option>
-                  <option value="away">Gast-Manager hostet</option>
-                </select>
-              </label>
-              <label class="ml-field">
-                <span>Parsec-Link (optional)</span>
-                <input type="text" name="parsecLink" placeholder="https://parsec.app/g/... oder parsec://...">
-              </label>
+              <div class="ml-create-pair">
+                <label class="ml-field">
+                  <span>Heimteam</span>
+                  <select name="homeTeamId" required>
+                    ${renderTeamOptions(selectableTeams, defaultHomeId)}
+                  </select>
+                </label>
+                <label class="ml-field">
+                  <span>Gastteam</span>
+                  <select name="awayTeamId" required>
+                    ${renderTeamOptions(selectableTeams, defaultAwayId)}
+                  </select>
+                </label>
+              </div>
+              <div class="ml-create-pair">
+                <label class="ml-field">
+                  <span>Host-Seite</span>
+                  <select name="hostSide">
+                    <option value="home">Heim hostet</option>
+                    <option value="away">Gast hostet</option>
+                  </select>
+                </label>
+                <label class="ml-field">
+                  <span>Parsec-Link (optional)</span>
+                  <input type="text" name="parsecLink" placeholder="https://parsec.app/g/...">
+                </label>
+              </div>
               <button type="submit" class="button primary small">
                 ${icon('matches', { size: 14 })} <span>1v1 Lobby erstellen</span>
               </button>
             </form>
           </section>
 
-          ${nextManagerFixtureHtml}
-
-          <section class="panel ml-create-panel">
-            <div class="panel-header">
-              <h2>Alle offenen 1v1-Ligaspiele</h2>
-              <span>${openHumanFixtures.length}</span>
-            </div>
-            <div class="ml-upcoming-pick">
-              ${sidebarFixturesHtml}
-            </div>
-          </section>
-
-          <section class="panel ml-list-panel">
+          <section class="panel ml-side-card ml-list-panel">
             <div class="panel-header">
               <h2>Aktive &amp; letzte Lobbies</h2>
               <span>${lobbies.length}</span>
@@ -670,10 +721,6 @@ export function renderMatchLobbyView({
             <div class="ml-lobby-list">${lobbyListHtml}</div>
           </section>
         </aside>
-
-        <div class="ml-main-col">
-          ${roomHtml}
-        </div>
       </div>
     </section>
   `;

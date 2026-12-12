@@ -485,7 +485,7 @@ function normalizeSuperLeagueBranding() {
   }
 }
 function enterSuperLeague(targetView = '') {
-  if (!authState.isLocalHostClient && (!authState.authenticated || !authState.claimedTeam)) {
+  if (!isHostClient() && (!authState.authenticated || !authState.claimedTeam)) {
     titleScreenOpen = true;
     titleJoinModalOpen = true;
     joinWizardStep = authState.authenticated ? 2 : 1;
@@ -532,6 +532,10 @@ function authFetch(url, options = {}) {
     ...options,
     headers,
   });
+}
+
+function isHostClient() {
+  return Boolean(authState.isLocalHostClient || (authState.authenticated && authState.account?.role === 'host'));
 }
 
 function isRemoteUnauthenticatedGuest() {
@@ -602,7 +606,7 @@ async function fetchAuthMe({ autoOpenForRemote = false } = {}) {
       }
     }
 
-    if (autoOpenForRemote && !authState.isLocalHostClient && (!authState.authenticated || !authState.claimedTeam) && !skipTitleByQuery) {
+    if (autoOpenForRemote && !isHostClient() && (!authState.authenticated || !authState.claimedTeam) && !skipTitleByQuery) {
       titleScreenOpen = true;
       titleJoinModalOpen = true;
       joinWizardStep = authState.authenticated ? 2 : 1;
@@ -628,7 +632,7 @@ function renderTitleJoinWizard(league, hasSavedLeague) {
   const claimedTeam = authState.claimedTeam || (isSignedIn && authState.account?.teamId
     ? (league?.teams || []).find((t) => t.id === authState.account.teamId) || null
     : null);
-  const canCloseDrawer = authState.isLocalHostClient || (isSignedIn && Boolean(claimedTeam));
+  const canCloseDrawer = isHostClient() || (isSignedIn && Boolean(claimedTeam));
 
   const stepperHtml = `
     <div class="sl-wiz-steps" role="list" aria-label="Online-Setup Schritte">
@@ -888,6 +892,7 @@ function renderTitleScreen(force = false) {
     currentMgr?.id || '',
     authState.authenticated,
     authState.account?.username || '',
+    authState.account?.role || '',
     authState.account?.teamId || '',
     authState.isLocalHostClient,
     joinWizardAuthTab,
@@ -1884,7 +1889,7 @@ function renderOnlineInvitePanel(league, { isBuilder = false } = {}) {
             ${isLocalHostClient ? (isTunnelOnline
               ? `<button type="button" class="button light" data-action="stop-online-tunnel" ${isTunnelStarting ? 'disabled' : ''}>Online-Hosting stoppen</button>`
               : `<button type="button" class="button primary" data-action="start-online-tunnel" ${isTunnelStarting ? 'disabled' : ''}>${isTunnelStarting ? 'Öffne Internet-Lobby…' : 'Online-Lobby im Internet hosten'}</button>`)
-              : '<span class="online-pill is-ok">Verbunden als Online-Mitspieler</span>'}
+              : `<span class="online-pill is-ok">${canManageHost ? 'Verbunden als Liga-Host' : 'Verbunden als Online-Mitspieler'}</span>`}
           </div>
         </div>
 
@@ -4287,12 +4292,35 @@ function render() {
   document.querySelectorAll('.nav-item').forEach((button) => button.classList.toggle('active', button.dataset.view === currentView || (currentView === 'club' && button.dataset.view === 'table')));
   document.querySelector('#crumb-title').textContent = DASHBOARD_VIEWS[currentView] || 'Übersicht';
   const hostNameEl = document.querySelector('#host-name');
-  if (hostNameEl) hostNameEl.textContent = state.league?.adminName || 'Admin';
+  const hostSublineEl = document.querySelector('#host-subline');
+  const hostCrestEl = document.querySelector('#host-club-crest');
+  const activeClubLabel = activeMgr?.name || state.league?.adminName || 'Super League';
+  const activeManagerHandle = authState.authenticated && authState.account?.username
+    ? `@${authState.account.username}`
+    : (activeMgr?.managerName || state.league?.adminName || 'Admin');
+  const activeRoleTag = isHostClient() ? 'Liga-Host' : 'Manager';
+  if (hostNameEl) hostNameEl.textContent = activeClubLabel;
+  if (hostSublineEl) hostSublineEl.textContent = `${activeManagerHandle} · ${activeRoleTag}`;
+  if (hostCrestEl) {
+    if (activeMgr) {
+      hostCrestEl.innerHTML = renderClubCrest(activeMgr, { league: state.league, size: 32, className: 'sidebar-club-crest-img' });
+      hostCrestEl.classList.add('has-club-crest');
+    } else {
+      hostCrestEl.textContent = initials(activeClubLabel);
+      hostCrestEl.classList.remove('has-club-crest');
+    }
+  }
   const topAvatarEl = document.querySelector('.top-avatar');
   if (topAvatarEl) {
     const activeMgrDisplay = activeMgr?.managerName || activeMgr?.name || state.league?.adminName || 'Admin';
-    topAvatarEl.textContent = initials(activeMgrDisplay);
-    topAvatarEl.title = activeMgr ? `${activeMgrDisplay} (${activeMgr.name})` : activeMgrDisplay;
+    if (activeMgr) {
+      topAvatarEl.innerHTML = renderClubCrest(activeMgr, { league: state.league, size: 22, className: 'topbar-club-crest-img' });
+      topAvatarEl.classList.add('has-club-crest');
+    } else {
+      topAvatarEl.textContent = initials(activeMgrDisplay);
+      topAvatarEl.classList.remove('has-club-crest');
+    }
+    topAvatarEl.title = activeMgr ? `${activeMgr.name} · ${activeManagerHandle} (${activeRoleTag})` : activeMgrDisplay;
   }
   const sidebarFoot = document.querySelector('.sidebar-foot');
   if (sidebarFoot) sidebarFoot.textContent = `SUPER LEAGUE · ${state.league?.season || '2026/27'}`;
@@ -5731,7 +5759,7 @@ document.addEventListener('click', async (event) => {
   const viewButton = event.target.closest('[data-view]');
   if (viewButton) {
     event.preventDefault();
-    if (!authState.isLocalHostClient && (!authState.authenticated || !authState.claimedTeam)) {
+    if (!isHostClient() && (!authState.authenticated || !authState.claimedTeam)) {
       titleScreenOpen = true;
       titleJoinModalOpen = true;
       joinWizardStep = authState.authenticated ? 2 : 1;
@@ -6146,7 +6174,7 @@ document.addEventListener('click', async (event) => {
   if (action === 'enter-super-league' || action === 'title-continue-league') {
     if (!authState.isLocalHostClient && !authState.loaded) {
       fetchAuthMe({ autoOpenForRemote: false }).then(() => {
-        if (!authState.authenticated || !authState.claimedTeam) {
+        if (!isHostClient() && (!authState.authenticated || !authState.claimedTeam)) {
           titleJoinModalOpen = true;
           joinWizardStep = authState.authenticated ? 2 : 1;
           joinWizardError = '';
@@ -6159,7 +6187,7 @@ document.addEventListener('click', async (event) => {
       });
       return;
     }
-    if (!authState.isLocalHostClient && (!authState.authenticated || !authState.claimedTeam)) {
+    if (!isHostClient() && (!authState.authenticated || !authState.claimedTeam)) {
       titleJoinModalOpen = true;
       joinWizardStep = authState.authenticated ? 2 : 1;
       joinWizardError = '';
@@ -9099,21 +9127,60 @@ document.addEventListener('change', (event) => {
   if (event.target.matches('[data-fm-filter="scouting"]')) { fmScoutingFilter = event.target.value; render(); }
   if (event.target.id === 'calendar-target-date') selectedCalendarDate = event.target.value;
   if (event.target.id === 'csv-file') importCsvFile(event.target.files?.[0]);
+  if (event.target.id === 'fifa-budget-slider') {
+    const manager = activeManager();
+    if (!state.league || !manager) return;
+    const splitPct = Number(event.target.value);
+    const res = adjustTeamBudgetSplit(state.league, manager.id, splitPct, state.players);
+    if (res.error) return toast(res.error);
+    state.league = res.league;
+    logAction('Budget-Split angepasst', `${manager.name}: ${res.summary.splitRatio}% Transfer (${res.summary.transferBudget} Mio. €) / ${100 - res.summary.splitRatio}% Gehalt (${res.summary.freeWageBudget} Mio. €/J.)`);
+    save();
+    render();
+    toast(`Budget aktualisiert: ${res.summary.transferBudget.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M Transfer · ${res.summary.freeWageBudget.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M/J. Gehalt`);
+    return;
+  }
 });
 document.addEventListener('input', (event) => {
   if (event.target.id === 'fifa-budget-slider') {
     const manager = activeManager();
     if (!state.league || !manager) return;
     const ratio = Number(event.target.value);
+    const wagePct = 100 - ratio;
     const fin = getTeamFinanceSummary(state.league, manager.id, state.players);
-    const nextTx = Math.round(fin.AllocatablePool * (ratio / 100) * 10) / 10;
-    const nextFreeWage = Math.round((fin.AllocatablePool - nextTx) * 10) / 10;
+    const pool = Number(fin.totalDisposablePool ?? fin.AllocatablePool ?? 0);
+    const nextTx = Math.round(pool * (ratio / 100) * 10) / 10;
+    const nextFreeWage = Math.max(2.0, Math.round((pool - nextTx) * 10) / 10);
+    const fmt = (v) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const txLabel = document.querySelector('#fifa-slider-tx-val');
     const wageLabel = document.querySelector('#fifa-slider-wage-val');
     const ratioLabel = document.querySelector('#fifa-slider-ratio-label');
-    if (txLabel) txLabel.textContent = `${nextTx.toLocaleString('de-DE')} Mio. €`;
-    if (wageLabel) wageLabel.textContent = `${nextFreeWage.toLocaleString('de-DE')} Mio. € / Jahr`;
-    if (ratioLabel) ratioLabel.textContent = `${ratio}% Transfer / ${100 - ratio}% Gehalt`;
+    const statusEl = document.querySelector('#fifa-slider-live-status');
+    const splitRoot = document.querySelector('[data-testid="finance-split-bar"]');
+    if (txLabel) txLabel.textContent = `${fmt(nextTx)} Mio. €`;
+    if (wageLabel) wageLabel.textContent = `${fmt(nextFreeWage)} Mio. €/J.`;
+    if (ratioLabel) ratioLabel.textContent = `${ratio}% Transfer / ${wagePct}% Gehalt`;
+    if (statusEl) statusEl.textContent = 'Loslassen zum Speichern';
+    if (splitRoot) {
+      const txSeg = splitRoot.querySelector('.tf-split-seg.is-transfer');
+      const wageSeg = splitRoot.querySelector('.tf-split-seg.is-wage');
+      const thumb = splitRoot.querySelector('.tf-split-thumb');
+      const txInline = splitRoot.querySelector('.tf-split-transfer-inline');
+      const wageInline = splitRoot.querySelector('.tf-split-wage-inline');
+      if (txSeg) { txSeg.style.width = `${ratio}%`; }
+      if (wageSeg) { wageSeg.style.width = `${wagePct}%`; }
+      if (thumb) { thumb.style.left = `${ratio}%`; }
+      if (txInline) txInline.textContent = `${fmt(nextTx)}M (${ratio}%)`;
+      if (wageInline) wageInline.textContent = `${fmt(nextFreeWage)}M/J. (${wagePct}%)`;
+    }
+    const kpiTxVal = document.querySelector('[data-anim-key="finance-tx-budget"]');
+    const kpiWageVal = document.querySelector('[data-anim-key="finance-wage-budget"]');
+    const kpiTxPill = document.querySelector('[data-testid="finance-kpi-transfer"] .tf-kpi-pill');
+    const kpiWagePill = document.querySelector('[data-testid="finance-kpi-wage"] .tf-kpi-pill');
+    if (kpiTxVal) kpiTxVal.textContent = `${fmt(nextTx)} Mio. €`;
+    if (kpiWageVal) kpiWageVal.textContent = `${fmt(nextFreeWage)} Mio. €/J.`;
+    if (kpiTxPill) kpiTxPill.textContent = `${ratio}%`;
+    if (kpiWagePill) kpiWagePill.textContent = `${wagePct}%`;
     return;
   }
   if (event.target.id === 'wiz-invite-code') {

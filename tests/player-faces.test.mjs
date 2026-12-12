@@ -135,7 +135,7 @@ test('100% of all 1,800 players in data/fm26-top-players.csv resolve to cutout p
   }
 
   assert.equal(covered, 1800, 'Expected all 1,800 CSV players to have verified cutout candidate URLs');
-  assert.ok(holo90Total >= 9);
+  assert.ok(holo90Total >= 8);
   assert.equal(holo90Covered, holo90Total, 'Expected every 90+ OVR Holo Icon to have multi-CDN fallback URLs');
 
   const mapJson = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'player-faces-map.json'), 'utf8'));

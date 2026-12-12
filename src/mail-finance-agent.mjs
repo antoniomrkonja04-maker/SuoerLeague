@@ -2316,6 +2316,10 @@ export function renderFinanceSplitBar({
   freeWageBudget = 0,
   splitRatio = 75,
   compact = false,
+  interactive = false,
+  sliderId = 'fifa-budget-slider',
+  min = 15,
+  max = 95,
 } = {}) {
   const ratio = clamp(Math.round(Number(splitRatio) || 75), 5, 95);
   const wagePct = 100 - ratio;
@@ -2329,32 +2333,301 @@ export function renderFinanceSplitBar({
   });
 
   return `
-    <div class="tf-split-bar-wrap ${compact ? 'is-compact' : ''}" data-testid="finance-split-bar" data-split-ratio="${ratio}">
+    <div class="tf-split-bar-wrap ${compact ? 'is-compact' : ''} ${interactive ? 'is-interactive' : ''}" data-testid="finance-split-bar" data-split-ratio="${ratio}">
       <div class="tf-split-bar-labels">
         <span class="tf-split-label is-transfer">
           <i class="tf-split-dot is-cobalt" aria-hidden="true"></i>
           <span>Transfer</span>
-          <strong>${txText} Mio. €</strong>
-          <em>${ratio}%</em>
+          <strong class="tf-split-transfer-inline">${txText}M (${ratio}%)</strong>
         </span>
         <span class="tf-split-label is-wage">
-          <em>${wagePct}%</em>
-          <strong>${wageText} Mio. €</strong>
+          <strong class="tf-split-wage-inline">${wageText}M/J. (${wagePct}%)</strong>
           <span>Gehalt</span>
           <i class="tf-split-dot is-volt" aria-hidden="true"></i>
         </span>
       </div>
-      <div class="tf-split-bar-track" role="img" aria-label="Budget-Aufteilung: ${ratio}% Transferbudget (${txText} Mio. €) und ${wagePct}% Gehaltsbudget (${wageText} Mio. €)">
+      <div class="tf-split-bar-track ${interactive ? 'is-interactive-track' : ''}" role="${interactive ? 'group' : 'img'}" aria-label="Budget-Aufteilung: ${ratio}% Transferbudget (${txText} Mio. €) und ${wagePct}% Gehaltsbudget (${wageText} Mio. €)">
         <div class="tf-split-seg is-transfer" style="width:${ratio}%"></div>
         <div class="tf-split-seg is-wage" style="width:${wagePct}%"></div>
         <span class="tf-split-thumb" style="left:${ratio}%" aria-hidden="true"></span>
+        ${interactive ? `
+          <input
+            type="range"
+            id="${escapeHtml(sliderId)}"
+            class="tf-unified-range-overlay"
+            min="${min}"
+            max="${max}"
+            step="1"
+            value="${ratio}"
+            aria-label="Budget-Regler zwischen Transferbudget und Gehaltsbudget"
+          >
+        ` : ''}
       </div>
     </div>
   `;
 }
 
+function classifyFinancePositionSector(pos = '') {
+  const p = String(pos || '').toUpperCase();
+  if (p === 'GK' || p === 'TW') return 'TW';
+  if (['CB', 'LB', 'RB', 'LWB', 'RWB', 'IV', 'LV', 'RV'].includes(p)) return 'ABW';
+  if (['ST', 'CF', 'LW', 'RW', 'LF', 'RF', 'MS', 'LA', 'RA'].includes(p)) return 'ANG';
+  return 'MIT';
+}
+
+function buildFinanceChartsMarkup({
+  league,
+  managerId,
+  finance,
+  bonusMetrics,
+  rosterContracts = [],
+  previewTransfer = 0,
+  previewFreeWage = 0,
+}) {
+  const fmtM = (val) => `${Number(val || 0).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €`;
+  const fmtSigned = (val) => `${Number(val) >= 0 ? '+' : ''}${Number(val || 0).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M`;
+
+  // --- CHART 1: Cashflow & Transfer-Bilanz (Interactive SVG Area + Bar Hybrid) ---
+  const myTransfers = (league?.transfers ?? []).filter(
+    (tx) => tx && (tx.buyerTeamId === managerId || tx.sellerTeamId === managerId),
+  );
+  let transferIn = 0;
+  let transferOut = 0;
+  const dealDeltas = [];
+  for (const tx of myTransfers.slice(-6)) {
+    const fee = Number(tx.fee ?? tx.agreedFee ?? tx.amount ?? 0) || 0;
+    if (tx.sellerTeamId === managerId) {
+      transferIn += fee;
+      dealDeltas.push({ label: tx.playerName ? tx.playerName.split(' ').at(-1) : 'Verkauf', delta: fee, type: 'in' });
+    } else if (tx.buyerTeamId === managerId) {
+      transferOut += fee;
+      dealDeltas.push({ label: tx.playerName ? tx.playerName.split(' ').at(-1) : 'Zugang', delta: -fee, type: 'out' });
+    }
+  }
+  const netTransferBalance = Number((transferIn - transferOut).toFixed(1));
+  const currentPool = Number(finance.totalDisposablePool || 150);
+  const startPool = Number(Math.max(40, currentPool - netTransferBalance).toFixed(1));
+
+  const cashflowPoints = [];
+  if (dealDeltas.length >= 2) {
+    let running = startPool;
+    cashflowPoints.push({ label: 'Start', value: running, delta: 0 });
+    for (const d of dealDeltas.slice(-4)) {
+      running = Number(Math.max(15, running + d.delta).toFixed(1));
+      cashflowPoints.push({ label: d.label.slice(0, 9), value: running, delta: d.delta });
+    }
+    cashflowPoints.push({ label: 'Aktuell', value: currentPool, delta: netTransferBalance });
+  } else {
+    const playedRounds = (league?.matchHistory ?? []).filter(
+      (m) => m && (m.homeId === managerId || m.awayId === managerId),
+    ).length;
+    const matchdayBonus = Number(Math.min(18, playedRounds * 0.65).toFixed(1));
+    cashflowPoints.push(
+      { label: 'Saisonstart', value: Number(Math.max(30, currentPool - matchdayBonus - netTransferBalance).toFixed(1)), delta: 0 },
+      { label: 'Sommer', value: Number(Math.max(30, currentPool - matchdayBonus * 0.5).toFixed(1)), delta: Number((netTransferBalance * 0.6).toFixed(1)) },
+      { label: 'TV-Geld', value: Number(Math.max(30, currentPool - matchdayBonus * 0.2 + 4.5).toFixed(1)), delta: 4.5 },
+      { label: 'Prämien', value: Number(Math.max(30, currentPool + 1.8).toFixed(1)), delta: 1.8 },
+      { label: 'Aktuell', value: currentPool, delta: netTransferBalance },
+    );
+  }
+
+  const cfValues = cashflowPoints.map((p) => p.value);
+  const cfMin = Math.max(0, Math.min(...cfValues) - 18);
+  const cfMax = Math.max(...cfValues) + 18;
+  const cfRange = Math.max(10, cfMax - cfMin);
+  const svgW = 320;
+  const svgH = 136;
+  const padX = 24;
+  const padTop = 18;
+  const padBot = 24;
+  const plotW = svgW - padX * 2;
+  const plotH = svgH - padTop - padBot;
+
+  const cfCoords = cashflowPoints.map((pt, idx) => {
+    const x = padX + (cashflowPoints.length > 1 ? (idx / (cashflowPoints.length - 1)) * plotW : plotW / 2);
+    const y = padTop + plotH - ((pt.value - cfMin) / cfRange) * plotH;
+    return { ...pt, x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+  });
+  const cfLinePath = cfCoords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
+  const cfAreaPath = `${cfLinePath} L ${cfCoords[cfCoords.length - 1].x} ${padTop + plotH} L ${cfCoords[0].x} ${padTop + plotH} Z`;
+
+  // --- CHART 2: Gehaltsverteilung nach Mannschaftsteil (Horizontal Segmented Bar Chart) ---
+  const sectorDefs = [
+    { key: 'ANG', label: 'Angriff', colorClass: 'is-lime' },
+    { key: 'MIT', label: 'Mittelfeld', colorClass: 'is-gold' },
+    { key: 'ABW', label: 'Abwehr', colorClass: 'is-cobalt' },
+    { key: 'TW', label: 'Torwart', colorClass: 'is-ice' },
+  ];
+  const sectorBuckets = new Map(sectorDefs.map((d) => [d.key, { ...d, total: 0, count: 0, topPlayer: '', topSalary: 0 }]));
+  for (const rc of rosterContracts) {
+    const secKey = classifyFinancePositionSector(rc.position);
+    const b = sectorBuckets.get(secKey);
+    if (!b) continue;
+    b.total = Number((b.total + rc.salary).toFixed(1));
+    b.count += 1;
+    if (rc.salary > b.topSalary) {
+      b.topSalary = rc.salary;
+      b.topPlayer = rc.name;
+    }
+  }
+  const totalCommitted = Math.max(0.1, finance.committedWages || [...sectorBuckets.values()].reduce((s, b) => s + b.total, 0));
+  const sectorRows = sectorDefs.map((d) => {
+    const b = sectorBuckets.get(d.key);
+    const pct = Math.round((b.total / totalCommitted) * 100);
+    return { ...b, pct };
+  });
+
+  // --- CHART 3: Saison-Budget-Prognose (Projection Line & Area SVG Chart) ---
+  const expiringRelief = Number(
+    rosterContracts
+      .filter((rc) => rc.isExpiring)
+      .reduce((sum, rc) => sum + rc.salary, 0)
+      .toFixed(1),
+  );
+  const pendingBonus = Number(bonusMetrics.pendingVolume || 0);
+  const currentLiquid = Number((previewTransfer + previewFreeWage).toFixed(1));
+  const winterProjected = Number(Math.max(8, currentLiquid - pendingBonus * 0.35 + 6.5).toFixed(1));
+  const springProjected = Number(Math.max(8, winterProjected - pendingBonus * 0.45 + 9.0).toFixed(1));
+  const seasonEndProjected = Number(Math.max(10, springProjected + expiringRelief * 0.65 + 14.0 - pendingBonus * 0.2).toFixed(1));
+
+  const progPoints = [
+    { label: 'Aktuell', value: currentLiquid, note: 'Verfügbarer Pool' },
+    { label: 'Winter', value: winterProjected, note: 'inkl. TV-Rate & Boni' },
+    { label: 'Rückrunde', value: springProjected, note: 'nach Rückrunden-Boni' },
+    { label: 'Saisonende', value: seasonEndProjected, note: `inkl. +${expiringRelief}M ausl. Verträge` },
+  ];
+  const prValues = progPoints.map((p) => p.value);
+  const prMin = Math.max(0, Math.min(...prValues) - 16);
+  const prMax = Math.max(...prValues) + 16;
+  const prRange = Math.max(10, prMax - prMin);
+  const prCoords = progPoints.map((pt, idx) => {
+    const x = padX + (idx / (progPoints.length - 1)) * plotW;
+    const y = padTop + plotH - ((pt.value - prMin) / prRange) * plotH;
+    return { ...pt, x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+  });
+  const prLinePath = prCoords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
+  const prAreaPath = `${prLinePath} L ${prCoords[prCoords.length - 1].x} ${padTop + plotH} L ${prCoords[0].x} ${padTop + plotH} Z`;
+  const progDelta = Number((seasonEndProjected - currentLiquid).toFixed(1));
+
+  return `
+    <div class="tf-charts-grid" data-testid="finance-analytics-charts" aria-label="Finanz-Analysen und Prognosen">
+      <!-- Chart 1: Cashflow & Transfer-Bilanz -->
+      <article class="panel tf-chart-card" data-spotlight-card="1" data-testid="finance-chart-cashflow">
+        <header class="tf-chart-head">
+          <div>
+            <span class="tf-chart-kicker">CASHFLOW &amp; BILANZ</span>
+            <h3>Transfer- &amp; Pool-Verlauf</h3>
+          </div>
+          <span class="tf-chart-delta ${netTransferBalance >= 0 ? 'is-pos' : 'is-neg'}">${fmtSigned(netTransferBalance)}</span>
+        </header>
+
+        <div class="tf-svg-chart-wrap">
+          <svg class="tf-svg-chart" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="Cashflow-Verlauf">
+            <defs>
+              <linearGradient id="tfCashflowGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e8ff00" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#e8ff00" stop-opacity="0.01"/>
+              </linearGradient>
+            </defs>
+            <line x1="${padX}" y1="${padTop}" x2="${svgW - padX}" y2="${padTop}" class="tf-grid-line"/>
+            <line x1="${padX}" y1="${(padTop + padTop + plotH) / 2}" x2="${svgW - padX}" y2="${(padTop + padTop + plotH) / 2}" class="tf-grid-line"/>
+            <line x1="${padX}" y1="${padTop + plotH}" x2="${svgW - padX}" y2="${padTop + plotH}" class="tf-grid-line"/>
+            <path d="${cfAreaPath}" fill="url(#tfCashflowGrad)" class="tf-chart-area"/>
+            <path d="${cfLinePath}" fill="none" stroke="#e8ff00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="tf-chart-line"/>
+            ${cfCoords.map((pt) => `
+              <g class="tf-chart-point" tabindex="0">
+                <circle cx="${pt.x}" cy="${pt.y}" r="8" fill="transparent"/>
+                <circle cx="${pt.x}" cy="${pt.y}" r="3.6" class="tf-chart-dot is-lime"/>
+                <text x="${pt.x}" y="${svgH - 6}" text-anchor="middle" class="tf-axis-label">${escapeHtml(pt.label)}</text>
+                <title>${escapeHtml(pt.label)}: ${fmtM(pt.value)}${pt.delta ? ` (${fmtSigned(pt.delta)})` : ''}</title>
+              </g>
+            `).join('')}
+          </svg>
+        </div>
+
+        <footer class="tf-chart-foot">
+          <span>Einnahmen <b>${transferIn.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M</b></span>
+          <span>Ausgaben <b>${transferOut.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M</b></span>
+          <span>Deals <b>${myTransfers.length}</b></span>
+        </footer>
+      </article>
+
+      <!-- Chart 2: Gehaltsverteilung nach Mannschaftsteil -->
+      <article class="panel tf-chart-card" data-spotlight-card="1" data-testid="finance-chart-wages">
+        <header class="tf-chart-head">
+          <div>
+            <span class="tf-chart-kicker">GEHALTSSTRUKTUR</span>
+            <h3>Etat nach Mannschaftsteil</h3>
+          </div>
+          <span class="tf-chart-delta is-neutral">${finance.committedWages.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M/J.</span>
+        </header>
+
+        <div class="tf-sector-bars" role="list" aria-label="Gehaltsverteilung nach Mannschaftsteil">
+          ${sectorRows.map((sec) => `
+            <div class="tf-sector-row" role="listitem" title="${escapeHtml(sec.label)}: ${sec.total.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €/J. (${sec.pct}% · ${sec.count} Profis${sec.topPlayer ? ` · Top: ${sec.topPlayer}` : ''})">
+              <div class="tf-sector-meta">
+                <span class="tf-sector-name">${escapeHtml(sec.label)} <small>${sec.count}</small></span>
+                <strong class="tf-sector-val">${sec.total.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M <em>${sec.pct}%</em></strong>
+              </div>
+              <div class="tf-sector-track">
+                <div class="tf-sector-fill ${sec.colorClass}" style="width:${Math.max(sec.count > 0 ? 6 : 0, sec.pct)}%"></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <footer class="tf-chart-foot">
+          <span>Kader <b>${finance.rosterCount} Profis</b></span>
+          <span>Frei <b>${previewFreeWage.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M/J.</b></span>
+        </footer>
+      </article>
+
+      <!-- Chart 3: Saison-Budget-Prognose -->
+      <article class="panel tf-chart-card" data-spotlight-card="1" data-testid="finance-chart-prognosis">
+        <header class="tf-chart-head">
+          <div>
+            <span class="tf-chart-kicker">SAISON-PROGNOSE</span>
+            <h3>Liquiditäts-Ausblick</h3>
+          </div>
+          <span class="tf-chart-delta ${progDelta >= 0 ? 'is-gold' : 'is-neg'}">${fmtSigned(progDelta)}</span>
+        </header>
+
+        <div class="tf-svg-chart-wrap">
+          <svg class="tf-svg-chart" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="Saison-Budget-Prognose">
+            <defs>
+              <linearGradient id="tfPrognosisGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#eab308" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="#eab308" stop-opacity="0.01"/>
+              </linearGradient>
+            </defs>
+            <line x1="${padX}" y1="${padTop}" x2="${svgW - padX}" y2="${padTop}" class="tf-grid-line"/>
+            <line x1="${padX}" y1="${prCoords[0].y}" x2="${svgW - padX}" y2="${prCoords[0].y}" class="tf-baseline-dashed"/>
+            <line x1="${padX}" y1="${padTop + plotH}" x2="${svgW - padX}" y2="${padTop + plotH}" class="tf-grid-line"/>
+            <path d="${prAreaPath}" fill="url(#tfPrognosisGrad)" class="tf-chart-area"/>
+            <path d="${prLinePath}" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="tf-chart-line"/>
+            ${prCoords.map((pt) => `
+              <g class="tf-chart-point" tabindex="0">
+                <circle cx="${pt.x}" cy="${pt.y}" r="8" fill="transparent"/>
+                <circle cx="${pt.x}" cy="${pt.y}" r="3.6" class="tf-chart-dot is-gold"/>
+                <text x="${pt.x}" y="${Math.max(12, pt.y - 8)}" text-anchor="middle" class="tf-point-val">${Math.round(pt.value)}M</text>
+                <text x="${pt.x}" y="${svgH - 6}" text-anchor="middle" class="tf-axis-label">${escapeHtml(pt.label)}</text>
+                <title>${escapeHtml(pt.label)}: ${fmtM(pt.value)} (${escapeHtml(pt.note)})</title>
+              </g>
+            `).join('')}
+          </svg>
+        </div>
+
+        <footer class="tf-chart-foot">
+          <span>Ausl. Verträge <b>+${expiringRelief.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M</b></span>
+          <span>Offene Boni <b>-${pendingBonus.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M</b></span>
+        </footer>
+      </article>
+    </div>
+  `;
+}
+
 /**
- * Renders the Superdesign Finance & Wage Budget Management Tab ("Finanzen & Gehalt").
+ * Renders the Broadcast-Editorial Finance & Wage Budget Management Tab ("Finanzen & Gehalt").
  */
 export function renderFinanceTabView({
   league,
@@ -2385,32 +2658,7 @@ export function renderFinanceTabView({
     .filter((p) => p.teamId === managerId)
     .sort((a, b) => (b.rating || 80) - (a.rating || 80));
 
-  const topEarners = myPicks
-    .map((pick) => {
-      const raw = (players ?? []).find((p) => p.id === pick.playerId) || {
-        id: pick.playerId,
-        name: pick.playerName,
-        position: pick.position,
-        rating: pick.rating,
-      };
-      const contract = getPlayerContract(league, raw);
-      return {
-        id: pick.playerId,
-        name: pick.playerName || raw.name,
-        position: pick.position || 'CM',
-        rating: Number(pick.rating) || 80,
-        salary: Number(contract.salary) || 0,
-        contractUntil: contract.contractUntil,
-      };
-    })
-    .sort((a, b) => b.salary - a.salary)
-    .slice(0, 4);
-
-  const avgSalary = myPicks.length > 0
-    ? Number((finance.committedWages / myPicks.length).toFixed(1))
-    : 0;
-
-  const rosterRowsHtml = myPicks.map((pick) => {
+  const rosterContracts = myPicks.map((pick) => {
     const raw = (players ?? []).find((p) => p.id === pick.playerId) || {
       id: pick.playerId,
       name: pick.playerName,
@@ -2418,6 +2666,29 @@ export function renderFinanceTabView({
       rating: pick.rating,
     };
     const contract = getPlayerContract(league, raw);
+    return {
+      pick,
+      raw,
+      contract,
+      id: pick.playerId,
+      name: pick.playerName || raw.name,
+      position: pick.position || 'CM',
+      rating: Number(pick.rating) || 80,
+      salary: Number(contract.salary) || 0,
+      contractUntil: contract.contractUntil,
+      isExpiring: Boolean(contract.isExpiring),
+    };
+  });
+
+  const topEarners = [...rosterContracts]
+    .sort((a, b) => b.salary - a.salary)
+    .slice(0, 4);
+
+  const avgSalary = myPicks.length > 0
+    ? Number((finance.committedWages / myPicks.length).toFixed(1))
+    : 0;
+
+  const rosterRowsHtml = rosterContracts.map(({ pick, raw, contract }) => {
     const storedContract = league.contracts?.[pick.playerId] || {};
     const agent = getPlayerAgentProfile(raw, league);
     const roleLabel = storedContract.squadRole || agent.preferredRole;
@@ -2452,10 +2723,21 @@ export function renderFinanceTabView({
     `;
   }).join('');
 
+  const chartsMarkup = buildFinanceChartsMarkup({
+    league,
+    managerId,
+    finance,
+    bonusMetrics,
+    rosterContracts,
+    previewTransfer,
+    previewFreeWage,
+  });
+
   return `
     <section class="calendar-page finance-command-page tf-finance-page" data-testid="finance-tab-view" aria-label="Finanzen und Gehaltsbudget">
       <header class="page-heading tf-page-head">
         <div>
+          <div class="eyebrow">CLUB-FINANZEN · LIQUIDITÄT, ETAT &amp; VERTRÄGE</div>
           <h1>Finanzen &amp; Gehalt · ${escapeHtml(finance.teamName)}</h1>
         </div>
         <div class="tf-head-actions">
@@ -2478,7 +2760,7 @@ export function renderFinanceTabView({
               data-anim-suffix=" Mio. €"
               data-anim-key="finance-tx-budget">${previewTransfer.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €</strong>
           </div>
-          <div class="tf-kpi-foot">Für Ablösen</div>
+          <div class="tf-kpi-foot">Sofort verfügbar für Ablösen</div>
         </article>
 
         <article class="tf-kpi-tile is-volt" data-spotlight-card="1" data-motion-sheen="1" data-testid="finance-kpi-wage">
@@ -2530,10 +2812,12 @@ export function renderFinanceTabView({
         </article>
       </div>
 
-      <section class="panel sl-fifa-budget-panel tf-split-panel" data-spotlight-card="1">
+      <!-- 1 Unified Direct Balance-Slider (zero duplicate bar/slider, auto-commits on release) -->
+      <section class="panel sl-fifa-budget-panel tf-split-panel tf-unified-slider-panel" data-spotlight-card="1">
         <div class="panel-header tf-panel-head">
           <div>
-            <h2>Budget-Split</h2>
+            <h2>Budget-Balance</h2>
+            <span id="fifa-slider-live-status" class="tf-live-save-tag">Direktregler · Speichert sofort beim Loslassen</span>
           </div>
           <span id="fifa-slider-ratio-label" class="tf-ratio-badge">${currentRatio}% Transfer / ${100 - currentRatio}% Gehalt</span>
         </div>
@@ -2543,43 +2827,32 @@ export function renderFinanceTabView({
           freeWageBudget: previewFreeWage,
           splitRatio: currentRatio,
           compact: false,
+          interactive: true,
+          sliderId: 'fifa-budget-slider',
+          min: 15,
+          max: 95,
         })}
 
-        <div class="sl-fifa-slider-card tf-slider-deck">
-          <div class="sl-fifa-slider-side is-transfer">
-            <span>TRANSFER</span>
+        <div class="tf-unified-slider-meta">
+          <div class="tf-unified-side is-transfer">
+            <span>TRANSFERBUDGET</span>
             <strong id="fifa-slider-tx-val">${previewTransfer.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €</strong>
           </div>
-
-          <div class="sl-fifa-slider-center">
-            <input
-              type="range"
-              id="fifa-budget-slider"
-              class="sl-fifa-range-input tf-range-slider"
-              min="15"
-              max="95"
-              step="1"
-              value="${currentRatio}"
-              aria-label="Budget-Regler zwischen Transferbudget und Gehaltsbudget"
-            >
-            <div class="sl-fifa-slider-ticks">
-              <span>Mehr Gehalt</span>
-              <span>Ausgewogen</span>
-              <span>Mehr Transfer</span>
-            </div>
-            <div class="tf-slider-submit-row">
-              <button type="button" class="button primary" data-action="apply-fifa-budget-split">
-                Übernehmen
-              </button>
-            </div>
+          <div class="tf-unified-ticks" aria-hidden="true">
+            <span>Mehr Gehalt</span>
+            <span>Ausgewogen</span>
+            <span>Mehr Transfer</span>
           </div>
-
-          <div class="sl-fifa-slider-side is-wage">
-            <span>GEHALT</span>
+          <div class="tf-unified-side is-wage">
+            <span>GEHALTSBUDGET FREI</span>
             <strong id="fifa-slider-wage-val">${previewFreeWage.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €/J.</strong>
           </div>
         </div>
+        <button type="button" class="tf-hidden-apply-fallback" data-action="apply-fifa-budget-split" hidden aria-hidden="true">Übernehmen</button>
       </section>
+
+      <!-- 3 Interactive OpenUI-Inspired Analytics Charts -->
+      ${chartsMarkup}
 
       <div class="tf-structure-grid">
         <section class="panel tf-cashflow-card" data-spotlight-card="1">

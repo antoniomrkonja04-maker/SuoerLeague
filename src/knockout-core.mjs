@@ -28,6 +28,49 @@ export function isLeaguePhaseComplete(league) {
   return history.length >= schedule.length;
 }
 
+export function isKnockoutAndPlayoffsComplete(league) {
+  if (!isLeaguePhaseComplete(league)) return false;
+  const ko = league?.knockout;
+  if (!ko || !ko.rounds) return false;
+  const roundKeys = ['playoffs', 'r16', 'qf', 'sf', 'final'];
+  for (const key of roundKeys) {
+    const matches = ko.rounds[key];
+    if (!Array.isArray(matches) || matches.length === 0) return false;
+    if (matches.some((m) => m.status !== 'completed' || !m.winnerTeamId)) return false;
+  }
+  return Boolean(ko.champion?.teamId);
+}
+
+export function getSeasonCompletionGateStatus(league) {
+  const leaguePhaseDone = isLeaguePhaseComplete(league);
+  const ko = league?.knockout;
+  const playoffsDone = Boolean(
+    ko?.rounds?.playoffs?.length === 8
+    && ko.rounds.playoffs.every((m) => m.status === 'completed' && m.winnerTeamId),
+  );
+  const koFinalDone = Boolean(
+    ko?.rounds?.final?.length === 1
+    && ko.rounds.final[0].status === 'completed'
+    && ko.champion?.teamId,
+  );
+  const allComplete = leaguePhaseDone && playoffsDone && koFinalDone && isKnockoutAndPlayoffsComplete(league);
+  let blockingReason = '';
+  if (!leaguePhaseDone) {
+    blockingReason = 'Die Ligaphase (58 Spieltage) muss zuerst vollständig abgeschlossen werden.';
+  } else if (!playoffsDone) {
+    blockingReason = 'Die Playoffs (Plätze 9–24) müssen zuerst vollständig gespielt werden, bevor der Season Recap und die nächste Saison starten können.';
+  } else if (!koFinalDone) {
+    blockingReason = 'Die K.-o.-Phase inklusive Finale muss zuerst vollständig abgeschlossen werden, bevor der Season Recap und die nächste Saison starten können.';
+  }
+  return {
+    leaguePhaseDone,
+    playoffsDone,
+    koFinalDone,
+    allComplete,
+    blockingReason,
+  };
+}
+
 export function getLeaguePhaseProgress(league) {
   const total = Array.isArray(league?.schedule) && league.schedule.length > 0 ? league.schedule.length : 870;
   const completed = Array.isArray(league?.matchHistory) ? league.matchHistory.length : 0;
