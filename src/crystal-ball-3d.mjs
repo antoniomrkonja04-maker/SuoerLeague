@@ -95,22 +95,22 @@ function createStadiumPanoramaEnvTexture(renderer, loadedStadiumImage = null) {
 
     for (let row = 0; row < 6; row += 1) {
       const y = height * (0.44 + row * 0.045);
-      ctx.fillStyle = row % 2 === 0 ? 'rgba(96, 165, 250, 0.28)' : 'rgba(232, 255, 0, 0.20)';
+      ctx.fillStyle = row % 2 === 0 ? 'rgba(96, 165, 250, 0.28)' : 'rgba(226, 192, 124, 0.20)';
       ctx.fillRect(0, y, width, 6);
     }
   }
 
-  // Stadium Floodlight Towers & Neon-Yellow Grazing Arcs
+  // Stadium Floodlight Towers & warm champagne grazing arcs (Metal & Glass house light)
   const floodlightSpots = [
     { x: width * 0.22, y: height * 0.30, r: 105, color: 'rgba(255, 255, 255, 0.94)' },
-    { x: width * 0.76, y: height * 0.28, r: 130, color: 'rgba(239, 255, 0, 0.96)' },
-    { x: width * 0.62, y: height * 0.36, r: 95, color: 'rgba(220, 255, 0, 0.88)' },
+    { x: width * 0.76, y: height * 0.28, r: 130, color: 'rgba(245, 227, 189, 0.95)' },
+    { x: width * 0.62, y: height * 0.36, r: 95, color: 'rgba(226, 192, 124, 0.86)' },
     { x: width * 0.38, y: height * 0.34, r: 85, color: 'rgba(186, 230, 253, 0.82)' },
   ];
   for (const spot of floodlightSpots) {
     const g = ctx.createRadialGradient(spot.x, spot.y, 4, spot.x, spot.y, spot.r);
     g.addColorStop(0, spot.color);
-    g.addColorStop(0.38, 'rgba(232, 255, 0, 0.34)');
+    g.addColorStop(0.38, 'rgba(226, 192, 124, 0.30)');
     g.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(spot.x - spot.r, spot.y - spot.r, spot.r * 2, spot.r * 2);
@@ -134,7 +134,7 @@ function createContactShadowTexture(renderer) {
   const ctx = canvas.getContext('2d');
 
   const grad = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(232, 255, 0, 0.24)');
+  grad.addColorStop(0, 'rgba(226, 192, 124, 0.22)');
   grad.addColorStop(0.35, 'rgba(3, 7, 18, 0.52)');
   grad.addColorStop(0.72, 'rgba(2, 5, 12, 0.16)');
   grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -253,35 +253,36 @@ export function mountCrystalStarball3D(mountEl, { variant = 'title' } = {}) {
   const frostedNoiseTex = createFrostedGlassNoiseTexture(renderer);
   scene.environment = stadiumEnvTex;
 
-  const preset = CRYSTAL_LIGHT_PRESETS.neonYellow;
-  const hemiLight = new THREE.HemisphereLight(0x284b8c, 0x03060f, 1.35);
+  // Metal & Glass house lighting: champagne-gold key, platinum rim, warm frosted core.
+  const preset = CRYSTAL_LIGHT_PRESETS.champagneGold;
+  const hemiLight = new THREE.HemisphereLight(preset.hemiSkyColor, preset.hemiGroundColor, 1.35);
   hemiLight.position.set(0, 8, 0);
   scene.add(hemiLight);
 
-  // Key Neon-Yellow Light (upper-right grazing angle)
-  const keyLight = new THREE.DirectionalLight(preset.keyColor, 5.2);
+  // Key Champagne Light (upper-right grazing angle)
+  const keyLight = new THREE.DirectionalLight(preset.keyColor, 5.0);
   keyLight.position.set(3.4, 2.1, 2.7);
   scene.add(keyLight);
 
-  // Secondary Neon-Yellow Rim Light (right-flank chartreuse glow diffused through the frosted glass)
-  const rimLight = new THREE.PointLight(preset.rimColor, 4.6, 12, 1.4);
+  // Secondary champagne rim light (right flank gold glow diffused through the frosted glass)
+  const rimLight = new THREE.PointLight(preset.rimColor, 4.2, 12, 1.4);
   rimLight.position.set(2.35, -0.55, 2.05);
   scene.add(rimLight);
 
-  // Cool Stadium Rim Light (left flank)
-  const coolRimLight = new THREE.DirectionalLight(0x60a5fa, 1.65);
+  // Cool Steel Stadium Rim Light (left flank, --sl-steel)
+  const coolRimLight = new THREE.DirectionalLight(0x8fb0d4, 1.65);
   coolRimLight.position.set(-3.4, 1.0, -1.8);
   scene.add(coolRimLight);
 
-  // Internal Neon-Yellow Frosted Core Light (illuminates the translucent frosted glass from within)
-  const coreLight = new THREE.PointLight(preset.coreColor, 3.8, 4.8, 1.4);
+  // Internal warm frosted core light (illuminates the translucent glass from within)
+  const coreLight = new THREE.PointLight(preset.coreColor, 3.6, 4.8, 1.4);
   coreLight.position.set(0.42, 0.18, 0.42);
   scene.add(coreLight);
 
   let rectLight = null;
   if (!isSoftwareGl) {
     RectAreaLightUniformsLib.init();
-    rectLight = new THREE.RectAreaLight(0xefff00, 5.0, 2.6, 2.6);
+    rectLight = new THREE.RectAreaLight(0xf0d49a, 4.6, 2.6, 2.6);
     rectLight.position.set(2.4, 1.6, 2.2);
     rectLight.lookAt(0, 0, 0);
     scene.add(rectLight);
@@ -290,10 +291,10 @@ export function mountCrystalStarball3D(mountEl, { variant = 'title' } = {}) {
   const shadowTex = createContactShadowTexture(renderer);
 
   // Material 1: Translucent Frosted Glass Sphere ("innen durchsichtig und frosted glass")
-  // Diffuses stadium & neon-yellow light across a sandblasted, milky-translucent glass shell
+  // Diffuses stadium & champagne light across a sandblasted, milky-translucent glass shell
   // while letting the rear black stars shine softly through the interior.
   const frostedCrystalGlassMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(0x9cb8dc),
+    color: new THREE.Color(0xa8b6cf),
     roughness: 0.42,
     metalness: 0.04,
     roughnessMap: frostedNoiseTex,
@@ -304,15 +305,16 @@ export function mountCrystalStarball3D(mountEl, { variant = 'title' } = {}) {
     opacity: isSoftwareGl ? 0.26 : 0.94,
     ior: 1.52,
     thickness: 1.35,
-    attenuationColor: new THREE.Color(0xdbeafe),
+    attenuationColor: new THREE.Color(0xf3e7d0),
     attenuationDistance: 2.4,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.32,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.3,
     sheen: 0.85,
     sheenRoughness: 0.42,
-    sheenColor: new THREE.Color(0xefff80),
+    sheenColor: new THREE.Color(0xe2c07c),
     envMap: stadiumEnvTex,
     envMapIntensity: 1.35,
+    anisotropy: 0.22,
     depthWrite: false,
   });
 
@@ -339,20 +341,22 @@ export function mountCrystalStarball3D(mountEl, { variant = 'title' } = {}) {
     side: THREE.DoubleSide,
   });
 
-  // Material 3: Frosted Neon-Yellow / Gold-Crystal Star Rim Frame
+  // Material 3: Brushed champagne-gold star rim frame (anisotropic metal finish)
   const starRimMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(0xd8f012),
-    emissive: new THREE.Color(0xd8ff00),
-    emissiveIntensity: 0.30,
-    roughness: 0.32,
-    metalness: 0.78,
+    color: new THREE.Color(0xe2c07c),
+    emissive: new THREE.Color(0xc9a86a),
+    emissiveIntensity: 0.18,
+    roughness: 0.24,
+    metalness: 0.92,
     roughnessMap: frostedNoiseTex,
     bumpMap: frostedNoiseTex,
     bumpScale: 0.004,
-    clearcoat: 0.65,
-    clearcoatRoughness: 0.22,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.18,
+    anisotropy: 0.55,
+    anisotropyRotation: Math.PI / 2,
     envMap: stadiumEnvTex,
-    envMapIntensity: 2.0,
+    envMapIntensity: 2.1,
     side: THREE.DoubleSide,
   });
 
@@ -463,6 +467,22 @@ export function mountCrystalStarball3D(mountEl, { variant = 'title' } = {}) {
   }
 
   let spinState = createStarballSpinState();
+  // Broadcast startup: gentle ceremonial entrance spin that decays into idle auto-rotate.
+  // Skipped entirely under prefers-reduced-motion (ball stays in its calm idle state).
+  const prefersReducedMotion = typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!prefersReducedMotion) {
+    spinState = {
+      ...spinState,
+      lightPreset: 'champagneGold',
+      omegaY: 2.4,
+      omegaX: 0.55,
+      omegaZ: 0.14,
+    };
+  } else {
+    spinState = { ...spinState, lightPreset: 'champagneGold' };
+  }
   let disposed = false;
   let frameId = 0;
   let lastTime = performance.now();
@@ -490,9 +510,9 @@ export function mountCrystalStarball3D(mountEl, { variant = 'title' } = {}) {
       item.group.position.copy(_vec3);
     }
 
-    // Boost internal neon-yellow glow slightly as the stars open up
-    coreLight.intensity = 3.8 + spinState.exploded * 3.8;
-    starRimMat.emissiveIntensity = 0.30 + spinState.exploded * 0.45;
+    // Boost internal champagne glow slightly as the stars open up
+    coreLight.intensity = 3.6 + spinState.exploded * 3.6;
+    starRimMat.emissiveIntensity = 0.18 + spinState.exploded * 0.34;
     camera.position.z = spinState.cameraDistance + spinState.exploded * 0.22;
   }
 

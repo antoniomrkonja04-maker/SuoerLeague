@@ -46,6 +46,21 @@ export const CRYSTAL_LIGHT_PRESETS = {
     emissiveHex: 0xd8ff00,
     emissiveIntensity: 0.52,
   },
+  // Metal & Glass house preset — champagne gold key light, platinum rim, warm core.
+  champagneGold: {
+    id: 'champagneGold',
+    label: 'Champagner-Gold Studio',
+    keyColor: 0xf5e3bd,
+    keyIntensity: 4.6,
+    rimColor: 0xe2c07c,
+    rimIntensity: 3.6,
+    coreColor: 0xf0d49a,
+    coreIntensity: 2.6,
+    hemiSkyColor: 0x2a3a5c,
+    hemiGroundColor: 0x06090f,
+    emissiveHex: 0xe2c07c,
+    emissiveIntensity: 0.55,
+  },
 };
 
 function normalizeVec3([x, y, z]) {

@@ -817,7 +817,7 @@ h1 {
   box-shadow:
     0 14px 32px rgba(0, 0, 0, 0.44),
     inset 0 1px 0 rgba(255, 255, 255, 0.38);
-  border-color: rgba(232, 255, 0, 0.55);
+  border-color: rgba(226, 192, 124, 0.5);
   color: #ffffff;
 }
 
@@ -1335,14 +1335,14 @@ textarea {
   padding: 10px 12px;
   margin-bottom: 12px;
   border-radius: 10px;
-  background: rgba(232, 255, 0, 0.08);
-  border: 1px solid rgba(232, 255, 0, 0.32);
+  background: rgba(226, 192, 124, 0.08);
+  border: 1px solid rgba(226, 192, 124, 0.34);
   color: #e2e8f0;
   font-size: 12px;
 }
 
 .sl-join-invite-banner strong {
-  color: #e8ff00;
+  color: var(--sl-gold);
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1368,7 +1368,7 @@ textarea {
   margin: auto !important;
   display: grid;
   gap: 12px;
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(232, 255, 0, 0.24);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(226, 192, 124, 0.28);
 }
 
 .sl-wiz-steps {
@@ -1378,15 +1378,15 @@ textarea {
   padding: 8px 12px;
   border-radius: 10px;
   background: rgba(4, 10, 26, 0.72);
-  border: 1px solid rgba(148, 184, 255, 0.16);
+  border: 1px solid var(--sl-line);
 }
 
 .sl-wiz-step {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 700 11.5px 'Space Grotesk', sans-serif;
-  color: #94a3b8;
+  font: 700 11.5px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--sl-ink-faint);
   white-space: nowrap;
 }
 
@@ -1409,19 +1409,19 @@ textarea {
 }
 
 .sl-wiz-step.is-current .sl-wiz-num {
-  border-color: rgba(232, 255, 0, 0.7);
-  background: rgba(232, 255, 0, 0.16);
-  color: #e8ff00;
+  border-color: rgba(226, 192, 124, 0.7);
+  background: rgba(226, 192, 124, 0.16);
+  color: var(--sl-gold);
 }
 
 .sl-wiz-step.is-done {
-  color: #86efac;
+  color: var(--sl-ink-dim);
 }
 
 .sl-wiz-step.is-done .sl-wiz-num {
-  border-color: rgba(34, 197, 94, 0.55);
-  background: rgba(22, 101, 52, 0.35);
-  color: #86efac;
+  border-color: rgba(143, 176, 212, 0.5);
+  background: rgba(143, 176, 212, 0.14);
+  color: var(--sl-steel);
 }
 
 .sl-wiz-line {
@@ -1443,17 +1443,17 @@ textarea {
 .sl-wiz-tab {
   border: 1px solid transparent;
   background: transparent;
-  color: #94a3b8;
-  font: 700 12px 'Space Grotesk', sans-serif;
+  color: var(--sl-ink-faint);
+  font: 700 12px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
   padding: 8px 10px;
-  border-radius: 7px;
+  border-radius: 10px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .sl-wiz-tab.is-active {
-  background: rgba(37, 99, 235, 0.28);
-  border-color: rgba(232, 255, 0, 0.45);
+  background: rgba(226, 192, 124, 0.14);
+  border-color: rgba(226, 192, 124, 0.5);
   color: #ffffff;
 }
 
@@ -1506,9 +1506,9 @@ textarea {
   padding: 2px 6px;
   margin-left: 4px;
   border-radius: 5px;
-  background: rgba(232, 255, 0, 0.18);
-  border: 1px solid rgba(232, 255, 0, 0.48);
-  color: #e8ff00;
+  background: rgba(226, 192, 124, 0.16);
+  border: 1px solid rgba(226, 192, 124, 0.48);
+  color: var(--sl-gold);
 }
 
 .sl-wiz-resume-card {
@@ -1518,15 +1518,16 @@ textarea {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(16, 62, 39, 0.34);
-  border: 1px solid rgba(34, 197, 94, 0.48);
+  background: rgba(226, 192, 124, 0.08);
+  border: 1px solid rgba(226, 192, 124, 0.34);
 }
 
 .sl-wiz-resume-card span {
   display: block;
   font-size: 10.5px;
-  color: #86efac;
+  color: var(--sl-gold);
   text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .sl-wiz-resume-card strong {
@@ -1535,10 +1536,11 @@ textarea {
 }
 
 .sl-wiz-code-input {
-  font-family: 'Space Grotesk', monospace !important;
+  font-family: 'Satoshi', sans-serif !important;
   font-size: 17px !important;
   font-weight: 800 !important;
   letter-spacing: 0.14em !important;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   text-align: center;
 }
@@ -1620,9 +1622,9 @@ textarea {
   gap: 12px;
   flex-wrap: wrap;
   padding: 11px 14px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, rgba(232, 255, 0, 0.09), rgba(10, 24, 58, 0.88));
-  border: 1px solid rgba(232, 255, 0, 0.42);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(226, 192, 124, 0.10), rgba(10, 24, 58, 0.88));
+  border: 1px solid rgba(226, 192, 124, 0.4);
 }
 
 .online-code-display {
@@ -1631,15 +1633,17 @@ textarea {
 }
 
 .online-code-display span {
-  font: 700 9.5px 'Space Grotesk', sans-serif;
+  font: 700 9.5px 'Satoshi', sans-serif;
   letter-spacing: 0.12em;
-  color: #94a3b8;
+  color: var(--sl-ink-faint);
+  text-transform: uppercase;
 }
 
 .online-code-display strong {
-  font: 800 20px 'Space Grotesk', monospace;
+  font: 800 20px 'Satoshi', sans-serif;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.12em;
-  color: #e8ff00;
+  color: var(--sl-gold);
 }
 
 .online-code-controls {
@@ -1678,8 +1682,8 @@ textarea {
 }
 
 .online-acc-role.is-host {
-  background: rgba(232, 255, 0, 0.16);
-  color: #e8ff00;
+  background: rgba(226, 192, 124, 0.16);
+  color: var(--sl-gold);
 }
 
 .online-acc-team {
@@ -1696,8 +1700,8 @@ textarea {
 }
 
 .topbar-account-btn.is-authenticated {
-  border-color: rgba(232, 255, 0, 0.45) !important;
-  color: #e8ff00 !important;
+  border-color: rgba(226, 192, 124, 0.5) !important;
+  color: var(--sl-gold) !important;
 }
 
 .online-setup-panel,
@@ -1717,10 +1721,10 @@ textarea {
 
 .online-setup-kicker {
   display: inline-block;
-  font: 800 10px 'Space Grotesk', sans-serif;
+  font: 800 10px 'Satoshi', sans-serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #e8ff00;
+  color: var(--sl-gold);
   margin-bottom: 4px;
 }
 
@@ -2718,7 +2722,7 @@ textarea {
   background: var(--panel);
   backdrop-filter: var(--blur-glass);
   border: 1px solid var(--glass-border);
-  border-radius: 20px;
+  border-radius: var(--sl-radius, 14px);
   padding: 18px;
   box-shadow: var(--shadow-card);
 }
@@ -2727,23 +2731,24 @@ textarea {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 12px;
-  font: 700 14px 'Space Grotesk', sans-serif;
+  font: 700 14px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
   color: #ffffff;
 }
 .squad-formation-label span {
   font-size: 10px;
   letter-spacing: 1.2px;
-  color: #60a5fa;
+  color: var(--sl-steel, #8fb0d4);
 }
+/* Dark glass pitch — obsidian base with hairline markings (no green turf) */
 .squad-pitch {
   position: relative;
   height: 540px;
-  border-radius: 16px;
+  border-radius: var(--sl-radius, 14px);
   background:
-    radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.18) 0%, rgba(6, 28, 36, 0.88) 72%, #05131d 100%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 36px, transparent 36px 72px);
-  border: 1px solid rgba(52, 211, 153, 0.32);
-  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.65);
+    radial-gradient(circle at 50% 46%, rgba(143, 176, 212, 0.09) 0%, rgba(9, 14, 28, 0.86) 72%, #070b16 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 36px, transparent 36px 72px);
+  border: 1px solid var(--sl-line-strong, rgba(255, 255, 255, 0.14));
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
 .pitch-line {
@@ -2801,17 +2806,17 @@ textarea {
 .squad-slot:hover,
 .squad-slot:focus-visible {
   transform: translate(-50%, -52%) scale(1.03);
-  border-color: #fde047;
+  border-color: var(--sl-gold, #e2c07c);
   outline: none;
 }
 .squad-slot.is-selected {
-  border-color: #fde047;
-  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.45), 0 10px 24px rgba(0, 0, 0, 0.65);
+  border-color: var(--sl-gold, #e2c07c);
+  box-shadow: 0 0 0 2px rgba(226, 192, 124, 0.4), 0 10px 24px rgba(0, 0, 0, 0.65);
 }
 .squad-slot-role {
-  font: 800 9px 'Space Grotesk', sans-serif;
+  font: 800 9px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
   letter-spacing: 0.8px;
-  color: #60a5fa;
+  color: var(--sl-steel, #8fb0d4);
 }
 .squad-player-name {
   font: 700 11px 'DM Sans', sans-serif;
@@ -5574,15 +5579,16 @@ textarea {
   border-radius: 6px;
   background: rgba(11, 22, 48, 0.85);
   border: 1px solid rgba(148, 184, 255, 0.16);
-  font: 600 10px 'Space Grotesk', sans-serif;
-  color: #94a3b8;
+  font: 600 10px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--sl-ink-faint, #7c8ba1);
+  font-variant-numeric: tabular-nums;
 }
 .pes-mini-hex-strip b {
   color: #e2e8f0;
   font-weight: 700;
 }
 
-/* PES 40–99 Color Tiers (Authentic PES 2021 Palette) */
+/* PES 40–99 tiers in the house palette — champagne gold (top), steel (mid), calm slate (base) */
 .pes-stat-badge {
   display: inline-grid;
   place-items: center;
@@ -5590,25 +5596,26 @@ textarea {
   height: 24px;
   padding: 0 7px;
   border-radius: 7px;
-  font: 800 12px 'Space Grotesk', sans-serif;
+  font: 800 12px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
   letter-spacing: -0.3px;
+  font-variant-numeric: tabular-nums;
   border: 1px solid transparent;
 }
 .pes-stat-badge.tier-90 {
-  background: rgba(14, 165, 233, 0.22);
-  border-color: rgba(56, 189, 248, 0.55);
-  color: #38bdf8;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+  background: rgba(226, 192, 124, 0.18);
+  border-color: rgba(226, 192, 124, 0.55);
+  color: var(--sl-gold, #e2c07c);
+  box-shadow: 0 0 12px rgba(226, 192, 124, 0.18);
 }
 .pes-stat-badge.tier-80 {
-  background: rgba(16, 185, 129, 0.2);
-  border-color: rgba(52, 211, 153, 0.5);
-  color: #34d399;
+  background: rgba(226, 192, 124, 0.12);
+  border-color: rgba(226, 192, 124, 0.4);
+  color: #ecd9ac;
 }
 .pes-stat-badge.tier-70 {
-  background: rgba(234, 179, 8, 0.2);
-  border-color: rgba(250, 204, 21, 0.48);
-  color: #fde047;
+  background: rgba(143, 176, 212, 0.14);
+  border-color: rgba(143, 176, 212, 0.42);
+  color: var(--sl-steel, #8fb0d4);
 }
 .pes-stat-badge.tier-60 {
   background: rgba(100, 116, 139, 0.22);
@@ -5625,8 +5632,10 @@ textarea {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  background: linear-gradient(135deg, rgba(10, 20, 44, 0.88), rgba(6, 12, 26, 0.94));
-  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: linear-gradient(180deg, rgba(16, 24, 44, 0.72), rgba(9, 14, 28, 0.80));
+  border: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
+  border-top-color: rgba(255, 255, 255, 0.14);
+  border-radius: var(--sl-radius, 14px);
 }
 .squad-pes-strip-left {
   display: flex;
@@ -5641,7 +5650,7 @@ textarea {
 }
 .squad-pes-strip-left strong {
   display: block;
-  font: 700 14px 'Space Grotesk', sans-serif;
+  font: 700 14px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
   color: #ffffff;
 }
 .squad-pes-strip-actions {
@@ -5653,10 +5662,11 @@ textarea {
 .pes-team-kpi-pill {
   padding: 6px 12px;
   border-radius: 99px;
-  background: rgba(37, 99, 235, 0.18);
-  border: 1px solid rgba(96, 165, 250, 0.35);
-  color: #93c5fd;
-  font: 700 11px 'Space Grotesk', sans-serif;
+  background: var(--sl-steel-soft, rgba(143, 176, 212, 0.14));
+  border: 1px solid rgba(143, 176, 212, 0.35);
+  color: var(--sl-steel, #8fb0d4);
+  font: 700 11px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Match Hub PES Command Center */
@@ -9903,6 +9913,7 @@ body[data-state="app"] .app-shell {
 }
 
 .sl-hero-wordmark {
+  position: relative;
   margin: 6px 0 32px;
   display: inline-flex;
   flex-wrap: wrap;
@@ -9916,7 +9927,47 @@ body[data-state="app"] .app-shell {
   color: #f8fafc;
   text-shadow:
     0 16px 44px rgba(0, 0, 0, 0.92),
-    0 0 28px rgba(232, 255, 0, 0.12);
+    0 0 26px rgba(226, 192, 124, 0.14);
+}
+
+/* Metal-Ink gradient on the Panchang wordmark (background-image, never shorthand) */
+.sl-hero-wordmark .sl-word-inner {
+  background-image: linear-gradient(
+    175deg,
+    #fdf6e8 0%,
+    #f0d49a 32%,
+    var(--sl-gold) 56%,
+    #b98f4e 80%,
+    #e9cf9d 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* One-shot gold light sweep across the wordmark (GPU-composited transform) */
+.sl-hero-wordmark::after {
+  content: '';
+  position: absolute;
+  inset: -10% -6%;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 248, 230, 0.34) 50%, transparent 58%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  transform: translate3d(-130%, 0, 0);
+  animation: slWordmarkSweep 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.95s 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-hero-wordmark::after {
+    display: none;
+  }
+}
+
+@keyframes slWordmarkSweep {
+  to {
+    transform: translate3d(130%, 0, 0);
+  }
 }
 
 .sl-word-mask {
@@ -9936,7 +9987,7 @@ body[data-state="app"] .app-shell {
   width: min(440px, 64vw);
   height: 1px;
   margin: 10px auto 10px;
-  background: linear-gradient(90deg, transparent 0%, rgba(232, 255, 0, 0.62) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(226, 192, 124, 0.66) 50%, transparent 100%);
   transform-origin: center;
   animation: slRuleExpand 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both;
 }
@@ -9954,7 +10005,7 @@ body[data-state="app"] .app-shell {
 }
 
 .sl-sub-slash {
-  color: rgba(232, 255, 0, 0.72);
+  color: rgba(226, 192, 124, 0.85);
   margin: 0 7px;
 }
 
@@ -9982,11 +10033,11 @@ body[data-state="app"] .app-shell {
   justify-content: space-between;
   gap: 18px;
   width: 100%;
-  border-radius: 18px;
+  border-radius: 14px;
   padding: 18px 26px;
   text-align: left;
   background:
-    radial-gradient(120% 160% at 0% 0%, rgba(232, 255, 0, 0.09) 0%, transparent 55%),
+    radial-gradient(120% 160% at 0% 0%, rgba(226, 192, 124, 0.10) 0%, transparent 55%),
     linear-gradient(145deg, rgba(10, 18, 36, 0.82) 0%, rgba(5, 10, 22, 0.9) 100%);
   border: 1px solid rgba(148, 184, 255, 0.24);
   border-top-color: rgba(255, 255, 255, 0.32);
@@ -10021,17 +10072,44 @@ body[data-state="app"] .app-shell {
   filter: none;
 }
 
+/* Primary CTA: full champagne-gold broadcast button with deep-ink label */
 .sl-title-actions .liquid-glass-btn.is-primary {
   padding: 20px 30px;
   background:
-    radial-gradient(95% 150% at 12% 0%, rgba(232, 255, 0, 0.18) 0%, transparent 62%),
-    linear-gradient(140deg, rgba(13, 24, 48, 0.88) 0%, rgba(6, 12, 26, 0.94) 100%);
-  border-color: rgba(232, 255, 0, 0.46);
-  border-top-color: rgba(244, 255, 120, 0.68);
+    radial-gradient(95% 150% at 12% 0%, rgba(255, 248, 230, 0.34) 0%, transparent 58%),
+    linear-gradient(180deg, #f2d9a4 0%, var(--sl-gold) 55%, #cfa963 100%);
+  border-color: rgba(240, 217, 164, 0.75);
+  border-top-color: rgba(255, 244, 214, 0.9);
   box-shadow:
-    0 22px 48px rgba(0, 0, 0, 0.66),
-    0 0 28px rgba(232, 255, 0, 0.12),
-    inset 0 1px 0 rgba(244, 255, 130, 0.34);
+    0 22px 48px rgba(0, 0, 0, 0.6),
+    0 0 30px rgba(226, 192, 124, 0.18),
+    inset 0 1px 0 rgba(255, 248, 230, 0.7),
+    inset 0 -1px 0 rgba(120, 86, 36, 0.35);
+}
+
+.sl-title-actions .liquid-glass-btn.is-primary .sl-cta-main {
+  color: #17110a !important;
+  -webkit-text-fill-color: #17110a !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.sl-title-actions .liquid-glass-btn.is-primary .sl-cta-sub {
+  color: rgba(38, 28, 14, 0.82);
+  text-shadow: none;
+}
+
+.sl-title-actions .liquid-glass-btn.is-primary .sl-btn-badge {
+  background: rgba(23, 17, 10, 0.14);
+  border-color: rgba(23, 17, 10, 0.38);
+  color: #241a0e !important;
+  -webkit-text-fill-color: #241a0e !important;
+}
+
+.sl-title-actions .liquid-glass-btn.is-primary .sl-btn-arrow-circle {
+  background: rgba(23, 17, 10, 0.10) !important;
+  border-color: rgba(23, 17, 10, 0.34);
+  color: #241a0e !important;
+  -webkit-text-fill-color: #241a0e !important;
 }
 
 .sl-title-actions .liquid-glass-btn.is-secondary {
@@ -10041,14 +10119,41 @@ body[data-state="app"] .app-shell {
 .sl-title-actions .liquid-glass-btn:hover,
 .sl-title-actions .liquid-glass-btn.is-active {
   transform: translateY(-2px);
-  border-color: rgba(232, 255, 0, 0.78);
+  border-color: rgba(226, 192, 124, 0.66);
   background:
-    radial-gradient(110% 160% at 15% 0%, rgba(232, 255, 0, 0.24) 0%, transparent 64%),
+    radial-gradient(110% 160% at 15% 0%, rgba(226, 192, 124, 0.18) 0%, transparent 64%),
     linear-gradient(140deg, rgba(16, 29, 58, 0.92) 0%, rgba(8, 15, 32, 0.96) 100%);
   box-shadow:
     0 24px 52px rgba(0, 0, 0, 0.72),
-    0 0 32px rgba(232, 255, 0, 0.22),
+    0 0 30px rgba(226, 192, 124, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* Gold primary keeps its gold fill on hover — only brighter */
+.sl-title-actions .liquid-glass-btn.is-primary:hover,
+.sl-title-actions .liquid-glass-btn.is-primary.is-active {
+  border-color: rgba(250, 232, 190, 0.9);
+  background:
+    radial-gradient(95% 150% at 12% 0%, rgba(255, 250, 235, 0.4) 0%, transparent 58%),
+    linear-gradient(180deg, #f7e3b6 0%, #e8c98b 55%, #d6b26e 100%);
+  box-shadow:
+    0 24px 52px rgba(0, 0, 0, 0.66),
+    0 0 36px rgba(226, 192, 124, 0.3),
+    inset 0 1px 0 rgba(255, 250, 235, 0.8);
+}
+
+/* Gold focus ring discipline on title controls */
+.sl-title-actions .liquid-glass-btn:focus-visible,
+.sl-join-close:focus-visible,
+.sl-join-manager-pill:focus-visible,
+.sl-join-field input:focus-visible,
+.sl-join-field select:focus-visible {
+  outline: none;
+  border-color: rgba(226, 192, 124, 0.7);
+  box-shadow:
+    0 0 0 2px rgba(226, 192, 124, 0.22),
+    0 18px 42px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .sl-btn-copy {
@@ -10067,9 +10172,9 @@ body[data-state="app"] .app-shell {
   font-weight: 700 !important;
   letter-spacing: 0.22em !important;
   text-transform: uppercase !important;
-  color: rgba(232, 255, 68, 0.92) !important;
+  color: rgba(226, 192, 124, 0.92) !important;
   background: none !important;
-  -webkit-text-fill-color: rgba(232, 255, 68, 0.92) !important;
+  -webkit-text-fill-color: rgba(226, 192, 124, 0.92) !important;
   filter: none !important;
   text-shadow: none !important;
   line-height: 1.2;
@@ -10121,16 +10226,16 @@ body[data-state="app"] .app-shell {
   align-items: center;
   gap: 8px;
   padding: 9px 16px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, rgba(232, 255, 0, 0.24), rgba(180, 230, 0, 0.12));
-  border: 1px solid rgba(232, 255, 0, 0.62);
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(226, 192, 124, 0.20), rgba(226, 192, 124, 0.08));
+  border: 1px solid rgba(226, 192, 124, 0.55);
   font-family: 'Panchang', var(--font-panchang), sans-serif !important;
   font-size: 10px !important;
   font-weight: 700 !important;
   font-variation-settings: 'wght' 700;
   letter-spacing: 0.14em !important;
-  color: #f4ff52 !important;
-  -webkit-text-fill-color: #f4ff52 !important;
+  color: #ecd9ac !important;
+  -webkit-text-fill-color: #ecd9ac !important;
   text-shadow: none !important;
   filter: none !important;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease;
@@ -10165,7 +10270,7 @@ body[data-state="app"] .app-shell {
 
 .sl-title-actions .liquid-glass-btn:hover .sl-btn-badge {
   transform: translateX(2px);
-  background: linear-gradient(135deg, rgba(232, 255, 0, 0.34), rgba(180, 230, 0, 0.18));
+  background: linear-gradient(135deg, rgba(226, 192, 124, 0.30), rgba(226, 192, 124, 0.14));
 }
 
 .sl-title-actions .liquid-glass-btn:hover .sl-btn-arrow {
@@ -10174,10 +10279,17 @@ body[data-state="app"] .app-shell {
 
 .sl-title-actions .liquid-glass-btn:hover .sl-btn-arrow-circle {
   transform: translateX(3px);
-  border-color: rgba(232, 255, 0, 0.72);
-  background: rgba(232, 255, 0, 0.16) !important;
-  color: #f4ff52 !important;
-  -webkit-text-fill-color: #f4ff52 !important;
+  border-color: rgba(226, 192, 124, 0.7);
+  background: rgba(226, 192, 124, 0.14) !important;
+  color: #ecd9ac !important;
+  -webkit-text-fill-color: #ecd9ac !important;
+}
+
+.sl-title-actions .liquid-glass-btn.is-primary:hover .sl-btn-arrow-circle {
+  border-color: rgba(23, 17, 10, 0.5);
+  background: rgba(23, 17, 10, 0.14) !important;
+  color: #241a0e !important;
+  -webkit-text-fill-color: #241a0e !important;
 }
 
 /* Join League Drawer on Title Screen */
@@ -10185,14 +10297,15 @@ body[data-state="app"] .app-shell {
   margin-top: 12px;
   width: min(820px, 92vw);
   padding: 18px 22px;
-  border-radius: 18px;
-  background: linear-gradient(145deg, rgba(10, 18, 36, 0.88), rgba(5, 10, 22, 0.94));
-  border: 1px solid rgba(232, 255, 0, 0.38);
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(16, 24, 44, 0.78), rgba(9, 14, 28, 0.84));
+  border: 1px solid rgba(226, 192, 124, 0.34);
+  border-top-color: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
   box-shadow:
-    0 20px 48px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    0 22px 52px rgba(2, 5, 14, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
   text-align: left;
   display: grid;
   gap: 14px;
@@ -10212,7 +10325,7 @@ body[data-state="app"] .app-shell {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.2em;
-  color: rgba(232, 255, 68, 0.88);
+  color: rgba(226, 192, 124, 0.9);
   text-transform: uppercase;
 }
 
@@ -10279,8 +10392,8 @@ body[data-state="app"] .app-shell {
 
 .sl-join-manager-pill:hover,
 .sl-join-manager-pill.is-current {
-  background: rgba(232, 255, 0, 0.16);
-  border-color: rgba(232, 255, 0, 0.68);
+  background: rgba(226, 192, 124, 0.16);
+  border-color: rgba(226, 192, 124, 0.6);
 }
 
 .sl-join-manager-pill span {
@@ -10329,7 +10442,7 @@ body[data-state="app"] .app-shell {
   text-align: center !important;
   padding: 14px 24px;
   margin-top: 4px;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 /* Broadcast Spec Footer */
@@ -14139,8 +14252,8 @@ body[data-state="app"] .app-shell {
   outline: none;
   background: radial-gradient(
     circle at 58% 36%,
-    rgba(232, 255, 0, 0.24) 0%,
-    rgba(232, 255, 0, 0.08) 34%,
+    rgba(226, 192, 124, 0.20) 0%,
+    rgba(226, 192, 124, 0.07) 34%,
     rgba(14, 28, 62, 0.24) 62%,
     transparent 74%
   );
@@ -14152,7 +14265,7 @@ body[data-state="app"] .app-shell {
 }
 
 .crystal-starball-canvas-mount:focus-visible {
-  box-shadow: 0 0 0 2px rgba(232, 255, 0, 0.85);
+  box-shadow: 0 0 0 2px rgba(226, 192, 124, 0.85);
 }
 
 .crystal-starball-webgl-canvas {

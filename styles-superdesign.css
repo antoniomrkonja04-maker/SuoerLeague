@@ -312,13 +312,13 @@
   gap: 4px;
   padding: 3.5px 8px;
   border-radius: 999px;
-  background: linear-gradient(125deg, #e8ff00 0%, #fde047 38%, #67e8f9 75%, #f0abfc 100%);
+  background: linear-gradient(125deg, #fdf6e8 0%, #f0d49a 38%, #8fb0d4 75%, #e2c07c 100%);
   color: #030816;
   font: 900 9px/1 'Satoshi', sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   box-shadow:
-    0 4px 14px rgba(232, 255, 0, 0.42),
+    0 4px 14px rgba(226, 192, 124, 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
   white-space: nowrap;
 }
@@ -338,21 +338,21 @@
   align-items: center;
   padding: 2px 6px;
   border-radius: 999px;
-  background: linear-gradient(120deg, #e8ff00, #67e8f9, #f0abfc);
+  background: linear-gradient(120deg, #f0d49a, #8fb0d4, #e2c07c);
   color: #030816;
   font: 900 8.5px/1 'Satoshi', sans-serif;
   letter-spacing: 0.07em;
 }
 
-/* Global 90+ OVR inline badges across tables, modals & strips */
+/* Global 90+ OVR inline badges — champagne iridescence with a steel shimmer */
 .pes-stat-badge.tier-90,
 .pes-ovr-crest.tier-90,
 .sd-ovr-medallion.is-holo-medallion,
 .is-holo-ovr-pill {
-  background: linear-gradient(135deg, #e8ff00 0%, #fde047 42%, #67e8f9 82%, #f0abfc 100%) !important;
+  background: linear-gradient(135deg, #fdf6e8 0%, #f0d49a 38%, #8fb0d4 72%, #e2c07c 100%) !important;
   color: #030816 !important;
-  border-color: #ffffff !important;
-  box-shadow: 0 0 18px rgba(232, 255, 0, 0.48), 0 0 28px rgba(56, 189, 248, 0.28) !important;
+  border-color: rgba(255, 250, 235, 0.9) !important;
+  box-shadow: 0 0 16px rgba(226, 192, 124, 0.35), 0 0 24px rgba(143, 176, 212, 0.2) !important;
 }
 
 .sd-ovr-medallion.is-holo-medallion .sd-ovr-value,

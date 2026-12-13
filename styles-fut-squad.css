@@ -63,15 +63,12 @@
   gap: 14px;
   flex-wrap: wrap;
   padding: 10px 16px;
-  border-radius: 16px;
-  background:
-    radial-gradient(60% 120% at 0% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 62%),
-    radial-gradient(50% 120% at 100% 50%, rgba(234, 179, 8, 0.14) 0%, transparent 65%),
-    linear-gradient(135deg, rgba(8, 15, 32, 0.94) 0%, rgba(5, 10, 23, 0.97) 100%);
-  border: 1px solid rgba(125, 211, 252, 0.24);
+  border-radius: var(--sl-radius, 14px);
+  background: linear-gradient(180deg, rgba(16, 24, 44, 0.72), rgba(9, 14, 28, 0.80));
+  border: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
   box-shadow:
     0 14px 34px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
 .fut-club-identity {
@@ -88,11 +85,11 @@
   display: grid;
   place-items: center;
   clip-path: polygon(50% 0%, 96% 16%, 90% 74%, 50% 100%, 10% 74%, 4% 16%);
-  background: linear-gradient(155deg, #fde047 0%, #eab308 42%, #1d4ed8 100%);
+  background: linear-gradient(155deg, var(--sl-gold, #e2c07c) 0%, #cfa963 42%, #24406b 100%);
   color: #040814;
-  font: 900 15px/1 var(--font-display, 'Space Grotesk', sans-serif);
+  font: 900 15px/1 var(--font-display, 'Satoshi', sans-serif);
   letter-spacing: 0.04em;
-  box-shadow: 0 8px 22px rgba(234, 179, 8, 0.35);
+  box-shadow: 0 8px 22px rgba(226, 192, 124, 0.25);
 }
 
 .fut-club-copy {
@@ -101,7 +98,7 @@
 
 .fut-club-copy .eyebrow {
   margin-bottom: 3px;
-  color: #fde047;
+  color: var(--sl-gold, #e2c07c);
   letter-spacing: 0.16em;
 }
 
@@ -132,23 +129,27 @@
   justify-content: center;
   min-width: 76px;
   padding: 6px 14px;
-  border-radius: 13px;
-  background: linear-gradient(145deg, rgba(250, 204, 21, 0.22), rgba(15, 23, 42, 0.9));
-  border: 1px solid rgba(250, 204, 21, 0.5);
+  border-radius: var(--sl-radius-sm, 10px);
+  background: linear-gradient(145deg, rgba(226, 192, 124, 0.16), rgba(15, 23, 42, 0.9));
+  border: 1px solid var(--sl-gold-line, rgba(226, 192, 124, 0.34));
   box-shadow:
     0 8px 20px rgba(0, 0, 0, 0.4),
-    0 0 22px rgba(234, 179, 8, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
 
 .fut-ovr-shield small {
-  font: 800 8.5px/1 var(--font-display, 'Space Grotesk', sans-serif);
+  font: 800 8.5px/1 var(--font-display, 'Satoshi', sans-serif);
   letter-spacing: 0.14em;
-  color: #fde047;
+  color: var(--sl-gold, #e2c07c);
 }
 
 .fut-ovr-shield strong {
-  font: 900 22px/1.05 var(--font-display, 'Space Grotesk', sans-serif);
-  color: #ffffff;
+  font: 900 22px/1.05 var(--font-display, 'Satoshi', sans-serif);
+  background-image: linear-gradient(175deg, #fdf6e8 0%, #f0d49a 40%, var(--sl-gold, #e2c07c) 70%, #b98f4e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
   font-variant-numeric: tabular-nums;
 }
 
@@ -172,13 +173,13 @@
 }
 
 .fut-sector-pills small {
-  font: 700 9px var(--font-display, 'Space Grotesk', sans-serif);
+  font: 700 9px var(--font-display, 'Satoshi', sans-serif);
   letter-spacing: 0.08em;
-  color: #93c5fd;
+  color: var(--sl-steel, #8fb0d4);
 }
 
 .fut-sector-pills b {
-  font: 800 13px var(--font-display, 'Space Grotesk', sans-serif);
+  font: 800 13px var(--font-display, 'Satoshi', sans-serif);
   color: #f8fafc;
   font-variant-numeric: tabular-nums;
 }
@@ -204,10 +205,10 @@
 }
 
 .fut-squad-hub .squad-toolbar-label {
-  font: 800 9.5px/1 var(--font-display, 'Space Grotesk', sans-serif);
+  font: 800 9.5px/1 var(--font-display, 'Satoshi', sans-serif);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #93c5fd;
+  color: var(--sl-ink-faint, #7c8ba1);
 }
 
 .fut-squad-hub .pes-mode-pills {
@@ -229,27 +230,27 @@
 }
 
 .fut-squad-hub .pes-mode-pill:hover:not(:disabled) {
-  border-color: rgba(250, 204, 21, 0.55);
+  border-color: rgba(226, 192, 124, 0.55);
   color: #ffffff;
 }
 
 .fut-squad-hub .pes-mode-pill.is-active {
-  background: linear-gradient(135deg, #fde047 0%, #eab308 100%);
-  border-color: #fef08a;
-  color: #040814;
-  box-shadow: 0 0 18px rgba(234, 179, 8, 0.4);
+  background: linear-gradient(135deg, #f0d49a 0%, var(--sl-gold, #e2c07c) 100%);
+  border-color: rgba(240, 212, 154, 0.9);
+  color: #17110a;
+  box-shadow: 0 0 18px rgba(226, 192, 124, 0.3);
 }
 
 .fut-squad-hub .fut-autofill-cta {
-  background: linear-gradient(135deg, rgba(250, 204, 21, 0.28) 0%, rgba(16, 185, 129, 0.26) 100%);
-  border-color: rgba(250, 204, 21, 0.62);
-  color: #fefce8;
-  box-shadow: 0 8px 24px rgba(234, 179, 8, 0.22);
+  background: linear-gradient(135deg, rgba(226, 192, 124, 0.22) 0%, rgba(143, 176, 212, 0.18) 100%);
+  border-color: var(--sl-gold-line, rgba(226, 192, 124, 0.34));
+  color: #f4ecd8;
+  box-shadow: 0 8px 24px rgba(226, 192, 124, 0.16);
 }
 
 .fut-squad-hub .fut-autofill-cta:hover {
-  border-color: #fde047;
-  box-shadow: 0 12px 28px rgba(234, 179, 8, 0.36);
+  border-color: var(--sl-gold, #e2c07c);
+  box-shadow: 0 12px 28px rgba(226, 192, 124, 0.28);
 }
 
 /* ==========================================================================
@@ -267,14 +268,14 @@
    ========================================================================== */
 .fut-squad-hub .squad-pitch-panel.fut-pitch-stage {
   padding: 10px 14px 12px;
-  border-radius: 20px;
-  background:
-    radial-gradient(85% 60% at 50% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 70%),
-    linear-gradient(180deg, rgba(7, 15, 30, 0.94) 0%, rgba(4, 9, 20, 0.98) 100%);
-  border: 1px solid rgba(52, 211, 153, 0.26);
+  border-radius: var(--sl-radius, 14px);
+  background: linear-gradient(180deg, rgba(16, 24, 44, 0.72), rgba(9, 14, 28, 0.80));
+  border: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
   box-shadow:
-    0 22px 54px rgba(0, 0, 0, 0.62),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    var(--sl-shadow-2, 0 22px 52px rgba(2, 5, 14, 0.72)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
   display: flex;
   flex-direction: column;
 }
@@ -299,9 +300,9 @@
 .fut-formation-tag span {
   padding: 3px 8px;
   border-radius: 99px;
-  background: rgba(16, 185, 129, 0.16);
-  border: 1px solid rgba(52, 211, 153, 0.36);
-  color: #6ee7b7;
+  background: var(--sl-steel-soft, rgba(143, 176, 212, 0.14));
+  border: 1px solid rgba(143, 176, 212, 0.38);
+  color: var(--sl-steel, #8fb0d4);
   font-size: 9.5px;
   letter-spacing: 0.14em;
 }
@@ -324,40 +325,41 @@
 }
 
 .fut-legend-item.is-holo {
-  border-color: rgba(244, 114, 182, 0.45);
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(244, 114, 182, 0.16), rgba(250, 204, 21, 0.18));
-  color: #fef08a;
+  border-color: rgba(226, 192, 124, 0.45);
+  background: linear-gradient(90deg, rgba(143, 176, 212, 0.14), rgba(226, 192, 124, 0.16));
+  color: var(--sl-gold, #e2c07c);
 }
 
 .fut-legend-item.is-gold {
-  border-color: rgba(250, 204, 21, 0.35);
-  color: #fde047;
+  border-color: var(--sl-gold-line, rgba(226, 192, 124, 0.34));
+  color: var(--sl-gold, #e2c07c);
 }
 
 .fut-legend-item.is-flip {
-  border-color: rgba(56, 189, 248, 0.35);
-  color: #7dd3fc;
+  border-color: rgba(143, 176, 212, 0.35);
+  color: var(--sl-steel, #8fb0d4);
 }
 
+/* Dark glass pitch — obsidian base, hairline markings, soft floodlight glow */
 .fut-squad-hub .squad-pitch.fut-stadium-turf {
   position: relative;
   height: clamp(640px, calc(100vh - 320px), 740px);
   min-height: 640px;
-  border-radius: 18px;
+  border-radius: var(--sl-radius, 14px);
   background:
-    radial-gradient(75% 52% at 50% 48%, rgba(16, 185, 129, 0.24) 0%, rgba(5, 62, 46, 0.56) 58%, rgba(3, 24, 24, 0.95) 100%),
+    radial-gradient(75% 52% at 50% 46%, rgba(143, 176, 212, 0.10) 0%, rgba(10, 16, 30, 0.52) 58%, rgba(4, 7, 14, 0.94) 100%),
     repeating-linear-gradient(
       0deg,
-      rgba(34, 197, 94, 0.075) 0px,
-      rgba(34, 197, 94, 0.075) 46px,
-      rgba(4, 47, 36, 0.12) 46px,
-      rgba(4, 47, 36, 0.12) 92px
+      rgba(143, 176, 212, 0.035) 0px,
+      rgba(143, 176, 212, 0.035) 46px,
+      rgba(2, 6, 14, 0.05) 46px,
+      rgba(2, 6, 14, 0.05) 92px
     ),
-    linear-gradient(180deg, #062822 0%, #07362b 50%, #041d19 100%);
-  border: 1.5px solid rgba(52, 211, 153, 0.4);
+    linear-gradient(180deg, #0a1120 0%, #0c1424 50%, #070b16 100%);
+  border: 1px solid var(--sl-line-strong, rgba(255, 255, 255, 0.14));
   box-shadow:
-    inset 0 0 80px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 80px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
     0 14px 36px rgba(0, 0, 0, 0.5);
   overflow: hidden;
 }
@@ -367,23 +369,23 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(38% 26% at 15% 6%, rgba(186, 230, 253, 0.14) 0%, transparent 75%),
-    radial-gradient(38% 26% at 85% 6%, rgba(186, 230, 253, 0.14) 0%, transparent 75%),
-    radial-gradient(50% 35% at 50% 96%, rgba(52, 211, 153, 0.12) 0%, transparent 75%);
+    radial-gradient(38% 26% at 15% 6%, rgba(226, 192, 124, 0.09) 0%, transparent 75%),
+    radial-gradient(38% 26% at 85% 6%, rgba(226, 192, 124, 0.09) 0%, transparent 75%),
+    radial-gradient(50% 35% at 50% 96%, rgba(143, 176, 212, 0.10) 0%, transparent 75%);
 }
 
 /* Crisp Broadcast Pitch Markings */
 .fut-stadium-turf .pitch-line {
   left: 4%;
   right: 4%;
-  background: rgba(226, 252, 239, 0.24);
+  background: rgba(244, 247, 252, 0.22);
   height: 1.5px;
 }
 
 .fut-stadium-turf .pitch-circle {
   width: 144px;
   height: 144px;
-  border: 1.5px solid rgba(226, 252, 239, 0.24);
+  border: 1.5px solid rgba(244, 247, 252, 0.22);
 }
 
 .pitch-center-spot {
@@ -394,7 +396,7 @@
   height: 8px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(226, 252, 239, 0.35);
+  background: rgba(244, 247, 252, 0.30);
   pointer-events: none;
 }
 
@@ -402,7 +404,7 @@
   left: 22%;
   right: 22%;
   height: 112px;
-  border: 1.5px solid rgba(226, 252, 239, 0.22);
+  border: 1.5px solid rgba(244, 247, 252, 0.20);
   pointer-events: none;
 }
 
@@ -421,7 +423,7 @@
   left: 36%;
   right: 36%;
   height: 44px;
-  border: 1.5px solid rgba(226, 252, 239, 0.18);
+  border: 1.5px solid rgba(244, 247, 252, 0.16);
   pointer-events: none;
 }
 
@@ -441,7 +443,7 @@
   width: 96px;
   height: 42px;
   transform: translateX(-50%);
-  border: 1.5px solid rgba(226, 252, 239, 0.2);
+  border: 1.5px solid rgba(244, 247, 252, 0.18);
   pointer-events: none;
 }
 
@@ -523,9 +525,9 @@
 .fut-squad-hub.has-active-selection .fut-slot-anchor .squad-slot.is-empty:not(:disabled) {
   transform: translateY(-3px) scale(1.03);
   border-style: solid;
-  border-color: #fde047;
+  border-color: var(--sl-gold, #e2c07c);
   box-shadow:
-    0 0 24px rgba(250, 204, 21, 0.35),
+    0 0 24px rgba(226, 192, 124, 0.3),
     0 14px 30px rgba(0, 0, 0, 0.62);
 }
 
@@ -535,10 +537,10 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(56, 189, 248, 0.16);
-  border: 1px solid rgba(125, 211, 252, 0.42);
-  color: #fde047;
-  font: 800 18px/1 var(--font-display, 'Space Grotesk', sans-serif);
+  background: var(--sl-steel-soft, rgba(143, 176, 212, 0.14));
+  border: 1px solid rgba(143, 176, 212, 0.42);
+  color: var(--sl-gold, #e2c07c);
+  font: 800 18px/1 var(--font-display, 'Satoshi', sans-serif);
 }
 
 .fut-empty-role-sub {
@@ -593,7 +595,7 @@
 .fut-card > .squad-slot:focus-visible .fut-card-face,
 .fut-card > .squad-player-card:focus-visible .fut-card-face {
   box-shadow:
-    0 0 0 2.5px #fde047,
+    0 0 0 2.5px var(--sl-gold, #e2c07c),
     0 16px 34px rgba(0, 0, 0, 0.72);
 }
 
@@ -649,10 +651,10 @@
 .fut-card.is-selected-card .fut-card-face,
 .fut-card > .squad-slot.is-selected .fut-card-face,
 .fut-card > .squad-player-card.is-selected .fut-card-face {
-  border-color: #fde047 !important;
+  border-color: var(--sl-gold, #e2c07c) !important;
   box-shadow:
-    0 0 0 2.5px rgba(250, 204, 21, 0.85),
-    0 0 28px rgba(250, 204, 21, 0.45),
+    0 0 0 2px rgba(226, 192, 124, 0.7),
+    0 0 26px rgba(226, 192, 124, 0.3),
     0 16px 34px rgba(0, 0, 0, 0.75) !important;
 }
 
@@ -795,15 +797,15 @@
 .fut-flip-trigger:hover,
 .fut-flip-trigger:focus-visible {
   transform: scale(1.12) rotate(35deg);
-  background: #fde047;
-  border-color: #fef9c3;
+  background: var(--sl-gold, #e2c07c);
+  border-color: rgba(240, 212, 154, 0.9);
   color: #050814;
   outline: none;
 }
 
 .fut-card.is-flipped .fut-flip-trigger {
-  background: rgba(56, 189, 248, 0.9);
-  border-color: #bae6fd;
+  background: rgba(143, 176, 212, 0.9);
+  border-color: rgba(191, 219, 254, 0.8);
   color: #030712;
 }
 
@@ -1117,11 +1119,11 @@
   height: 100%;
   width: var(--stat-pct, 75%);
   border-radius: 99px;
-  background: linear-gradient(90deg, #38bdf8, #34d399);
+  background: linear-gradient(90deg, var(--sl-steel, #8fb0d4), #5f87b8);
 }
 
 .fut-stat-bar-fill.is-elite {
-  background: linear-gradient(90deg, #fde047, #38bdf8, #f472b6);
+  background: linear-gradient(90deg, #f0d49a, var(--sl-gold, #e2c07c));
 }
 
 .fut-stat-bar-row > b {
