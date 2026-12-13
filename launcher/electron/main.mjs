@@ -104,7 +104,10 @@ function dataDir() {
 async function startWebappServerInProcess(_repoDir, webappUrl) {
   try {
     await mkdir(dataDir(), { recursive: true });
+    // Bundled career-server derives defaultRoot from its module dir — inside
+    // the bundle that is launcher/dist-bundle, NOT the asar root. Pin it.
     const server = createCareerServer({
+      root: path.resolve(path.dirname(currentModulePath), '..', '..'),
       statePath: path.join(dataDir(), 'shared-state.json'),
       resultsPath: path.join(dataDir(), 'results-autosave.json'),
       authPath: path.join(dataDir(), 'accounts.json'),
@@ -117,6 +120,9 @@ async function startWebappServerInProcess(_repoDir, webappUrl) {
     });
     httpServer = server;
     serverStartedByLauncher = true;
+    const rootGuess = path.resolve(path.dirname(currentModulePath), '..', '..');
+    const selfStatus = await fetch(`http://127.0.0.1:${port}/`).then((r) => r.status).catch(() => 0);
+    bootLog(`serverRootGuess=${rootGuess} selfRootStatus=${selfStatus}`);
     log(`webapp server started in-process on :${port}`);
     return { ok: true };
   } catch (error) {
@@ -220,6 +226,14 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     bootLog('app ready');
+    try {
+      const resPath = process.resourcesPath || '(dev)';
+      const asarIndex = path.join(resPath, 'app.asar', 'index.html');
+      const data = await readFile(asarIndex).catch(() => null);
+      bootLog(`resourcesPath=${resPath} asarIndex=${data ? `${data.length}b` : 'READ-FAILED'}`);
+    } catch (e) {
+      bootLog(`asar read test threw: ${e.message}`);
+    }
     await seedConfigOnce();
     bootLog('config seeded');
     createMainWindow();

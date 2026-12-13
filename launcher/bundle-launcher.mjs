@@ -1,11 +1,32 @@
 // Bundles the Electron launcher (main + preload + UI assets) into launcher/dist-bundle.
 // Run via `npm run launcher:bundle`; the EXE step (electron-builder) consumes this folder.
 
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+
+// ESM->CJS: import.meta.url vanishes in the bundle. Rewrite it to a banner
+// variable that resolves via __filename (CJS) — keeps module-root math alive
+// for every bundled module (career-server, sync scripts, tunnels, ...).
+const slImportMetaUrlPlugin = {
+  name: 'sl-import-meta-url',
+  setup(build) {
+    build.onLoad({ filter: /\.[cm]?[jt]sx?$/ }, async (args) => {
+      const contents = await readFile(args.path, 'utf8');
+      if (!contents.includes('import.meta.url')) return null;
+      return {
+        contents: contents.replaceAll('import.meta.url', '__SL_MODULE_URL__'),
+        loader: args.path.endsWith('.ts') || args.path.endsWith('.tsx') ? 'ts' : 'js',
+      };
+    });
+  },
+};
+
+const slBanner = {
+  js: "var __SL_MODULE_URL__ = (typeof __filename !== 'undefined' && __filename) ? require('node:url').pathToFileURL(__filename).href : undefined;",
+};
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const launcherDir = path.join(rootDir, 'launcher');
@@ -27,6 +48,8 @@ async function main() {
     target: 'node22',
     external: ['electron'],
     define: { 'process.env.SL_BUILD_REPO': repoDefine },
+    plugins: [slImportMetaUrlPlugin],
+    banner: slBanner,
     logLevel: 'info',
   });
 
