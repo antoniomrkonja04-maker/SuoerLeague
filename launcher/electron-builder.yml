@@ -6,16 +6,20 @@ directories:
 # The esbuild bundle is self-contained: no runtime node_modules needed.
 # Negations keep firebase/react/three/etc. out of the asar (250 MB → ~1 MB).
 files:
-  - launcher/dist-bundle/**/*
-  # Webapp statics served from inside the asar (self-contained EXE):
-  - index.html
-  - "styles*.css"
-  - src/**
-  - assets/**
   - "!**/node_modules/**"
   - "!tests/**"
   - "!public/**"
   - "!fifa16-broadcast-mod/**"
+  # Webapp statics served from inside the asar (self-contained EXE):
+  - launcher/dist-bundle/**/*
+  - index.html
+  - "styles*.css"
+  - src/**
+  - assets/**
+  - data/**
+  # Runtime client assets referenced by index.html import map / CSS
+  # (three-runtime lives under assets/ so no node_modules paths are needed):
+  - "public/assets/aistudio/**"
 asar: true
 win:
   target:
