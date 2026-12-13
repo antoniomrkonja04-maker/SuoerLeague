@@ -3,12 +3,23 @@ productName: Super League Launcher
 directories:
   output: launcher/dist
   buildResources: launcher/electron
+# The esbuild bundle is self-contained: no runtime node_modules needed.
+# Negations keep firebase/react/three/etc. out of the asar (250 MB → ~1 MB).
 files:
   - launcher/dist-bundle/**/*
+  - "!**/node_modules/**"
+  - "!src/**"
+  - "!assets/**"
+  - "!tests/**"
+  - "!public/**"
+  - "!fifa16-broadcast-mod/**"
 asar: true
 win:
   target:
     - portable
   artifactName: SuperLeagueLauncher.exe
+  # Skip rcedit/winCodeSign (needs symlink privileges on this machine);
+  # the portable exe keeps generic metadata, filename stays correct.
+  signAndEditExecutable: false
 portable:
   artifactName: SuperLeagueLauncher.exe

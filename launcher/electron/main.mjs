@@ -5,10 +5,19 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { spawn } from 'node:child_process';
 import { appendFile, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { appendFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
+
+// Boot diagnostics: written to TEMP so a main-process crash is always traceable.
+const bootLogPath = path.join(process.env.TEMP || process.cwd(), 'sl-launcher-boot.log');
+function bootLog(line) {
+  try { appendFileSync(bootLogPath, `[${new Date().toISOString()}] ${line}\n`); } catch { /* best effort */ }
+}
+process.on('uncaughtException', (error) => bootLog(`uncaught: ${error?.stack || error}`));
+process.on('unhandledRejection', (error) => bootLog(`rejection: ${error?.stack || error}`));
+bootLog('main module evaluated');
 
 import {
   DEFAULT_WEBAPP_URL,
@@ -19,8 +28,12 @@ import {
 import { createStageRunner } from '../stages.mjs';
 import { checkRemoteVersion, formatVersionLine } from '../version-core.mjs';
 
-const isDev = !app.isPackaged;
-const bundleDir = path.dirname(fileURLToPath(import.meta.url));
+app.setName('Super League Launcher');
+// esbuild emits CJS: import.meta.url is undefined there — __filename wins in the bundle.
+const currentModulePath = typeof __filename !== 'undefined' && __filename
+  ? __filename
+  : fileURLToPath(import.meta.url);
+const bundleDir = path.dirname(currentModulePath);
 const userDataDir = app.getPath('userData');
 const configPath = path.join(userDataDir, 'launcher-config.json');
 const logPath = path.join(userDataDir, 'launcher.log');
@@ -177,8 +190,6 @@ async function bootstrap() {
   return results;
 }
 
-app.setName('Super League Launcher');
-
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -193,8 +204,11 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
+    bootLog('app ready');
     await seedConfigOnce();
+    bootLog('config seeded');
     createMainWindow();
+    bootLog('main window created');
 
     ipcMain.handle('launcher:bootstrap', async () => {
       try {

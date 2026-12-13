@@ -20,3 +20,7 @@ fifa16-broadcast-mod/db-sync/last-synced-hash.json
 fifa16-broadcast-mod/manifest.json
 
 server.*.log
+
+# Launcher build artifacts (bundle + packaged EXE)
+launcher/dist-bundle/
+launcher/dist/

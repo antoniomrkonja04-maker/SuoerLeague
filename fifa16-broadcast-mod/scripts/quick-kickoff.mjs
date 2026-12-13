@@ -22,7 +22,12 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { FIFA16_TEAM_IDS, resolveFifa16TeamId } from '../../src/fifa16-export-core.mjs';
 
-const __filename = fileURLToPath(import.meta.url);
+// Dual-environment module path: real ESM uses import.meta.url; when this
+// module is inlined into an esbuild CJS bundle, import.meta.url is gone and
+// the CJS wrapper's module.filename stands in (no crash at module init).
+const __filename = (typeof module !== 'undefined' && module && typeof module.filename === 'string')
+  ? module.filename
+  : fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const MOD_ROOT = path.resolve(__dirname, '..');
 
