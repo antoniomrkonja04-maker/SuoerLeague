@@ -3,12 +3,10 @@
 // in-process webapp server when none is running, deep-link protocol support.
 
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
-import { spawn } from 'node:child_process';
 import { appendFile, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { appendFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pathToFileURL } from 'node:url';
 
 // Boot diagnostics: written to TEMP so a main-process crash is always traceable.
 const bootLogPath = path.join(process.env.TEMP || process.cwd(), 'sl-launcher-boot.log');
@@ -25,6 +23,7 @@ import {
   saveConfig,
   validateWebappUrl,
 } from '../launcher-core.mjs';
+import { createCareerServer } from '../../src/career-server.mjs';
 import { createStageRunner } from '../stages.mjs';
 import { checkRemoteVersion, formatVersionLine } from '../version-core.mjs';
 
@@ -95,10 +94,21 @@ async function probeWebapp(webappUrl) {
   }
 }
 
-async function startWebappServerInProcess(repoDir, webappUrl) {
+// Self-contained mode: the career server + webapp statics live inside the
+// bundle/asar, so the EXE runs without a repo or node_modules. State files go
+// to userData; the repo (when present) is only used for git/version checks.
+function dataDir() {
+  return path.join(userDataDir, 'runtime-data');
+}
+
+async function startWebappServerInProcess(_repoDir, webappUrl) {
   try {
-    const mod = await import(pathToFileURL(path.join(repoDir, 'src', 'career-server.mjs')).href);
-    const server = mod.createCareerServer({ root: repoDir });
+    await mkdir(dataDir(), { recursive: true });
+    const server = createCareerServer({
+      statePath: path.join(dataDir(), 'shared-state.json'),
+      resultsPath: path.join(dataDir(), 'results-autosave.json'),
+      authPath: path.join(dataDir(), 'accounts.json'),
+    });
     const urlCheck = validateWebappUrl(webappUrl);
     const port = urlCheck.valid ? Number(new URL(urlCheck.url).port || 3000) : 3000;
     await new Promise((resolve, reject) => {

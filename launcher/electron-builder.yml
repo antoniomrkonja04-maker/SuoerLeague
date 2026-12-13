@@ -7,9 +7,12 @@ directories:
 # Negations keep firebase/react/three/etc. out of the asar (250 MB → ~1 MB).
 files:
   - launcher/dist-bundle/**/*
+  # Webapp statics served from inside the asar (self-contained EXE):
+  - index.html
+  - "styles*.css"
+  - src/**
+  - assets/**
   - "!**/node_modules/**"
-  - "!src/**"
-  - "!assets/**"
   - "!tests/**"
   - "!public/**"
   - "!fifa16-broadcast-mod/**"
