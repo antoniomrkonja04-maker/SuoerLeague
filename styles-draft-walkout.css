@@ -1000,7 +1000,7 @@ body.is-walkout-open #stadium-motion-canvas {
 .dw-sq-chip {
   padding: 5px 10px;
   border-radius: 99px;
-  background: linear-gradient(90deg, #fde047, #38bdf8, #f472b6);
+  background: linear-gradient(90deg, #f0d49a, #8fb0d4, #f472b6);
   color: #030712;
   font-size: 10px;
   font-weight: 900;
@@ -1011,22 +1011,22 @@ body.is-walkout-open #stadium-motion-canvas {
 }
 
 .dw-sq-card.is-wonderkid .dw-sq-chip {
-  background: linear-gradient(90deg, #34d399, #fde047);
+  background: linear-gradient(90deg, #7fa3c9, #f0d49a);
   box-shadow: 0 0 16px rgba(143, 176, 212, 0.5);
 }
 
 .dw-sq-card.is-franchise-pick1 .dw-sq-chip {
-  background: linear-gradient(90deg, #ffffff, #fef08a, #38bdf8);
+  background: linear-gradient(90deg, #ffffff, #f5e3b8, #8fb0d4);
   box-shadow: 0 0 18px rgba(254, 240, 138, 0.58);
 }
 
 .dw-sq-card.is-gold-rare .dw-sq-chip {
-  background: linear-gradient(90deg, #fef08a, #f59e0b);
+  background: linear-gradient(90deg, #f5e3b8, #d9a441);
   box-shadow: 0 0 14px rgba(250, 204, 21, 0.42);
 }
 
 .dw-sq-card.is-cobalt-pro .dw-sq-chip {
-  background: linear-gradient(90deg, #93c5fd, #5f87b8);
+  background: linear-gradient(90deg, #a9c4de, #5f87b8);
   color: #030712;
   box-shadow: 0 0 12px rgba(96, 165, 250, 0.4);
 }
@@ -1270,7 +1270,7 @@ body.is-walkout-open #stadium-motion-canvas {
 .dw-sq-card.is-holo-90 .dw-sq-mini-stat b,
 .dw-sq-card.is-gold-rare .dw-sq-mini-stat b,
 .dw-sq-card.is-franchise-pick1 .dw-sq-mini-stat b {
-  color: #fef9c3;
+  color: #f2e3c0;
 }
 
 .dw-sq-mini-stat.is-elite b {
@@ -1397,7 +1397,7 @@ body.is-walkout-open #stadium-motion-canvas {
   height: 100%;
   width: var(--stat-pct, 75%);
   border-radius: 99px;
-  background: linear-gradient(90deg, #38bdf8, #34d399);
+  background: linear-gradient(90deg, #8fb0d4, #7fa3c9);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 540ms var(--dw-ease-out) calc(180ms + var(--bar-delay, 0ms));
@@ -1408,12 +1408,12 @@ body.is-walkout-open #stadium-motion-canvas {
 }
 
 .dw-sq-stat-bar-fill.is-elite {
-  background: linear-gradient(90deg, #fde047, #38bdf8, #f472b6);
+  background: linear-gradient(90deg, #f0d49a, #8fb0d4, #f472b6);
   box-shadow: 0 0 12px var(--dw-glow);
 }
 
 .dw-sq-card.is-wonderkid .dw-sq-stat-bar-fill.is-elite {
-  background: linear-gradient(90deg, #34d399, #fde047);
+  background: linear-gradient(90deg, #7fa3c9, #f0d49a);
 }
 
 .dw-sq-stat-bar-row > b {
@@ -1481,7 +1481,7 @@ body.is-walkout-open #stadium-motion-canvas {
   border-radius: 11px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--dw-accent) 22%, rgba(8, 14, 28, 0.94)), rgba(15, 28, 56, 0.9));
   border: 1px solid color-mix(in srgb, var(--dw-accent) 62%, rgba(255, 255, 255, 0.25));
-  color: #fef9c3;
+  color: #f2e3c0;
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.14em;
@@ -1658,7 +1658,7 @@ body.is-walkout-open #stadium-motion-canvas {
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #fef9c3;
+  color: #f2e3c0;
   background:
     radial-gradient(ellipse 90% 80% at 50% 0%, color-mix(in srgb, var(--dw-accent) 24%, transparent), transparent 72%),
     linear-gradient(180deg, rgba(13, 21, 40, 0.92) 0%, rgba(5, 9, 20, 0.96) 100%);
@@ -1764,8 +1764,8 @@ body.is-walkout-open #stadium-motion-canvas {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 10px #4ade80;
+  background: #8fb0d4;
+  box-shadow: 0 0 10px #8fb0d4;
   animation: dwCpuPulse 1.2s ease-in-out infinite;
 }
 

@@ -771,7 +771,7 @@ th,
 }
 
 .md-holo-dot.is-ready {
-  background: #34d399;
+  background: #7fa3c9;
   box-shadow: 0 0 8px rgba(143, 176, 212, 0.5);
 }
 
@@ -906,7 +906,7 @@ th,
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #f59e0b;
+  background: #d9a441;
 }
 
 .md-holo-ready-toggle.is-approved {
@@ -916,7 +916,7 @@ th,
 }
 
 .md-holo-ready-toggle.is-approved .consent-dot {
-  background: #34d399;
+  background: #7fa3c9;
 }
 
 /* Center Scoreboard Core */

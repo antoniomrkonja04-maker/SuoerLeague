@@ -2290,7 +2290,7 @@ textarea {
   border-radius: 12px;
   padding: 13px 15px;
   font-size: 11.5px;
-  color: #fef08a;
+  color: #f5e3b8;
   line-height: 1.5;
 }
 .note-card h3 {
@@ -2589,7 +2589,7 @@ textarea {
 .legend-item.is-knockout b { color: #f0d49a; }
 .legend-item.is-playoff b { color: #8fb0d4; }
 .legend-item.is-eliminated b { color: #64748b; }
-.legend-item.is-relegation b { color: #f87171; }
+.legend-item.is-relegation b { color: #e05c74; }
 .standings-scroll {
   overflow-x: auto;
 }
@@ -4906,7 +4906,7 @@ textarea {
   position: absolute;
   width: 14px;
   height: 14px;
-  color: #fef08a;
+  color: #f5e3b8;
   filter: drop-shadow(0 0 6px #f0d49a) drop-shadow(0 0 12px #eab308);
   animation: trophySparkleTwinkle 2.2s ease-in-out infinite;
 }
@@ -6015,7 +6015,7 @@ textarea {
   font: 700 10px 'Space Grotesk', sans-serif;
 }
 .pes-inline-delta.is-up { color: #7fa3c9; }
-.pes-inline-delta.is-down { color: #f87171; }
+.pes-inline-delta.is-down { color: #e05c74; }
 
 .pes-checklist-stack {
   display: grid;
@@ -6599,7 +6599,7 @@ textarea {
 }
 
 .career-sim-indicator.is-blocked {
-  background: #f43f5e;
+  background: #c25060;
   box-shadow: 0 0 16px rgba(244, 63, 94, 0.95);
   animation: careerSimPulse 1.1s infinite ease-in-out;
 }
@@ -7754,7 +7754,7 @@ textarea {
 .fm-club-pill.is-own {
   background: rgba(234, 179, 8, 0.2);
   border-color: rgba(226, 192, 124, 0.52);
-  color: #fef08a;
+  color: #f5e3b8;
 }
 
 .fm-knowledge-cell {
@@ -7838,7 +7838,7 @@ textarea {
   border-radius: 10px;
   background: rgba(15, 27, 54, 0.92);
   border: 1px dashed rgba(226, 192, 124, 0.55);
-  color: #fef08a;
+  color: #f5e3b8;
   font: 800 12px 'Space Grotesk', sans-serif;
   cursor: pointer;
 }
@@ -8062,7 +8062,7 @@ textarea {
 .fm-modal-scout-banner strong {
   display: block;
   font: 700 12.5px 'Space Grotesk', sans-serif;
-  color: #fef08a;
+  color: #f5e3b8;
 }
 
 .fm-modal-scout-banner.level-100 strong {
@@ -8310,16 +8310,16 @@ textarea {
   color: #ffffff;
 }
 
+/* De-boxed: plain steel icon, no tile */
 .news-nav-icon {
   width: 32px;
   height: 26px;
-  border-radius: 7px;
-  background: rgba(30, 58, 138, 0.65);
-  border: 1px solid rgba(147, 197, 253, 0.3);
-  color: #a9c4de;
+  background: transparent;
+  border: 0;
+  color: var(--sl-steel, #8fb0d4);
   display: inline-grid;
   place-items: center;
-  font: 800 9.5px 'Space Grotesk', sans-serif;
+  font: 800 9.5px 'Satoshi', sans-serif;
 }
 
 .news-nav-copy {
@@ -8341,13 +8341,14 @@ textarea {
   text-overflow: ellipsis;
 }
 
+/* De-pilled: plain count text */
 .news-nav-count {
-  padding: 2px 8px;
-  border-radius: 99px;
-  background: rgba(15, 27, 54, 0.9);
-  border: 1px solid rgba(148, 184, 255, 0.2);
-  color: #a9c4de;
-  font: 700 10.5px 'Space Grotesk', sans-serif;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--sl-ink-faint, #7c8ba1);
+  font: 700 10.5px 'Satoshi', sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 .news-club-card {
@@ -8483,15 +8484,16 @@ textarea {
   color: #ffffff;
 }
 
+/* De-pilled: plain verified mark */
 .news-verified {
   display: inline-grid;
   place-items: center;
-  padding: 2px 6px;
-  border-radius: 99px;
-  background: rgba(143, 176, 212, 0.2);
-  border: 1px solid rgba(143, 176, 212, 0.45);
-  color: #a9c4de;
-  font: 800 9px 'Space Grotesk', sans-serif;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--sl-gold, #e2c07c);
+  font: 800 9px 'Satoshi', sans-serif;
+  letter-spacing: 0.06em;
 }
 
 .news-handle,
@@ -8502,27 +8504,23 @@ textarea {
   color: #94a3b8;
 }
 
+/* De-pilled: quiet eyebrow category text */
 .news-type-badge {
-  padding: 3px 9px;
-  border-radius: 99px;
-  font: 800 9.5px 'Space Grotesk', sans-serif;
-  letter-spacing: 0.5px;
+  padding: 0;
+  font: 800 9.5px 'Satoshi', sans-serif;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: rgba(95, 135, 184, 0.22);
-  border: 1px solid rgba(143, 176, 212, 0.38);
-  color: #a9c4de;
+  background: transparent;
+  border: 0;
+  color: var(--sl-ink-faint, #7c8ba1);
 }
 
 .news-type-badge.is-transfers {
-  background: rgba(217, 164, 65, 0.2);
-  border-color: rgba(217, 164, 65, 0.45);
-  color: #f0d49a;
+  color: var(--sl-gold, #e2c07c);
 }
 
 .news-type-badge.is-matchday {
-  background: rgba(143, 176, 212, 0.2);
-  border-color: rgba(143, 176, 212, 0.45);
-  color: #a9c4de;
+  color: var(--sl-steel, #8fb0d4);
 }
 
 .news-post-text {
@@ -8540,39 +8538,39 @@ textarea {
   padding-top: 2px;
 }
 
+/* De-pilled: ghost text actions */
 .news-action-btn {
-  padding: 5px 11px;
-  border-radius: 99px;
-  border: 1px solid rgba(148, 184, 255, 0.18);
-  background: rgba(9, 17, 36, 0.78);
-  color: #cbd5e1;
+  padding: 4px 6px;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sl-ink-faint, #7c8ba1);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 700 11px 'Space Grotesk', sans-serif;
+  font: 700 11px 'Satoshi', sans-serif;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease;
 }
 
 .news-action-btn:hover {
-  border-color: #7fa3c9;
   color: #ffffff;
 }
 
 .news-action-btn.is-liked,
 .news-action-btn.liked {
-  background: rgba(194, 80, 96, 0.22);
-  border-color: rgba(248, 113, 113, 0.5);
-  color: #fca5a5;
+  background: transparent;
+  border-color: transparent;
+  color: #e8b4bc;
 }
 
 .news-action-btn.is-reposted,
 .news-action-btn.reposted,
 .news-action-btn.is-active,
 .news-action-btn.active {
-  background: rgba(143, 176, 212, 0.22);
-  border-color: rgba(143, 176, 212, 0.5);
-  color: #a9c4de;
+  background: transparent;
+  border-color: transparent;
+  color: var(--sl-steel, #8fb0d4);
 }
 
 .news-comments-box {
@@ -10948,7 +10946,7 @@ body[data-state="app"] .app-shell {
 }
 
 .sl-mail-state-label.is-declined {
-  color: #f87171;
+  color: #e05c74;
 }
 
 .sl-mail-subject-row {
@@ -12062,7 +12060,7 @@ body[data-state="app"] .app-shell {
 
 .widget-badge.is-live {
   background: rgba(194, 80, 96, 0.18);
-  color: #f87171;
+  color: #e05c74;
   border: 1px solid rgba(194, 80, 96, 0.35);
 }
 
@@ -12385,7 +12383,7 @@ body[data-state="app"] .app-shell {
 }
 
 .widget-fixture-date.is-today {
-  color: #f87171;
+  color: #e05c74;
 }
 
 .widget-human-tag {
@@ -12643,7 +12641,7 @@ body[data-state="app"] .app-shell {
 .telemetry-pill.is-motm {
   background: rgba(234, 179, 8, 0.16);
   border-color: rgba(226, 192, 124, 0.45);
-  color: #fef08a;
+  color: #f5e3b8;
 }
 
 .calendar-score-wrap {
@@ -13246,7 +13244,7 @@ body[data-state="app"] .app-shell {
 }
 
 .motm-text strong {
-  color: #fef08a;
+  color: #f5e3b8;
   font-size: 13px;
 }
 
@@ -13593,7 +13591,7 @@ body[data-state="app"] .app-shell {
 .esl-tv-brand-copy strong {
   font: 800 10.5px 'Space Grotesk', sans-serif;
   letter-spacing: 0.9px;
-  color: #fef08a;
+  color: #f5e3b8;
 }
 
 .esl-tv-brand-copy small {
@@ -13668,7 +13666,7 @@ body[data-state="app"] .app-shell {
   border-radius: 6px;
   background: rgba(226, 192, 124, 0.18);
   border: 1px solid rgba(226, 192, 124, 0.52);
-  color: #fef08a;
+  color: #f5e3b8;
   font: 800 10px 'Space Grotesk', sans-serif;
   letter-spacing: 0.8px;
   flex: none;
@@ -13761,7 +13759,7 @@ body[data-state="app"] .app-shell {
 .esl-tv-right-cap strong {
   font: 800 11px 'Space Grotesk', sans-serif;
   letter-spacing: 0.7px;
-  color: #fef08a;
+  color: #f5e3b8;
 }
 
 /* FIFA 15 Browser-Arena & Cinema Mode */

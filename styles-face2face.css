@@ -208,7 +208,7 @@
 .f2f-outcome-banner.expired {
   background: rgba(217, 119, 6, 0.26);
   border: 1px solid rgba(217, 164, 65, 0.58);
-  color: #fef3c7;
+  color: #efe0c2;
 }
 
 /* --- Keyframes (Motion Primitives + ReactBits Craft) --- */
@@ -409,7 +409,7 @@
 }
 
 .f2f-patience-pip.filled.danger {
-  background: #f87171;
+  background: #e05c74;
   box-shadow: 0 0 8px rgba(248, 113, 113, 0.6);
 }
 
@@ -532,7 +532,7 @@
 }
 
 .f2f-history-item.type-walked_away {
-  border-left-color: #f87171;
+  border-left-color: #e05c74;
 }
 
 .f2f-history-item.type-counteroffer {
@@ -1203,7 +1203,7 @@
 .f2f-readiness-pill.waiting {
   background: rgba(226, 192, 124, 0.14);
   border: 1px solid rgba(226, 192, 124, 0.48);
-  color: #fef08a;
+  color: #f5e3b8;
 }
 
 .f2f-readiness-pill.waiting .f2f-pill-dot {
@@ -1218,7 +1218,7 @@
 }
 
 .f2f-readiness-pill.declined .f2f-pill-dot {
-  background: #f87171;
+  background: #e05c74;
 }
 
 .f2f-consent-footer {

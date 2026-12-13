@@ -280,7 +280,7 @@
 .mp-sync-admin-menu-wrap.is-open .mp-sync-admin-trigger {
   background: linear-gradient(135deg, rgba(217, 164, 65, 0.40) 0%, rgba(217, 119, 6, 0.34) 100%);
   border-color: rgba(252, 211, 77, 0.88);
-  color: #fffbeb;
+  color: #f5ecd9;
   box-shadow:
     0 10px 24px rgba(217, 164, 65, 0.28),
     inset 0 1px 0 rgba(254, 243, 199, 0.36);
@@ -481,7 +481,7 @@
 .mp-sync-admin-btn:hover:not(:disabled) {
   background: linear-gradient(135deg, rgba(217, 164, 65, 0.42) 0%, rgba(217, 119, 6, 0.36) 100%);
   border-color: rgba(252, 211, 77, 0.88);
-  color: #fffbeb;
+  color: #f5ecd9;
   transform: translateY(-1px);
   box-shadow:
     0 10px 26px rgba(217, 164, 65, 0.32),
@@ -737,7 +737,7 @@
   border-radius: 14px;
   background: rgba(217, 164, 65, 0.1);
   border: 1px solid rgba(217, 164, 65, 0.3);
-  color: #fef3c7;
+  color: #efe0c2;
   font-size: 13.5px;
   line-height: 1.5;
   font-weight: 600;
@@ -1986,7 +1986,7 @@
 }
 
 .mp-meter-head strong.is-critical {
-  color: #fb7185;
+  color: #d98a94;
 }
 
 .mp-meter-head strong.is-warn {
@@ -2011,7 +2011,7 @@
 }
 
 .mp-meter-fill.is-critical {
-  background: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
+  background: linear-gradient(90deg, #e11d48 0%, #d98a94 100%);
 }
 
 .mp-meter-fill.is-warn {
@@ -2381,7 +2381,7 @@
 .mp-inbox-action-btn.is-transfer-list {
   background: linear-gradient(135deg, rgba(217, 164, 65, 0.26) 0%, rgba(180, 83, 9, 0.22) 100%);
   border: 1px solid rgba(217, 164, 65, 0.52);
-  color: #fef3c7;
+  color: #efe0c2;
 }
 
 .mp-inbox-action-btn.is-transfer-list:hover:not(:disabled) {

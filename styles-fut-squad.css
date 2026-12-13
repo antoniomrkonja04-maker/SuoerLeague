@@ -851,8 +851,8 @@
 
 .fut-card-front .squad-slot-ovr-btn:hover,
 .fut-card-front .squad-player-rating:hover {
-  background: #fde047;
-  border-color: #fef08a;
+  background: #f0d49a;
+  border-color: #f5e3b8;
   color: #040814;
 }
 
@@ -911,7 +911,7 @@
 .fut-card-front .squad-slot-role {
   font: 800 8px/1 var(--font-display, 'Space Grotesk', sans-serif);
   letter-spacing: 0.06em;
-  color: #93c5fd;
+  color: #a9c4de;
   padding: 2px 4px;
   border-radius: 4px;
   background: rgba(6, 12, 26, 0.52);
@@ -1053,7 +1053,7 @@
 
 .fut-card.is-holo-90 .fut-mini-stats b,
 .fut-card.is-gold-rare .fut-mini-stats b {
-  color: #fef9c3;
+  color: #f2e3c0;
 }
 
 /* ==========================================================================
@@ -1079,7 +1079,7 @@
 .fut-back-head small {
   display: block;
   font: 700 8px/1.1 var(--font-display, 'Space Grotesk', sans-serif);
-  color: #fde047;
+  color: #f0d49a;
 }
 
 .fut-back-bars {
@@ -1145,7 +1145,7 @@
 }
 
 .fut-back-club {
-  color: #93c5fd;
+  color: #a9c4de;
   font-weight: 600;
 }
 
@@ -1160,7 +1160,7 @@
   border-radius: 6px;
   background: linear-gradient(135deg, rgba(250, 204, 21, 0.25), rgba(37, 99, 235, 0.35));
   border: 1px solid rgba(250, 204, 21, 0.55);
-  color: #fef9c3;
+  color: #f2e3c0;
   font: 800 8px/1 var(--font-display, 'Space Grotesk', sans-serif);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1169,7 +1169,7 @@
 }
 
 .fut-card-back .squad-slot-ovr-btn:hover {
-  background: #fde047;
+  background: #f0d49a;
   color: #040814;
 }
 
