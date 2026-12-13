@@ -58,14 +58,14 @@
   padding: 7px 14px;
   background: rgba(14, 34, 82, 0.72);
   border: 1px solid rgba(148, 184, 255, 0.3);
-  color: #dbeafe;
+  color: #dce9f5;
   box-shadow: var(--comp-specular);
 }
 
 .calendar-host-badge.is-locked {
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(194, 80, 96, 0.12);
   border-color: rgba(248, 113, 113, 0.36);
-  color: #fecaca;
+  color: #e8c7cc;
 }
 
 /* Broadcast Hub: generous spacing, zero cramped button clusters */
@@ -629,9 +629,9 @@
 .is-zone-promote-direct { --tz-color: #8fb0d4; --tz-bg: rgba(143, 176, 212, 0.14); }
 .is-zone-promote-playoff { --tz-color: #8fb0d4; --tz-bg: rgba(143, 176, 212, 0.14); }
 .is-zone-direct-knockout { --tz-color: #e2c07c; --tz-bg: rgba(226, 192, 124, 0.13); }
-.is-zone-playoff { --tz-color: #60a5fa; --tz-bg: rgba(143, 176, 212, 0.14); }
+.is-zone-playoff { --tz-color: #7fa3c9; --tz-bg: rgba(143, 176, 212, 0.14); }
 .is-zone-safe { --tz-color: #94a3b8; --tz-bg: rgba(148, 163, 184, 0.1); }
-.is-zone-relegate { --tz-color: #f87171; --tz-bg: rgba(239, 68, 68, 0.15); }
+.is-zone-relegate { --tz-color: #f87171; --tz-bg: rgba(194, 80, 96, 0.15); }
 
 .tier-zone-pill,
 .tier-zone-chip {
@@ -646,7 +646,7 @@
 
 .tier-row.is-zone-promote-direct { border-left-color: #5f87b8; background: rgba(143, 176, 212, 0.04); }
 .tier-row.is-zone-promote-playoff { border-left-color: #8fb0d4; background: rgba(143, 176, 212, 0.04); }
-.tier-row.is-zone-relegate { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.05); }
+.tier-row.is-zone-relegate { border-left-color: #c25060; background: rgba(194, 80, 96, 0.05); }
 .tier-row.is-zone-direct-knockout { border-left-color: #e2c07c; background: rgba(226, 192, 124, 0.03); }
 
 .tier-rank-badge {
@@ -711,7 +711,7 @@
   font-size: 11px;
   font-weight: 700;
   background: rgba(71, 105, 145, 0.22);
-  color: #bfdbfe;
+  color: #bfd3e8;
   border: 1px solid rgba(148, 184, 255, 0.22);
 }
 
@@ -961,7 +961,7 @@
   border: 1px solid var(--comp-border);
 }
 
-.tier-swap-box.is-relegate { border-color: rgba(239, 68, 68, 0.36); }
+.tier-swap-box.is-relegate { border-color: rgba(194, 80, 96, 0.36); }
 .tier-swap-box.is-promote { border-color: rgba(143, 176, 212, 0.36); }
 
 .tier-swap-box small {
@@ -1091,7 +1091,7 @@
   border-radius: 999px;
   background: rgba(148, 184, 255, 0.1);
   border: 1px solid rgba(148, 184, 255, 0.18);
-  color: #dbeafe;
+  color: #dce9f5;
   font-size: 11px;
   font-weight: 700;
 }
@@ -1214,7 +1214,7 @@
   font-size: 11px;
   font-weight: 800;
   background: rgba(143, 176, 212, 0.16);
-  color: #bae6fd;
+  color: #bfd3e8;
 }
 
 .lt-note-pill {
@@ -1299,7 +1299,7 @@
 
 .lt-outcome-badge.is-S { background: rgba(143, 176, 212, 0.2); color: #8fb0d4; }
 .lt-outcome-badge.is-U { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
-.lt-outcome-badge.is-N { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+.lt-outcome-badge.is-N { background: rgba(194, 80, 96, 0.2); color: #f87171; }
 
 /* ============================================================================
    3. K.-O.-PHASE & PLAYOFFS — ELEVATED GLASS CARDS, VOLT CPU HIGHLIGHT & LOCKUP

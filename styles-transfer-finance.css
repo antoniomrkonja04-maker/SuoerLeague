@@ -200,36 +200,31 @@
   color: var(--tf-text-secondary);
 }
 
+/* De-pilled: plain ratio/footnote text in the tile corner */
 .tf-kpi-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 0;
+  border-radius: 0;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
-  border: 1px solid var(--tf-hairline);
-  background: rgba(15, 23, 42, 0.72);
-  color: #cbd5e1;
+  border: 0;
+  background: transparent;
+  color: var(--sl-ink-faint, #7c8ba1);
 }
 
 .tf-kpi-pill.is-cobalt {
-  color: #bfd3e8;
-  border-color: rgba(143, 176, 212, 0.36);
-  background: rgba(95, 135, 184, 0.22);
+  color: var(--sl-steel, #8fb0d4);
 }
 
 .tf-kpi-pill.is-volt {
-  color: #ecd9ac;
-  border-color: rgba(226, 192, 124, 0.36);
-  background: rgba(226, 192, 124, 0.12);
+  color: var(--sl-gold, #e2c07c);
 }
 
 .tf-kpi-pill.is-amber {
-  color: #ecd9ac;
-  border-color: rgba(217, 164, 65, 0.42);
-  background: rgba(217, 164, 65, 0.16);
+  color: #d9a441;
 }
 
 .tf-kpi-value {
@@ -303,18 +298,18 @@
   color: var(--tf-text-secondary);
 }
 
+/* De-pilled: plain ratio readout */
 .tf-ratio-badge {
   display: inline-flex;
   align-items: center;
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 0;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #f8fafc;
-  background: rgba(11, 34, 82, 0.72);
-  border: 1px solid rgba(226, 192, 124, 0.32);
+  color: var(--tf-text-secondary);
+  background: transparent;
+  border: 0;
 }
 
 .tf-split-bar-wrap {
@@ -346,18 +341,18 @@
   color: var(--tf-text-primary);
 }
 
+/* De-pilled: plain percentage ticks */
 .tf-split-label em {
   font-style: normal;
   font-size: 11px;
   font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid var(--tf-hairline);
+  padding: 0;
+  background: transparent;
+  border: 0;
 }
 
 .tf-split-label.is-transfer em {
-  color: #7dd3fc;
+  color: var(--sl-steel, #8fb0d4);
 }
 
 .tf-split-label.is-wage em {
@@ -403,14 +398,14 @@
 
 .tf-split-seg.is-transfer {
   border-radius: 999px 0 0 999px;
-  background: linear-gradient(90deg, #1d4ed8 0%, #8fb0d4 100%);
-  box-shadow: 0 0 14px rgba(143, 176, 212, 0.35);
+  background: linear-gradient(90deg, #3d5a80 0%, #8fb0d4 100%);
+  box-shadow: 0 0 14px rgba(143, 176, 212, 0.3);
 }
 
 .tf-split-seg.is-wage {
   border-radius: 0 999px 999px 0;
-  background: linear-gradient(90deg, #b8e600 0%, #e2c07c 100%);
-  box-shadow: 0 0 14px rgba(226, 192, 124, 0.32);
+  background: linear-gradient(90deg, #cfa963 0%, #f0d49a 100%);
+  box-shadow: 0 0 14px rgba(226, 192, 124, 0.3);
 }
 
 .tf-split-thumb {

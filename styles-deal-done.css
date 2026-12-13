@@ -7,14 +7,14 @@
 .dd-stage {
   --dd-obsidian: #030816;
   --dd-cobalt-deep: #0b2252;
-  --dd-cobalt-bright: #2563eb;
+  --dd-cobalt-bright: #5f87b8;
   --dd-ice: #8fb0d4;
   --dd-volt: #e2c07c;
   --dd-white: #f8fafc;
   --dd-muted: #94a3b8;
   --dd-progress: 0;
   --dd-act-progress: 0;
-  --dd-club-primary: #2563eb;
+  --dd-club-primary: #5f87b8;
   --dd-club-accent: #e2c07c;
 
   position: relative;

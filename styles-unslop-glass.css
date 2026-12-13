@@ -772,7 +772,7 @@ th,
 
 .md-holo-dot.is-ready {
   background: #34d399;
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.5);
+  box-shadow: 0 0 8px rgba(143, 176, 212, 0.5);
 }
 
 .md-holo-kicker {
@@ -792,7 +792,7 @@ th,
 }
 
 .md-holo-status-label.is-ready {
-  color: #6ee7b7;
+  color: #a9c4de;
 }
 
 /* 3-Column Centered Stadium Broadcast Stage */
@@ -911,7 +911,7 @@ th,
 
 .md-holo-ready-toggle.is-approved {
   background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(52, 211, 153, 0.42);
+  border-color: rgba(143, 176, 212, 0.42);
   color: #a7f3d0;
 }
 
@@ -940,7 +940,7 @@ th,
   font-size: 24px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  background: linear-gradient(125deg, #ffffff 10%, #bae6fd 50%, #e2c07c 92%);
+  background: linear-gradient(125deg, #ffffff 10%, #bfd3e8 50%, #e2c07c 92%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1131,7 +1131,7 @@ th,
    ============================================================================ */
 
 :root {
-  --club-primary: #2563EB;
+  --club-primary: #5f87b8;
   --club-primary-rgb: 95, 135, 184;
   --club-secondary: #0E1F47;
   --club-secondary-rgb: 14, 31, 71;
@@ -1306,7 +1306,7 @@ th,
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #6ee7b7;
+  color: #a9c4de;
 }
 
 /* Borderless Matchday Ticker Day & Calendar Month Cell */
@@ -1779,7 +1779,7 @@ body[data-state="app"] {
   border: 1px solid rgba(245, 158, 11, 0.36) !important;
   border-radius: 6px !important;
   padding: 2px 7px !important;
-  color: #fde68a !important;
+  color: #ecd9ac !important;
 }
 
 .topbar .mp-sync-ready-badge {
@@ -1900,7 +1900,7 @@ body[data-state="app"] {
 .topbar #topbar-account-btn.is-authenticated {
   background: rgba(234, 179, 8, 0.1) !important;
   border-color: rgba(234, 179, 8, 0.28) !important;
-  color: #fde68a !important;
+  color: #ecd9ac !important;
 }
 
 .topbar #topbar-account-btn.is-authenticated:hover:not(:disabled) {
@@ -2019,16 +2019,16 @@ body[data-state="app"] {
 }
 
 .button.danger-ghost:not(.fm-continue-btn) {
-  background: rgba(239, 68, 68, 0.1) !important;
-  border: 1px solid rgba(239, 68, 68, 0.34) !important;
+  background: rgba(194, 80, 96, 0.1) !important;
+  border: 1px solid rgba(194, 80, 96, 0.34) !important;
   color: #fca5a5 !important;
   box-shadow: none !important;
 }
 
 .button.danger-ghost:not(.fm-continue-btn):hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.2) !important;
-  border-color: rgba(239, 68, 68, 0.58) !important;
-  color: #fecaca !important;
+  background: rgba(194, 80, 96, 0.2) !important;
+  border-color: rgba(194, 80, 96, 0.58) !important;
+  color: #e8c7cc !important;
 }
 
 /* 7.5 Global Editorial Page Header & Surface Discipline (All 17 Tabs) */
@@ -2096,7 +2096,7 @@ body[data-state="app"] {
 
 .tf-split-bar-track.is-interactive-track .tf-split-seg.is-transfer {
   border-radius: 999px 0 0 999px;
-  background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%) !important;
+  background: linear-gradient(90deg, #3d5a80 0%, #5f87b8 100%) !important;
 }
 
 .tf-split-bar-track.is-interactive-track .tf-split-seg.is-wage {
@@ -2246,7 +2246,7 @@ body[data-state="app"] {
 }
 
 .tf-chart-delta.is-neg {
-  background: rgba(239, 68, 68, 0.14);
+  background: rgba(194, 80, 96, 0.14);
   color: #fca5a5;
 }
 
@@ -2371,8 +2371,8 @@ body[data-state="app"] {
 
 .tf-sector-fill.is-lime { background: linear-gradient(90deg, #8fb0d4, #e2c07c); }
 .tf-sector-fill.is-gold { background: linear-gradient(90deg, #ca8a04, #facc15); }
-.tf-sector-fill.is-cobalt { background: linear-gradient(90deg, #2563eb, #60a5fa); }
-.tf-sector-fill.is-ice { background: linear-gradient(90deg, #0284c7, #8fb0d4); }
+.tf-sector-fill.is-cobalt { background: linear-gradient(90deg, #5f87b8, #7fa3c9); }
+.tf-sector-fill.is-ice { background: linear-gradient(90deg, #5f87b8, #8fb0d4); }
 
 .tf-chart-foot {
   display: flex;
@@ -2767,7 +2767,7 @@ body[data-state="app"] {
 }
 
 .ml-compare-fill.is-home {
-  background: linear-gradient(90deg, #2563eb, #60a5fa);
+  background: linear-gradient(90deg, #5f87b8, #7fa3c9);
   border-radius: 999px 0 0 999px;
 }
 
@@ -2942,16 +2942,18 @@ button.button {
 .button.light { background: rgba(255, 255, 255, 0.07) !important; }
 
 /* pills / chips / badges: calm steel, gold for emphasis, neon for live */
+/* Chips never take pill boxes — quiet uppercase meta text */
 .tf-kpi-pill,
 .sd-pos-chip,
 .fut-pos-code,
 .dw-sq-pos,
 .topps-nation-tag b,
 .news-type-badge,
-.ml-side-tag {
-  border-radius: var(--sl-radius-pill) !important;
-  border: 1px solid var(--sl-line-strong) !important;
-  background: rgba(255, 255, 255, 0.05) !important;
+.ml-side-tag,
+.ml-host-badge {
+  border-radius: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
   color: var(--sl-ink-dim) !important;
   letter-spacing: 0.08em !important;
 }

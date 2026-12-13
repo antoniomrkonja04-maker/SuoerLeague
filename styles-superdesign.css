@@ -29,7 +29,7 @@
 }
 
 .brand-mark {
-  background: linear-gradient(135deg, #1d4ed8 0%, #0b2252 56%, #e2c07c 145%);
+  background: linear-gradient(135deg, #3d5a80 0%, #0b2252 56%, #e2c07c 145%);
   box-shadow:
     0 6px 20px rgba(71, 105, 145, 0.5),
     0 0 0 1px rgba(226, 192, 124, 0.28),
@@ -445,7 +445,7 @@
   background: radial-gradient(
     260px circle at var(--sd-mx, 50%) var(--sd-my, 30%),
     rgba(226, 192, 124, 0.14),
-    rgba(59, 130, 246, 0.08) 45%,
+    rgba(95, 135, 184, 0.08) 45%,
     transparent 72%
   );
   opacity: calc(0.2 + var(--holo-active, 0) * 0.8);
@@ -592,7 +592,7 @@
   height: 118px;
   bottom: -14px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.36) 0%, rgba(226, 192, 124, 0.12) 48%, transparent 72%);
+  background: radial-gradient(circle, rgba(95, 135, 184, 0.36) 0%, rgba(226, 192, 124, 0.12) 48%, transparent 72%);
   pointer-events: none;
 }
 
@@ -779,7 +779,7 @@
   width: 54px;
   height: 54px;
   border-radius: 12px;
-  background: radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.35), rgba(3, 8, 22, 0.85));
+  background: radial-gradient(circle at 50% 35%, rgba(95, 135, 184, 0.35), rgba(3, 8, 22, 0.85));
   border: 1px solid rgba(148, 184, 255, 0.22);
   display: flex;
   align-items: flex-end;
@@ -975,7 +975,7 @@
    ============================================================================ */
 
 [data-action="advance-next-season"] {
-  background: linear-gradient(125deg, #e2c07c 0%, #f0d49a 50%, #67e8f9 100%) !important;
+  background: linear-gradient(125deg, #e2c07c 0%, #f0d49a 50%, #a9c4de 100%) !important;
   color: #030816 !important;
   border: 1px solid #ffffff !important;
   font-weight: 900 !important;
@@ -1050,7 +1050,7 @@
 
 .rollover-host-hint {
   font-size: 11px;
-  color: #fde68a;
+  color: #ecd9ac;
 }
 
 .hall-of-fame-panel {
@@ -1161,7 +1161,7 @@
   border-radius: 999px;
   background: rgba(15, 34, 78, 0.8);
   border: 1px solid rgba(148, 184, 255, 0.22);
-  color: #dbeafe;
+  color: #dce9f5;
   font: 700 10.5px/1.1 'Satoshi', sans-serif;
 }
 
@@ -1195,9 +1195,9 @@
 }
 
 .telemetry-pill.is-red-card {
-  background: rgba(239, 68, 68, 0.22);
+  background: rgba(194, 80, 96, 0.22);
   border-color: rgba(248, 113, 113, 0.55);
-  color: #fecaca;
+  color: #e8c7cc;
 }
 
 /* Snake Draft sidebar buttons & turn-pill contrast polish */
@@ -1481,14 +1481,14 @@
 .lm-stat-bar {
   height: 6px;
   border-radius: 999px;
-  background: rgba(239, 68, 68, 0.45);
+  background: rgba(194, 80, 96, 0.45);
   overflow: hidden;
 }
 
 .lm-stat-fill.is-home {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #3b82f6, #e2c07c);
+  background: linear-gradient(90deg, #5f87b8, #e2c07c);
 }
 
 .lm-ticker-list {
@@ -1586,7 +1586,7 @@
 .lm-cond-bar i {
   display: block;
   height: 100%;
-  background: #10b981;
+  background: #5f87b8;
 }
 
 .lm-cond-bar i.is-mid {
@@ -1594,7 +1594,7 @@
 }
 
 .lm-cond-bar i.is-low {
-  background: #ef4444;
+  background: #c25060;
 }
 
 /* ===== Wave 3: Broadcast Live-Ticker, Momentum, Penalties & K.O. Live CTA ===== */
@@ -1657,14 +1657,14 @@
   position: relative;
   height: 7px;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.25), rgba(239, 68, 68, 0.45));
+  background: linear-gradient(90deg, rgba(95, 135, 184, 0.25), rgba(194, 80, 96, 0.45));
   overflow: hidden;
 }
 
 .lm-momentum-fill {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #2563eb, #8fb0d4, #e2c07c);
+  background: linear-gradient(90deg, #5f87b8, #8fb0d4, #e2c07c);
   transition: width 260ms ease;
 }
 
@@ -1705,7 +1705,7 @@
 
 .lm-ticker-card.is-prominent {
   border-color: rgba(226, 192, 124, 0.34);
-  box-shadow: 0 0 24px rgba(59, 130, 246, 0.14);
+  box-shadow: 0 0 24px rgba(95, 135, 184, 0.14);
 }
 
 .lm-ticker-list.is-tall {
@@ -1728,7 +1728,7 @@
 .lm-ticker-tag {
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(59, 130, 246, 0.22);
+  background: rgba(95, 135, 184, 0.22);
   color: #a9c4de;
   font: 800 9.5px/1.2 'Satoshi', sans-serif;
   letter-spacing: 0.08em;
@@ -1742,8 +1742,8 @@
 
 .lm-ticker-tag.is-penalty-miss,
 .lm-ticker-tag.is-card-red {
-  background: rgba(239, 68, 68, 0.28);
-  color: #fecaca;
+  background: rgba(194, 80, 96, 0.28);
+  color: #e8c7cc;
 }
 
 .lm-ticker-tag.is-pressing,
@@ -1770,12 +1770,12 @@
 .lm-ticker-item.is-penalty-goal {
   background: rgba(143, 176, 212, 0.16);
   border: 1px solid rgba(143, 176, 212, 0.45);
-  color: #ecfdf5;
+  color: #e8f1f9;
 }
 
 .lm-ticker-item.is-penalty-miss {
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(194, 80, 96, 0.14);
+  border: 1px solid rgba(194, 80, 96, 0.4);
   color: #fee2e2;
 }
 
@@ -1821,7 +1821,7 @@
   padding: 6px 12px;
   border-radius: 10px;
   background: rgba(3, 8, 22, 0.85);
-  border: 1px solid rgba(251, 191, 36, 0.45);
+  border: 1px solid rgba(217, 164, 65, 0.45);
   color: #e2c07c;
   font: 800 20px/1 'Satoshi', sans-serif;
   font-variant-numeric: tabular-nums;
@@ -1885,13 +1885,13 @@
 
 .lm-pen-slot.is-scored {
   background: rgba(143, 176, 212, 0.28);
-  border-color: #10b981;
+  border-color: #5f87b8;
   color: #8fb0d4;
 }
 
 .lm-pen-slot.is-missed {
-  background: rgba(239, 68, 68, 0.28);
-  border-color: #ef4444;
+  background: rgba(194, 80, 96, 0.28);
+  border-color: #c25060;
   color: #fca5a5;
 }
 
@@ -1927,7 +1927,7 @@
 }
 
 .lm-pen-last-kick.is-missed {
-  background: rgba(239, 68, 68, 0.18);
+  background: rgba(194, 80, 96, 0.18);
   color: #fca5a5;
 }
 
@@ -1948,7 +1948,7 @@
   padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid rgba(226, 192, 124, 0.55);
-  background: linear-gradient(135deg, rgba(226, 192, 124, 0.18), rgba(59, 130, 246, 0.22));
+  background: linear-gradient(135deg, rgba(226, 192, 124, 0.18), rgba(95, 135, 184, 0.22));
   color: #e2c07c;
   font: 800 11px/1.2 'Satoshi', sans-serif;
   letter-spacing: 0.04em;
@@ -2032,7 +2032,7 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #1d4ed8, #e2c07c);
+  background: linear-gradient(135deg, #3d5a80, #e2c07c);
   color: #030816;
   font: 800 14px/1 'Satoshi', sans-serif;
   display: inline-flex;
@@ -2088,7 +2088,7 @@
 
 .sim-consent-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #3b82f6, #e2c07c);
+  background: linear-gradient(90deg, #5f87b8, #e2c07c);
   transition: width 0.85s linear;
 }
 
@@ -2124,16 +2124,16 @@
 }
 
 .sim-consent-pill.is-accepted i {
-  background: #10b981;
+  background: #5f87b8;
 }
 
 .sim-consent-pill.is-declined {
-  border-color: rgba(239, 68, 68, 0.55);
+  border-color: rgba(194, 80, 96, 0.55);
   color: #fca5a5;
 }
 
 .sim-consent-pill.is-declined i {
-  background: #ef4444;
+  background: #c25060;
 }
 
 .sim-consent-actions {
@@ -2146,7 +2146,7 @@
 .sim-consent-waiting-pill {
   padding: 5px 9px;
   border-radius: 999px;
-  background: rgba(59, 130, 246, 0.2);
+  background: rgba(95, 135, 184, 0.2);
   border: 1px solid rgba(143, 176, 212, 0.4);
   color: #bfd3e8;
   font: 700 11px/1 'Satoshi', sans-serif;
@@ -2229,15 +2229,15 @@
 .sl-crest-reset-btn {
   padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(239, 68, 68, 0.16);
+  background: rgba(194, 80, 96, 0.16);
   border: 1px solid rgba(248, 113, 113, 0.42);
-  color: #fecaca;
+  color: #e8c7cc;
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
 }
 .sl-crest-reset-btn:hover {
-  background: rgba(239, 68, 68, 0.28);
+  background: rgba(194, 80, 96, 0.28);
 }
 .team-option .crest.is-crest-wrap {
   background: transparent;
@@ -2610,14 +2610,14 @@
 .dynamics-pill.is-unhappy {
   background: rgba(217, 164, 65, 0.18);
   border-color: rgba(217, 164, 65, 0.45);
-  color: #fde68a;
+  color: #ecd9ac;
 }
 
 .dynamics-pill.is-critical,
 .dynamics-pill.is-low {
-  background: rgba(239, 68, 68, 0.22);
-  border-color: rgba(239, 68, 68, 0.55);
-  color: #fecaca;
+  background: rgba(194, 80, 96, 0.22);
+  border-color: rgba(194, 80, 96, 0.55);
+  color: #e8c7cc;
 }
 
 .dynamics-pill.is-info,
@@ -3312,7 +3312,7 @@
 }
 
 .lm-clean-crest.is-away {
-  background: linear-gradient(145deg, rgba(220, 38, 38, 0.35), rgba(3, 8, 22, 0.92));
+  background: linear-gradient(145deg, rgba(178, 52, 66, 0.35), rgba(3, 8, 22, 0.92));
   border-color: rgba(248, 113, 113, 0.5);
   color: #f8fafc;
 }
@@ -3436,13 +3436,13 @@
 .dynamics-pill.is-role {
   background: rgba(148, 184, 255, 0.14);
   border-color: rgba(148, 184, 255, 0.34);
-  color: #dbeafe;
+  color: #dce9f5;
 }
 
 .dynamics-pill.is-transfer-listed {
   background: rgba(217, 164, 65, 0.22);
-  border-color: rgba(251, 191, 36, 0.55);
-  color: #fde68a;
+  border-color: rgba(217, 164, 65, 0.55);
+  color: #ecd9ac;
 }
 
 .dynamics-player-card.is-injured {
@@ -3475,7 +3475,7 @@
 }
 
 .fut-status-badge.is-injured {
-  background: rgba(220, 38, 38, 0.88);
+  background: rgba(178, 52, 66, 0.88);
   border: 1px solid rgba(254, 202, 202, 0.65);
   color: #fff5f5;
 }
@@ -3495,7 +3495,7 @@
 }
 
 .fut-back-flag.is-transfer-listed {
-  color: #fde68a;
+  color: #ecd9ac;
 }
 
 .fut-card.is-injured-card .fut-card-front {

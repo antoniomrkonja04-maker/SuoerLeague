@@ -109,7 +109,7 @@
 .f2f-pos-badge {
   background: rgba(71, 105, 145, 0.35);
   border: 1px solid rgba(147, 197, 253, 0.45);
-  color: #dbeafe;
+  color: #dce9f5;
 }
 
 .f2f-ovr-badge {
@@ -196,18 +196,18 @@
 .f2f-outcome-banner.accepted {
   background: rgba(22, 163, 74, 0.28);
   border: 1px solid rgba(74, 222, 128, 0.65);
-  color: #dcfce7;
+  color: #dce9f5;
 }
 
 .f2f-outcome-banner.walked {
-  background: rgba(220, 38, 38, 0.28);
+  background: rgba(178, 52, 66, 0.28);
   border: 1px solid rgba(248, 113, 113, 0.65);
   color: #fee2e2;
 }
 
 .f2f-outcome-banner.expired {
   background: rgba(217, 119, 6, 0.26);
-  border: 1px solid rgba(251, 191, 36, 0.58);
+  border: 1px solid rgba(217, 164, 65, 0.58);
   color: #fef3c7;
 }
 
@@ -345,14 +345,14 @@
 .f2f-rel-badge {
   background: rgba(14, 165, 233, 0.16);
   border: 1px solid rgba(143, 176, 212, 0.48);
-  color: #bae6fd;
+  color: #bfd3e8;
   box-shadow: 0 0 14px rgba(143, 176, 212, 0.2);
 }
 
 .f2f-mood-badge.tone-positive {
   background: rgba(143, 176, 212, 0.18);
   border: 1px solid rgba(74, 222, 128, 0.5);
-  color: #bbf7d0;
+  color: #c7d8e8;
   box-shadow: 0 0 14px rgba(74, 222, 128, 0.22);
 }
 
@@ -365,15 +365,15 @@
 
 .f2f-mood-badge.tone-warning {
   background: rgba(217, 164, 65, 0.2);
-  border: 1px solid rgba(251, 191, 36, 0.52);
-  color: #fde68a;
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.22);
+  border: 1px solid rgba(217, 164, 65, 0.52);
+  color: #ecd9ac;
+  box-shadow: 0 0 14px rgba(217, 164, 65, 0.22);
 }
 
 .f2f-mood-badge.tone-danger {
-  background: rgba(239, 68, 68, 0.22);
+  background: rgba(194, 80, 96, 0.22);
   border: 1px solid rgba(248, 113, 113, 0.58);
-  color: #fecaca;
+  color: #e8c7cc;
   box-shadow: 0 0 16px rgba(248, 113, 113, 0.26);
 }
 
@@ -460,7 +460,7 @@
   font-weight: 700;
   background: rgba(71, 105, 145, 0.28);
   border: 1px solid rgba(147, 197, 253, 0.32);
-  color: #e0f2fe;
+  color: #e8f1f9;
 }
 
 .f2f-bonus-pill.muted {
@@ -655,7 +655,7 @@
   height: 22px;
   border-radius: 4px;
   border: 2px solid #0f172a;
-  background: linear-gradient(135deg, #0b2252 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #0b2252 0%, #3d5a80 100%);
   flex-shrink: 0;
 }
 
@@ -1030,7 +1030,7 @@
 
 .f2f-package-bar-base {
   height: 100%;
-  background: linear-gradient(90deg, #1d4ed8 0%, #8fb0d4 100%);
+  background: linear-gradient(90deg, #3d5a80 0%, #8fb0d4 100%);
   transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1078,7 +1078,7 @@
 .f2f-btn-consent-decline,
 .f2f-island-decline {
   background: rgba(127, 29, 29, 0.32);
-  color: #fecaca;
+  color: #e8c7cc;
   border: 1px solid rgba(248, 113, 113, 0.42);
   font-weight: 700;
 }
@@ -1192,7 +1192,7 @@
 .f2f-readiness-pill.ready {
   background: rgba(143, 176, 212, 0.2);
   border: 1px solid rgba(74, 222, 128, 0.55);
-  color: #bbf7d0;
+  color: #c7d8e8;
 }
 
 .f2f-readiness-pill.ready .f2f-pill-dot {
@@ -1212,9 +1212,9 @@
 }
 
 .f2f-readiness-pill.declined {
-  background: rgba(239, 68, 68, 0.22);
+  background: rgba(194, 80, 96, 0.22);
   border: 1px solid rgba(248, 113, 113, 0.52);
-  color: #fecaca;
+  color: #e8c7cc;
 }
 
 .f2f-readiness-pill.declined .f2f-pill-dot {
@@ -1373,13 +1373,13 @@
   font-weight: 800;
   background: rgba(71, 105, 145, 0.22);
   border: 1px solid rgba(147, 197, 253, 0.35);
-  color: #dbeafe;
+  color: #dce9f5;
 }
 
 .f2f-tracker-badge.triggered {
   background: rgba(143, 176, 212, 0.18);
   border-color: rgba(74, 222, 128, 0.45);
-  color: #bbf7d0;
+  color: #c7d8e8;
 }
 
 .f2f-tracker-empty {
