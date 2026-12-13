@@ -2703,14 +2703,15 @@ textarea {
   font-size: 12.5px;
   color: var(--muted);
 }
+/* De-pilled: plain status eyebrow text */
 .squad-edit-status {
-  padding: 6px 12px;
-  border-radius: 99px;
-  background: rgba(95, 135, 184, 0.2);
-  border: 1px solid rgba(143, 176, 212, 0.4);
-  color: #a9c4de;
-  font: 700 10px 'Space Grotesk', sans-serif;
-  letter-spacing: 0.8px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--sl-steel, #8fb0d4);
+  font: 700 10px 'Satoshi', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .squad-layout {
   display: grid;
@@ -5571,14 +5572,14 @@ textarea {
   flex-wrap: wrap;
   gap: 5px;
 }
+/* De-pilled: plain stat text, no chips */
 .pes-mini-hex-strip span {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: rgba(11, 22, 48, 0.85);
-  border: 1px solid rgba(148, 184, 255, 0.16);
+  padding: 0;
+  background: transparent;
+  border: 0;
   font: 600 10px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--sl-ink-faint, #7c8ba1);
   font-variant-numeric: tabular-nums;
@@ -5588,54 +5589,56 @@ textarea {
   font-weight: 700;
 }
 
-/* PES 40–99 tiers in the house palette — champagne gold (top), steel (mid), calm slate (base) */
+/* PES 40–99 tiers — de-pilled metal numerals (no boxes) */
 .pes-stat-badge {
   display: inline-grid;
   place-items: center;
   min-width: 30px;
   height: 24px;
-  padding: 0 7px;
-  border-radius: 7px;
-  font: 800 12px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-family: 'Panchang', 'Satoshi', sans-serif;
+  font-weight: 800;
+  font-size: 15px;
   letter-spacing: -0.3px;
   font-variant-numeric: tabular-nums;
-  border: 1px solid transparent;
+}
+.pes-stat-badge small {
+  font: 800 8px/1 'Satoshi', sans-serif;
+  letter-spacing: 0.1em;
+  color: var(--sl-ink-faint, #7c8ba1);
 }
 .pes-stat-badge.tier-90 {
-  background: rgba(226, 192, 124, 0.18);
-  border-color: rgba(226, 192, 124, 0.55);
-  color: var(--sl-gold, #e2c07c);
-  box-shadow: 0 0 12px rgba(226, 192, 124, 0.18);
+  background-image: linear-gradient(180deg, #fff8e1 0%, #f0d49a 40%, #c99b3f 70%, #ffe9b0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 .pes-stat-badge.tier-80 {
-  background: rgba(226, 192, 124, 0.12);
-  border-color: rgba(226, 192, 124, 0.4);
   color: #ecd9ac;
 }
 .pes-stat-badge.tier-70 {
-  background: rgba(143, 176, 212, 0.14);
-  border-color: rgba(143, 176, 212, 0.42);
   color: var(--sl-steel, #8fb0d4);
 }
 .pes-stat-badge.tier-60 {
-  background: rgba(100, 116, 139, 0.22);
-  border-color: rgba(148, 163, 184, 0.35);
   color: #cbd5e1;
 }
 
-/* Squad Hub PES Inspector Strip */
+/* Squad Hub PES Inspector Strip — borderless calm row (no box-in-box) */
 .squad-pes-inspector-strip {
-  margin-bottom: 16px;
-  padding: 14px 18px;
+  margin-bottom: 10px;
+  padding: 10px 4px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  background: linear-gradient(180deg, rgba(16, 24, 44, 0.72), rgba(9, 14, 28, 0.80));
-  border: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
-  border-top-color: rgba(255, 255, 255, 0.14);
-  border-radius: var(--sl-radius, 14px);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
+  border-radius: 0;
 }
 .squad-pes-strip-left {
   display: flex;
@@ -5659,11 +5662,11 @@ textarea {
   gap: 10px;
   flex-wrap: wrap;
 }
+/* De-pilled: plain team strength line */
 .pes-team-kpi-pill {
-  padding: 6px 12px;
-  border-radius: 99px;
-  background: var(--sl-steel-soft, rgba(143, 176, 212, 0.14));
-  border: 1px solid rgba(143, 176, 212, 0.35);
+  padding: 0;
+  background: transparent;
+  border: 0;
   color: var(--sl-steel, #8fb0d4);
   font: 700 11px 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -9841,6 +9844,11 @@ body[data-state="title"] #call-island-root {
   pointer-events: none;
 }
 
+/* Title screen: stadium photo only — no silk ambient behind it */
+body[data-state="title"] #silk-bg-root {
+  display: none !important;
+}
+
 body[data-state="app"] .app-shell {
   display: grid;
   opacity: 1;
@@ -9925,9 +9933,9 @@ body[data-state="app"] .app-shell {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #f8fafc;
-  text-shadow:
-    0 16px 44px rgba(0, 0, 0, 0.92),
-    0 0 26px rgba(226, 192, 124, 0.14);
+  /* No text-shadow: with gradient-clipped transparent glyphs it renders as a
+     dark halo behind the wordmark. Depth comes from the drop-shadow filter. */
+  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.55));
 }
 
 /* Metal-Ink gradient on the Panchang wordmark (background-image, never shorthand) */
@@ -14548,6 +14556,39 @@ body[data-state="app"] .app-shell {
   grid-auto-rows: minmax(238px, auto);
 }
 
+/* ----------------------------------------------------------------------------
+   TransferHub normal section layout — widgets/bento stay exclusive to Übersicht
+   ---------------------------------------------------------------------------- */
+.tx-hub-sections {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+}
+
+.tx-hub-cell {
+  min-width: 0;
+}
+
+.tx-hub-card {
+  padding: 16px 18px;
+}
+
+.tx-hub-content {
+  position: relative;
+  z-index: 1;
+}
+
+.tx-section-title {
+  margin: 0;
+  font: 700 17px/1.2 'Satoshi', sans-serif;
+  color: #f8fafc;
+  letter-spacing: -0.01em;
+}
+
+.tx-noop {
+  display: none;
+}
+
 .magic-bento__cell {
   position: relative;
   min-width: 0;
@@ -14937,15 +14978,16 @@ body[data-state="app"] .app-shell {
   gap: 6px;
 }
 
+/* De-pilled: hairline-separated calm rows */
 .sl-need-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(5, 13, 32, 0.86);
-  border: 1px solid rgba(148, 184, 255, 0.16);
+  padding: 8px 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
   color: #eef4ff;
   font-size: 12px;
   cursor: pointer;
@@ -14954,14 +14996,14 @@ body[data-state="app"] .app-shell {
 }
 
 .sl-need-row:hover {
-  border-color: var(--sl-gold, #e2c07c);
+  border-bottom-color: var(--sl-gold, #e2c07c);
   transform: translateX(2px);
 }
 
-.sl-need-row.is-critical strong { color: #e05c74; }
-.sl-need-row.is-high strong { color: #d98a5f; }
-.sl-need-row.is-medium strong { color: var(--sl-gold, #e2c07c); }
-.sl-need-row.is-optimal strong { color: var(--sl-steel, #8fb0d4); }
+.sl-need-row.is-critical strong { color: #ff4d6d; }
+.sl-need-row.is-high strong { color: #ff8a4c; }
+.sl-need-row.is-medium strong { color: #e8ff00; }
+.sl-need-row.is-optimal strong { color: #4ade80; }
 
 .sl-radar-preview {
   display: flex;
@@ -15443,18 +15485,16 @@ body[data-state="app"] .app-shell {
   font-size: 8.5px;
 }
 
+/* De-pilled: caption is plain text with a soft shadow, no box */
 .sp-heat-caption {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--heat-color) 14%, rgba(3, 8, 22, 0.62));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid color-mix(in srgb, var(--heat-color) 38%, rgba(255, 255, 255, 0.14));
+  padding: 0;
+  background: transparent;
+  border: 0;
   white-space: nowrap;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42);
+  text-shadow: 0 1px 6px rgba(2, 5, 14, 0.9);
 }
 
 .sp-heat-caption b {
@@ -15502,8 +15542,8 @@ body[data-state="app"] .app-shell {
   width: 170px;
   height: 8px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #28405f 0%, #5f87b8 24%, #e2c07c 55%, #d98a5f 78%, #d64454 100%);
-  box-shadow: 0 0 12px rgba(226, 192, 124, 0.2);
+  background: linear-gradient(90deg, #08a47a 0%, #16d68a 24%, #d8ff12 50%, #ffa416 74%, #ff1844 100%);
+  box-shadow: 0 0 12px rgba(255, 24, 68, 0.18);
 }
 
 .sp-leg-stops {

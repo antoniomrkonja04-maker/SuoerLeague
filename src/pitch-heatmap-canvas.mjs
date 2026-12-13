@@ -15,23 +15,22 @@ function lerp(a, b, t) {
 }
 
 /**
- * Maps normalized urgency [0..1] to the house thermal palette (Metal & Glass):
- * calm steel blue -> champagne gold -> muted crimson. Urgency stays readable
- * without neon greens/limes breaking the accent discipline.
- *   0.00 -> Deep steel blue (#28405f)
- *   0.44 -> Warm champagne (#c4a86e)
- *   0.62 -> Champagne gold (#e2c07c)
- *   0.85+ -> Muted crimson (#d64454)
+ * Maps normalized urgency [0..1] to the classic sports-analytics thermal scale
+ * (green -> yellow -> red), which reads faster for need intensity.
+ *   0.00 -> Cool emerald (#10b981)
+ *   0.44 -> Luminous lime-yellow (#d8ff12)
+ *   0.62 -> Golden amber (#ffa416)
+ *   0.85+ -> Crimson (#ff1844)
  */
 function sampleThermalRgb(u) {
   const stops = [
-    { t: 0.0, r: 26, g: 44, b: 72 },     // calm deep steel
-    { t: 0.3, r: 74, g: 106, b: 146 },   // steel blue
-    { t: 0.52, r: 150, g: 128, b: 86 },  // dark champagne
-    { t: 0.68, r: 203, g: 168, b: 104 }, // champagne gold
-    { t: 0.82, r: 214, g: 122, b: 84 },  // muted amber red
-    { t: 0.93, r: 214, g: 68, b: 84 },   // muted crimson hotspot
-    { t: 1.0, r: 240, g: 110, b: 128 },  // bright critical core
+    { t: 0.0, r: 8, g: 164, b: 122 },    // cool tactical emerald
+    { t: 0.24, r: 22, g: 214, b: 138 },  // vibrant emerald
+    { t: 0.44, r: 216, g: 255, b: 18 },  // luminous lime-yellow
+    { t: 0.62, r: 255, g: 164, b: 22 },  // golden amber
+    { t: 0.78, r: 255, g: 76, b: 36 },   // hot orange-red
+    { t: 0.92, r: 255, g: 24, b: 68 },   // crimson hotspot
+    { t: 1.0, r: 255, g: 120, b: 138 },  // incandescent critical core
   ];
   const x = clamp(u, 0, 1);
   for (let i = 0; i < stops.length - 1; i += 1) {
@@ -46,7 +45,7 @@ function sampleThermalRgb(u) {
       ];
     }
   }
-  return [240, 110, 128];
+  return [255, 120, 138];
 }
 
 function drawPitchHeatmap(canvas, slots, options = {}) {

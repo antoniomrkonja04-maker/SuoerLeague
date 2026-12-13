@@ -54,6 +54,7 @@
   gap: 8px;
 }
 
+/* Borderless calm command header — no box, single hairline below */
 .squad-heading.fut-command-ribbon {
   position: relative;
   overflow: hidden;
@@ -62,13 +63,10 @@
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 10px 16px;
-  border-radius: var(--sl-radius, 14px);
-  background: linear-gradient(180deg, rgba(16, 24, 44, 0.72), rgba(9, 14, 28, 0.80));
-  border: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
-  box-shadow:
-    0 14px 34px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  padding: 10px 4px 14px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
 }
 
 .fut-club-identity {
@@ -122,19 +120,17 @@
   flex-wrap: wrap;
 }
 
+/* De-boxed: plain eyebrow + metal numeral, no shield box */
 .fut-ovr-shield {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   min-width: 76px;
-  padding: 6px 14px;
-  border-radius: var(--sl-radius-sm, 10px);
-  background: linear-gradient(145deg, rgba(226, 192, 124, 0.16), rgba(15, 23, 42, 0.9));
-  border: 1px solid var(--sl-gold-line, rgba(226, 192, 124, 0.34));
-  box-shadow:
-    0 8px 20px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 .fut-ovr-shield small {
@@ -153,23 +149,22 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* De-pilled: plain inline sector stats */
 .fut-sector-pills {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: rgba(11, 20, 42, 0.82);
-  border: 1px solid rgba(148, 184, 255, 0.18);
+  gap: 14px;
+  padding: 0;
+  background: transparent;
+  border: 0;
 }
 
 .fut-sector-pills span {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  padding: 2px 6px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.04);
+  padding: 0;
+  background: transparent;
 }
 
 .fut-sector-pills small {
@@ -184,18 +179,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactics & Formation Ribbon */
+/* Tactics & Formation Row — borderless control strip */
 .fut-squad-hub .squad-tactics-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
   margin-bottom: 0;
-  padding: 8px 14px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(10, 18, 38, 0.92), rgba(6, 12, 26, 0.95));
-  border: 1px solid rgba(148, 184, 255, 0.2);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38);
+  padding: 10px 4px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
+  box-shadow: none;
 }
 
 .fut-squad-hub .squad-tactics-group {
@@ -217,28 +212,29 @@
   flex-wrap: wrap;
 }
 
+/* De-pilled formation segmented control: borderless, gold underline on active */
 .fut-squad-hub .pes-mode-pill {
-  padding: 7px 13px;
-  border-radius: 99px;
-  border: 1px solid rgba(148, 184, 255, 0.24);
-  background: rgba(15, 27, 54, 0.72);
-  color: #cbd5e1;
-  font: 800 11px/1 var(--font-display, 'Space Grotesk', sans-serif);
+  padding: 7px 10px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--sl-ink-faint, #7c8ba1);
+  font: 800 11px/1 var(--font-display, 'Satoshi', sans-serif);
   letter-spacing: 0.05em;
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .fut-squad-hub .pes-mode-pill:hover:not(:disabled) {
-  border-color: rgba(226, 192, 124, 0.55);
   color: #ffffff;
 }
 
 .fut-squad-hub .pes-mode-pill.is-active {
-  background: linear-gradient(135deg, #f0d49a 0%, var(--sl-gold, #e2c07c) 100%);
-  border-color: rgba(240, 212, 154, 0.9);
-  color: #17110a;
-  box-shadow: 0 0 18px rgba(226, 192, 124, 0.3);
+  background: transparent;
+  border-bottom-color: var(--sl-gold, #e2c07c);
+  color: var(--sl-gold, #e2c07c);
+  box-shadow: none;
 }
 
 .fut-squad-hub .fut-autofill-cta {
@@ -297,11 +293,11 @@
   color: #ffffff;
 }
 
+/* De-pilled: plain formation eyebrow */
 .fut-formation-tag span {
-  padding: 3px 8px;
-  border-radius: 99px;
-  background: var(--sl-steel-soft, rgba(143, 176, 212, 0.14));
-  border: 1px solid rgba(143, 176, 212, 0.38);
+  padding: 0;
+  background: transparent;
+  border: 0;
   color: var(--sl-steel, #8fb0d4);
   font-size: 9.5px;
   letter-spacing: 0.14em;
@@ -314,14 +310,14 @@
   flex-wrap: wrap;
 }
 
+/* De-pilled: plain legend text */
 .fut-legend-item {
-  font: 700 10px/1 var(--font-display, 'Space Grotesk', sans-serif);
+  font: 700 10px/1 var(--font-display, 'Satoshi', sans-serif);
   letter-spacing: 0.08em;
-  padding: 4px 9px;
-  border-radius: 99px;
-  border: 1px solid rgba(148, 184, 255, 0.18);
-  background: rgba(15, 23, 42, 0.65);
-  color: #cbd5e1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sl-ink-faint, #7c8ba1);
 }
 
 .fut-legend-item.is-holo {

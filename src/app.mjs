@@ -2456,7 +2456,7 @@ function renderSquad() {
   const pesStrength = calculateTeamPesStrength(team.id, league, state.players);
   const focusedPlayer = roster.find((p) => p.id === selectedSquadPlayerId) || pesStrength.starPlayers[0] || roster[0] || null;
   const pesInspectBanner = focusedPlayer ? `
-    <section class="panel squad-pes-inspector-strip ${isHolo90Rating(focusedPlayer.rating) ? 'is-holo-90' : ''}" ${isHolo90Rating(focusedPlayer.rating) ? 'data-holo-card="1"' : ''} aria-label="Spieler-Inspektor">
+    <section class="squad-pes-inspector-strip ${isHolo90Rating(focusedPlayer.rating) ? 'is-holo-90' : ''}" ${isHolo90Rating(focusedPlayer.rating) ? 'data-holo-card="1"' : ''} aria-label="Spieler-Inspektor">
       <div class="squad-pes-strip-left">
         ${renderPlayerPortrait(focusedPlayer, { className: 'club-scorer-portrait', size: 48, alt: focusedPlayer.name })}
         <button type="button" class="pes-stat-badge ${getPesStatTier(focusedPlayer.rating)} pes-ovr-trigger" data-action="open-pes-player" data-player-id="${escapeHtml(focusedPlayer.id)}" title="Auf OVR klicken für detaillierte Spieler-Werte"><small>OVR</small>${focusedPlayer.rating}</button>
@@ -2475,7 +2475,6 @@ function renderSquad() {
       </div>
       <div class="squad-pes-strip-actions">
         <span class="pes-team-kpi-pill">OVR ${pesStrength.overall} · ATT ${pesStrength.attack} · MID ${pesStrength.midfield} · DEF ${pesStrength.defense}</span>
-        <button type="button" class="button primary small" data-action="open-pes-player" data-player-id="${escapeHtml(focusedPlayer.id)}">Hexagon &amp; Einzelwerte</button>
       </div>
     </section>
   ` : '';
@@ -5812,7 +5811,7 @@ document.addEventListener('click', async (event) => {
   }
   const actionButton = event.target.closest('[data-action]');
   if (!actionButton) {
-    const widgetCard = event.target.closest('.magic-bento__card[data-widget-card]');
+    const widgetCard = event.target.closest('.magic-bento__card[data-widget-card], .tx-hub-card[data-widget-card]');
     if (widgetCard && !event.target.closest('button, a, input, select, [data-warp-carousel]')) {
       txExpandedWidget = widgetCard.dataset.widgetCard || '';
       txPositionOverlayOpen = false;

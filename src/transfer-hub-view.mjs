@@ -152,10 +152,10 @@ export function renderTransferMarketPhaseBanner(league) {
       class="tx-phase-banner ${isDeadline ? 'is-deadline-day' : isOpen ? 'is-regular' : 'is-closed'}"
       data-testid="${isDeadline ? 'deadline-day-banner' : 'transfer-phase-banner'}"
       data-market-phase="${isDeadline ? 'deadline-day' : isOpen ? 'regular' : 'closed'}"
-      style="margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; border: 1px solid ${borderColor}; background: ${bgStyle}; ${shadowStyle} display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+      style="margin: 0 0 16px; padding: 4px 2px 14px; border-bottom: 1px solid var(--sl-line, rgba(255,255,255,0.08)); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
       <div style="display:flex;flex-direction:column;gap:4px;">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;background:${isDeadline ? 'rgba(214,68,84,0.22)' : 'rgba(143,176,212,0.16)'};color:${isDeadline ? '#f3c7cd' : '#bfd3e8'};border:1px solid ${isDeadline ? 'rgba(214,68,84,0.5)' : 'rgba(143,176,212,0.4)'};">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:${isDeadline ? '#f3c7cd' : 'var(--sl-steel,#8fb0d4)'};">
             ${isDeadline ? `${icon('flame', { size: 12 })} <span>DEADLINE DAY LIVE</span>` : isOpen ? `${icon('calendar', { size: 12 })} <span>REGULÄRES TRANSFERFENSTER</span>` : `${icon('lock', { size: 12 })} <span>FENSTER GESCHLOSSEN</span>`}
           </span>
           <strong style="font-size:15px;color:#f8fafc;">${esc(phase.label)}</strong>
@@ -168,12 +168,10 @@ export function renderTransferMarketPhaseBanner(league) {
           <span>Preisniveau: <b>${isDeadline ? 'Panik-Kauf (1.25x–1.55x) / Notverkauf (0.60x–0.80x)' : 'Regulärer Marktwert (0.95x–1.15x)'}</b></span>
         </div>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:#e2e8f0;">
-        <span style="padding:5px 10px;border-radius:8px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.28);">
-          ${isDeadline ? 'Hijacking im Fokus leichter' : 'Hijacking erst nach News-Leak'}
-        </span>
-        ${pendingCount > 0 ? `<span style="padding:5px 10px;border-radius:8px;background:rgba(217,164,65,0.14);border:1px solid rgba(217,164,65,0.4);color:#ecd9ac;"><b>${pendingCount}</b> wartend</span>` : ''}
-        ${leakedCount > 0 ? `<span style="padding:5px 10px;border-radius:8px;background:rgba(214,68,84,0.16);border:1px solid rgba(214,68,84,0.42);color:#f3c7cd;"><b>${leakedCount}</b> Leaks aktiv</span>` : ''}
+      <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--sl-ink-faint,#7c8ba1);">
+        <span>${isDeadline ? 'Hijacking im Fokus leichter' : 'Hijacking erst nach News-Leak'}</span>
+        ${pendingCount > 0 ? `<span style="color:#ecd9ac;"><b>${pendingCount}</b> wartend</span>` : ''}
+        ${leakedCount > 0 ? `<span style="color:#f3c7cd;"><b>${leakedCount}</b> Leaks aktiv</span>` : ''}
       </div>
     </section>
   `;
@@ -2173,15 +2171,15 @@ export function renderCommandTransferHubView({
 
       ${renderTransferMarketPhaseBanner(workingLeague)}
 
-      <div class="magic-bento sl-magic-bento" data-magic-bento="1" data-spotlight-radius="340">
+      <div class="tx-hub-sections">
         <!-- MAIN WIDGET: SQUAD PLANNING HEATMAP (2x2 Anchor) -->
-        <div class="magic-bento__cell is-span-2x2">
-          <div class="magic-bento__card" data-clickable="" data-widget-card="squad-planning">
-            <span class="magic-bento__light" aria-hidden="true"></span>
-            <div class="magic-bento__content sl-widget-inner">
+        <div class="tx-hub-cell is-wide">
+          <div class="tx-hub-card panel" data-clickable="" data-widget-card="squad-planning">
+            <span class="tx-noop" aria-hidden="true"></span>
+            <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
-                  <h2 class="magic-bento__title">Squad-Heatmap</h2>
+                  <h2 class="tx-section-title">Squad-Heatmap</h2>
                 </div>
                 <button type="button" class="sl-widget-expand-btn" data-action="expand-bento-widget" data-widget="squad-planning">
                   ${icon('maximize', { size: 14 })} <span>Vollbild</span>
@@ -2214,19 +2212,19 @@ export function renderCommandTransferHubView({
                 </div>
               </div>
             </div>
-            <span class="magic-bento__rim" aria-hidden="true"></span>
-            <span class="magic-bento__border" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
 
         <!-- BUDGET & FINANCE WIDGET (Superdesign Dark-Glass KPIs + Split Bar) -->
-        <div class="magic-bento__cell is-span-2x1">
-          <div class="magic-bento__card" data-clickable="" data-widget-card="budget">
-            <span class="magic-bento__light" aria-hidden="true"></span>
-            <div class="magic-bento__content sl-widget-inner is-budget-widget tf-compact-finance" data-testid="transferhub-finance-widget">
+        <div class="tx-hub-cell">
+          <div class="tx-hub-card panel" data-clickable="" data-widget-card="budget">
+            <span class="tx-noop" aria-hidden="true"></span>
+            <div class="tx-hub-content sl-widget-inner is-budget-widget tf-compact-finance" data-testid="transferhub-finance-widget">
               <div class="sl-widget-head">
                 <div>
-                  <h2 class="magic-bento__title">Finanzen &amp; Budget</h2>
+                  <h2 class="tx-section-title">Finanzen &amp; Budget</h2>
                 </div>
                 <div class="sl-widget-head-btns">
                   <button type="button" class="sl-widget-expand-btn" data-action="expand-bento-widget" data-widget="budget">
@@ -2265,19 +2263,19 @@ export function renderCommandTransferHubView({
                 compact: true,
               })}
             </div>
-            <span class="magic-bento__rim" aria-hidden="true"></span>
-            <span class="magic-bento__border" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
 
         <!-- SCOUTS WIDGET -->
-        <div class="magic-bento__cell is-span-2x1">
-          <div class="magic-bento__card" data-clickable="" data-widget-card="scouts">
-            <span class="magic-bento__light" aria-hidden="true"></span>
-            <div class="magic-bento__content sl-widget-inner">
+        <div class="tx-hub-cell">
+          <div class="tx-hub-card panel" data-clickable="" data-widget-card="scouts">
+            <span class="tx-noop" aria-hidden="true"></span>
+            <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
-                  <h2 class="magic-bento__title">Scouts</h2>
+                  <h2 class="tx-section-title">Scouts</h2>
                 </div>
                 <button type="button" class="sl-widget-expand-btn" data-action="expand-bento-widget" data-widget="scouts">
                   ${icon('maximize', { size: 14 })} <span>Vollbild</span>
@@ -2302,19 +2300,19 @@ export function renderCommandTransferHubView({
                 </div>
               </div>
             </div>
-            <span class="magic-bento__rim" aria-hidden="true"></span>
-            <span class="magic-bento__border" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
 
         <!-- YOUTH PLAYERS WIDGET -->
-        <div class="magic-bento__cell is-span-2x1">
-          <div class="magic-bento__card" data-clickable="" data-widget-card="youth-planning">
-            <span class="magic-bento__light" aria-hidden="true"></span>
-            <div class="magic-bento__content sl-widget-inner">
+        <div class="tx-hub-cell">
+          <div class="tx-hub-card panel" data-clickable="" data-widget-card="youth-planning">
+            <span class="tx-noop" aria-hidden="true"></span>
+            <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
-                  <h2 class="magic-bento__title">Jugend &amp; U21</h2>
+                  <h2 class="tx-section-title">Jugend &amp; U21</h2>
                 </div>
                 <button type="button" class="sl-widget-expand-btn" data-action="expand-bento-widget" data-widget="youth-planning">
                   ${icon('maximize', { size: 14 })} <span>Vollbild</span>
@@ -2333,19 +2331,19 @@ export function renderCommandTransferHubView({
                 </div>
               </div>
             </div>
-            <span class="magic-bento__rim" aria-hidden="true"></span>
-            <span class="magic-bento__border" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
 
         <!-- NEGOTIATIONS WIDGET (Replaces the scrapped Phone!) -->
-        <div class="magic-bento__cell is-span-2x1">
-          <div class="magic-bento__card" data-clickable="" data-widget-card="negotiations">
-            <span class="magic-bento__light" aria-hidden="true"></span>
-            <div class="magic-bento__content sl-widget-inner">
+        <div class="tx-hub-cell">
+          <div class="tx-hub-card panel" data-clickable="" data-widget-card="negotiations">
+            <span class="tx-noop" aria-hidden="true"></span>
+            <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
-                  <h2 class="magic-bento__title">Verhandlungen</h2>
+                  <h2 class="tx-section-title">Verhandlungen</h2>
                 </div>
                 <button type="button" class="sl-widget-expand-btn" data-action="expand-bento-widget" data-widget="negotiations">
                   ${icon('maximize', { size: 14 })} <span>Vollbild</span>
@@ -2362,8 +2360,8 @@ export function renderCommandTransferHubView({
                 </button>
               </div>
             </div>
-            <span class="magic-bento__rim" aria-hidden="true"></span>
-            <span class="magic-bento__border" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
+            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
       </div>

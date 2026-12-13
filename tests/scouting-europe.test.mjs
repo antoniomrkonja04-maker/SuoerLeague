@@ -234,9 +234,11 @@ test('renderScoutingDashboardView renders interactive Europe SVG map, position s
   assert.ok(mapHtml.includes('data-pitch-heatmap-canvas="1"'));
   assert.ok(mapHtml.includes('data-anim-count='), 'Expected animated KPI counters in hero command strip');
   assert.ok(mapHtml.includes('scout-segmented-tabs'), 'Expected Motion Primitives segmented tab bar');
-  assert.ok(mapHtml.includes('scout-radar-backdrop'), 'Expected animated radar backdrop on Europe map');
-  assert.ok(mapHtml.includes('scout-map-region-trail'), 'Expected border-trail highlight on selected region');
-  assert.ok(mapHtml.includes('scout-active-pulse-ring'), 'Expected pulsing emerald dot on active region');
+  // World map scrapped per user request — calm region board replaces it.
+  assert.ok(!mapHtml.includes('scout-radar-backdrop'), 'Radar backdrop retired with the world map');
+  assert.ok(!mapHtml.includes('scout-map-region-trail'), 'Map border-trail retired with the world map');
+  assert.ok(!mapHtml.includes('scout-active-pulse-ring'), 'Map pulse ring retired with the world map');
+  assert.ok(mapHtml.includes('scout-region-card'), 'Expected calm region board rows');
   assert.ok(mapHtml.includes('35% Vorbericht') && mapHtml.includes('65% Empfehlung') && mapHtml.includes('100% Abschluss'));
 
   const heatmapTabHtml = renderScoutingDashboardView(created.league, allPlayers, {

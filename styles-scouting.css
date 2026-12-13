@@ -24,11 +24,11 @@
   flex-direction: column;
   gap: 18px;
   padding: 20px 24px;
-  border-radius: 20px;
+  border-radius: var(--sl-radius, 14px);
   background:
-    radial-gradient(circle at 12% 0%, rgba(143, 176, 212, 0.14) 0%, transparent 48%),
-    radial-gradient(circle at 92% 100%, rgba(226, 192, 124, 0.08) 0%, transparent 44%),
-    linear-gradient(165deg, rgba(11, 26, 62, 0.86) 0%, rgba(3, 8, 22, 0.96) 100%);
+    radial-gradient(circle at 12% 0%, rgba(143, 176, 212, 0.08) 0%, transparent 48%),
+    radial-gradient(circle at 92% 100%, rgba(226, 192, 124, 0.06) 0%, transparent 44%),
+    linear-gradient(180deg, rgba(16, 24, 44, 0.72) 0%, rgba(9, 14, 28, 0.80) 100%);
   border: 1px solid rgba(148, 184, 255, 0.18);
   box-shadow:
     0 20px 48px -16px rgba(0, 0, 0, 0.72),
@@ -228,14 +228,15 @@
   color: #94a3b8;
 }
 
+/* De-pilled: plain cadence note */
 .scout-cadence-badge {
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(143, 176, 212, 0.12);
-  border: 1px solid rgba(143, 176, 212, 0.26);
-  color: #bae6fd;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--sl-ink-faint, #7c8ba1);
   font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 /* ============================================================================
@@ -337,6 +338,91 @@
   background: #47546b;
 }
 
+/* ---------------------------------------------------------------------------
+   Region board (world map scrapped per user request) — calm hairline rows
+   --------------------------------------------------------------------------- */
+.scout-region-board-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+}
+
+.scout-region-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
+  color: var(--sl-ink, #f4f7fc);
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.scout-region-card:hover {
+  background: rgba(143, 176, 212, 0.05);
+}
+
+.scout-region-card.is-selected {
+  border-bottom-color: var(--sl-gold, #e2c07c);
+}
+
+.scout-region-card-main strong {
+  display: block;
+  font: 700 13px 'Satoshi', sans-serif;
+  letter-spacing: 0.01em;
+}
+
+.scout-region-card-main small {
+  display: block;
+  margin-top: 2px;
+  font: 600 10.5px 'Satoshi', sans-serif;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+
+.scout-region-card-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.scout-region-card-meta b {
+  font-family: 'Panchang', 'Satoshi', sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--sl-gold, #e2c07c);
+  font-variant-numeric: tabular-nums;
+}
+
+.scout-region-card-meta small {
+  font: 700 9.5px 'Satoshi', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+
+.scout-region-card.is-active .scout-region-card-meta b {
+  color: var(--sl-steel, #8fb0d4);
+}
+
+.scout-region-card-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sl-steel, #8fb0d4);
+  box-shadow: 0 0 8px rgba(143, 176, 212, 0.7);
+}
+
+@media (max-width: 720px) {
+  .scout-region-board-list {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Radar Canvas Stage */
 .scout-map-stage {
   position: relative;
@@ -436,10 +522,10 @@
   display: block;
 }
 
-/* World map: steel landmasses with hairline coasts on obsidian glass */
+/* World map: quiet steel landmasses with hairline coasts on obsidian glass */
 .scout-world-land {
-  fill: rgba(143, 176, 212, 0.1);
-  stroke: rgba(143, 176, 212, 0.3);
+  fill: rgba(143, 176, 212, 0.07);
+  stroke: rgba(143, 176, 212, 0.22);
   stroke-width: 1;
   stroke-linejoin: round;
 }
@@ -565,42 +651,36 @@
   margin-top: 14px;
 }
 
+/* De-pilled: borderless text tabs with gold underline on selection */
 .scout-region-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 11px;
-  border-radius: 999px;
+  padding: 6px 8px;
+  border-radius: 0;
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
-  border: 1px solid rgba(148, 184, 255, 0.2);
-  background: rgba(6, 14, 34, 0.8);
-  color: #cbd5e1;
-  transition:
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 160ms ease,
-    background 160ms ease,
-    color 160ms ease;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--sl-ink-faint, #7c8ba1);
+  transition: color 160ms ease, border-color 160ms ease;
 }
 
 .scout-region-pill:hover {
-  transform: translate3d(0, -1px, 0);
-  border-color: rgba(226, 192, 124, 0.5);
   color: #f8fafc;
 }
 
 .scout-region-pill.is-active {
-  border-color: rgba(143, 176, 212, 0.5);
-  background: rgba(143, 176, 212, 0.12);
+  border-bottom-color: rgba(143, 176, 212, 0.5);
   color: #dbe9f7;
 }
 
 .scout-region-pill.is-selected {
-  border-color: rgba(226, 192, 124, 0.7);
-  background: rgba(226, 192, 124, 0.14);
-  color: #f8fafc;
-  box-shadow: 0 0 14px rgba(226, 192, 124, 0.18);
+  border-bottom-color: var(--sl-gold, #e2c07c);
+  color: var(--sl-gold, #e2c07c);
+  box-shadow: none;
 }
 
 .scout-region-pill-dot {
@@ -624,9 +704,9 @@
 
 .scout-mission-panel {
   position: relative;
-  border-radius: 20px;
-  border: 1px solid rgba(148, 184, 255, 0.2);
-  background: linear-gradient(165deg, rgba(11, 26, 62, 0.84) 0%, rgba(4, 10, 26, 0.96) 100%);
+  border-radius: var(--sl-radius, 14px);
+  border: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
+  background: linear-gradient(180deg, rgba(16, 24, 44, 0.72) 0%, rgba(9, 14, 28, 0.80) 100%);
   box-shadow:
     0 22px 50px -16px rgba(0, 0, 0, 0.74),
     inset 0 1px 0 rgba(255, 255, 255, 0.11);
@@ -665,11 +745,12 @@
   gap: 10px;
 }
 
+/* De-boxed: plain stat columns with a top hairline */
 .scout-builder-stat {
-  padding: 12px 14px;
-  border-radius: 13px;
-  background: rgba(3, 8, 22, 0.76);
-  border: 1px solid rgba(148, 184, 255, 0.14);
+  padding: 8px 2px 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -716,35 +797,28 @@
   gap: 7px;
 }
 
+/* De-pilled: borderless position grid, gold underline on active */
 .scout-pos-chip {
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 8px 6px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  border: 1px solid rgba(148, 184, 255, 0.2);
-  background: rgba(4, 10, 26, 0.78);
-  color: #cbd5e1;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--sl-ink-faint, #7c8ba1);
   text-align: center;
-  transition:
-    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 160ms ease,
-    background 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
+  transition: color 160ms ease, border-color 160ms ease;
 }
 
 .scout-pos-chip:hover {
-  transform: translate3d(0, -1px, 0);
-  border-color: rgba(143, 176, 212, 0.55);
   color: #ffffff;
 }
 
 .scout-pos-chip.is-active {
-  border-color: rgba(226, 192, 124, 0.8);
-  background: linear-gradient(135deg, rgba(226, 192, 124, 0.2) 0%, rgba(143, 176, 212, 0.18) 100%);
-  color: #ffffff;
-  box-shadow: 0 0 16px rgba(226, 192, 124, 0.18);
+  border-bottom-color: var(--sl-gold, #e2c07c);
+  color: var(--sl-gold, #e2c07c);
+  box-shadow: none;
 }
 
 /* Duration & Scout Select Controls */
@@ -767,21 +841,21 @@
   margin-bottom: 2px;
 }
 
+/* De-pilled: plain duration ticks, steel underline on selection */
 .scout-duration-tier {
-  padding: 5px 6px;
-  border-radius: 8px;
-  background: rgba(3, 8, 22, 0.68);
-  border: 1px solid rgba(148, 184, 255, 0.14);
+  padding: 5px 2px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
   font-size: 11px;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--sl-ink-faint, #7c8ba1);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .scout-duration-tier.is-selected {
-  border-color: rgba(143, 176, 212, 0.6);
-  background: rgba(143, 176, 212, 0.14);
+  border-bottom-color: var(--sl-steel, #8fb0d4);
   color: #e0f2fe;
 }
 
@@ -808,18 +882,19 @@
   box-shadow: 0 0 0 3px rgba(226, 192, 124, 0.16);
 }
 
+/* De-boxed: plain milestone note */
 .scout-realism-note {
-  padding: 11px 13px;
-  border-radius: 12px;
-  background: rgba(143, 176, 212, 0.08);
-  border: 1px solid rgba(143, 176, 212, 0.22);
+  padding: 0;
+  background: transparent;
+  border: 0;
   font-size: 11.5px;
   line-height: 1.5;
-  color: #bae6fd;
+  color: var(--sl-ink-faint, #7c8ba1);
 }
 
 .scout-realism-note strong {
-  color: #f8fafc;
+  color: var(--sl-gold, #e2c07c);
+  font-variant-numeric: tabular-nums;
 }
 
 .scout-launch-cta {
@@ -836,7 +911,7 @@
    ============================================================================ */
 
 .scout-missions-strip {
-  border-radius: 20px;
+  border-radius: var(--sl-radius, 14px);
   border: 1px solid rgba(148, 184, 255, 0.18);
   background: linear-gradient(165deg, rgba(11, 26, 62, 0.8) 0%, rgba(4, 10, 24, 0.95) 100%);
   box-shadow:
@@ -1060,13 +1135,14 @@
   margin-left: auto;
 }
 
+/* De-boxed: quiet empty state, hairline top only */
 .scout-empty-missions {
-  padding: 26px 20px;
-  border-radius: 14px;
-  border: 1px dashed rgba(148, 184, 255, 0.24);
-  background: rgba(3, 8, 22, 0.45);
+  padding: 18px 4px;
+  border: 0;
+  border-top: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
+  background: transparent;
   text-align: center;
-  color: #94a3b8;
+  color: var(--sl-ink-faint, #7c8ba1);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -1076,7 +1152,7 @@
    ============================================================================ */
 
 .scout-heatmap-panel {
-  border-radius: 20px;
+  border-radius: var(--sl-radius, 14px);
   border: 1px solid rgba(148, 184, 255, 0.2);
   background: linear-gradient(165deg, rgba(11, 26, 62, 0.82) 0%, rgba(4, 10, 24, 0.96) 100%);
   box-shadow:
@@ -1100,13 +1176,13 @@
   flex-wrap: wrap;
 }
 
+/* De-pilled: plain metric text */
 .scout-heatmap-metric {
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: rgba(3, 8, 22, 0.75);
-  border: 1px solid rgba(148, 184, 255, 0.15);
+  padding: 0;
+  background: transparent;
+  border: 0;
   font-size: 12px;
-  color: #cbd5e1;
+  color: var(--sl-ink-faint, #7c8ba1);
 }
 
 .scout-heatmap-metric strong {
@@ -1115,11 +1191,11 @@
 }
 
 .scout-heatmap-metric.is-critical strong {
-  color: #f87171;
+  color: #e05c74;
 }
 
 .scout-heatmap-metric.is-ok strong {
-  color: #8fb0d4;
+  color: var(--sl-steel, #8fb0d4);
 }
 
 .scout-heatmap-slot-bar {

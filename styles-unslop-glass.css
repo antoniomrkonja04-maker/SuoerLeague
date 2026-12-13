@@ -290,6 +290,20 @@ body[data-state="app"] .ambient-grid-mesh {
   transition: background 240ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Status chips & mini pills never take the panel schema — de-pilled */
+.tf-head-stat-pill,
+.scout-kpi-pill,
+.pes-team-kpi-pill,
+.pes-hex-stat-chip,
+.dynamics-impact-pill {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 /* Subtle hairline separation for stacked list rows inside cards/widgets */
 .widget-news-item + .widget-news-item,
 .widget-fixture-row + .widget-fixture-row,
@@ -346,17 +360,24 @@ body[data-state="app"] .ambient-grid-mesh {
   box-shadow: 0 0 24px rgba(14, 32, 68, 0.24);
 }
 
-/* Smooth Electric Volt gradient glow ONLY on the active selection */
+/* Soft champagne glow ONLY on selected content tiles */
 .calendar-day.is-selected,
 .career-ticker-day.is-selected-day,
-.tiers-pyramid-card.is-selected,
-.tier-tab-btn.is-active,
-.speed-pill.is-active,
-.sd-seg-pill.is-active,
-.scout-seg-tab[aria-selected="true"] {
+.tiers-pyramid-card.is-selected {
   border-color: transparent;
   background: radial-gradient(130% 140% at 50% 0%, rgba(226, 192, 124, 0.20) 0%, rgba(226, 192, 124, 0.06) 60%, rgba(2, 5, 13, 0) 100%);
   box-shadow: 0 0 22px rgba(226, 192, 124, 0.14), inset 0 1px 10px rgba(226, 192, 124, 0.14);
+}
+
+/* Control tabs/pills: gold underline discipline, no fills
+   (scout seg tabs use the sliding indicator instead — no extra underline) */
+.tier-tab-btn.is-active,
+.speed-pill.is-active,
+.sd-seg-pill.is-active {
+  border-color: transparent;
+  border-bottom-color: var(--sl-gold, #e2c07c);
+  background: transparent;
+  box-shadow: none;
 }
 
 /* Smooth gradient-blended buttons, pills, and controls (no sharp box outline) */
@@ -370,8 +391,6 @@ body[data-state="app"] .ambient-grid-mesh {
 .tf-mini-action-btn,
 .tier-tab-btn,
 .speed-pill,
-.sd-seg-pill,
-.scout-seg-tab,
 .news-action-btn {
   background: var(--unslop-btn-grad);
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -389,8 +408,6 @@ body[data-state="app"] .ambient-grid-mesh {
 .tf-mini-action-btn:hover:not(:disabled),
 .tier-tab-btn:hover:not(.is-active),
 .speed-pill:hover:not(.is-active),
-.sd-seg-pill:hover:not(.is-active),
-.scout-seg-tab:hover:not([aria-selected="true"]),
 .news-action-btn:hover:not(:disabled) {
   background: var(--unslop-btn-grad-hover);
   border-color: rgba(255, 255, 255, 0.32);
@@ -413,14 +430,21 @@ body[data-state="app"] .ambient-grid-mesh {
   transform: translateY(-1px);
 }
 
-/* Crisp Electric Volt active selection on tabs & pills */
+/* Active tab/pill discipline: gold underline, transparent fill, no glow */
 .tier-tab-btn.is-active,
 .speed-pill.is-active,
-.sd-seg-pill.is-active,
+.sd-seg-pill.is-active {
+  border-color: transparent;
+  border-bottom-color: var(--sl-gold, #e2c07c);
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Scout seg tabs: indicator bar marks selection; tab itself stays clean */
 .scout-seg-tab[aria-selected="true"] {
-  border-color: var(--unslop-active-border);
-  background: var(--unslop-active-bg);
-  box-shadow: 0 0 16px rgba(226, 192, 124, 0.14);
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 /* FM Continue button: feathered neon-volt gradient aura melting into dark topbar */
@@ -1978,11 +2002,12 @@ body[data-state="app"] {
   transform: translateY(-1px);
 }
 
+/* Primary CTA family: champagne gold with deep-ink label */
 .button.primary:not(.fm-continue-btn):not(.liquid-glass-btn) {
-  background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%) !important;
-  color: #090b10 !important;
-  border: 1px solid rgba(255, 255, 255, 0.72) !important;
-  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.45) !important;
+  background: linear-gradient(180deg, #f0d49a 0%, var(--sl-gold, #e2c07c) 100%) !important;
+  color: #17110a !important;
+  border: 1px solid rgba(240, 212, 154, 0.6) !important;
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 248, 230, 0.5) !important;
   font-weight: 700 !important;
 }
 

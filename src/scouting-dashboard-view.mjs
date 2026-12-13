@@ -20,53 +20,6 @@ function esc(value) {
     .replaceAll("'", '&#39;');
 }
 
-// Stylized low-poly world continents (equirectangular-ish, inline — no CDN).
-// Steel landmasses on obsidian glass; the Europe detail frame carries the region markers.
-const WORLD_LAND_PATHS = [
-  // North America
-  'M 78 92 L 108 60 L 158 48 L 214 54 L 258 72 L 276 100 L 262 126 L 286 142 L 298 170 L 282 198 L 258 218 L 248 248 L 230 272 L 216 250 L 198 228 L 172 212 L 148 190 L 124 168 L 102 138 L 82 116 Z',
-  // Greenland
-  'M 306 38 L 344 26 L 376 40 L 370 72 L 338 88 L 308 72 Z',
-  // Central America
-  'M 230 272 L 252 282 L 274 296 L 292 306 L 282 318 L 262 306 L 240 292 Z',
-  // South America
-  'M 292 306 L 326 296 L 356 308 L 370 338 L 364 378 L 346 416 L 326 450 L 308 456 L 298 424 L 290 384 L 282 344 L 282 316 Z',
-  // Eurasia
-  'M 466 148 L 480 122 L 502 106 L 530 94 L 566 84 L 612 76 L 668 70 L 730 66 L 796 68 L 862 74 L 922 84 L 974 96 L 1000 112 L 1000 128 L 968 138 L 930 148 L 894 160 L 862 176 L 834 194 L 806 212 L 782 232 L 760 248 L 742 258 L 728 246 L 714 230 L 700 242 L 684 234 L 668 220 L 650 206 L 628 196 L 606 202 L 584 194 L 564 182 L 544 172 L 522 164 L 500 158 L 482 154 Z',
-  // Britain & Ireland
-  'M 476 116 L 490 104 L 500 116 L 490 130 L 478 128 Z',
-  // Scandinavia
-  'M 518 100 L 538 78 L 560 68 L 568 88 L 550 106 L 528 112 Z',
-  // Arabia
-  'M 606 202 L 634 212 L 652 232 L 640 250 L 616 244 L 600 224 Z',
-  // India
-  'M 700 242 L 722 258 L 734 282 L 720 300 L 706 280 L 696 256 Z',
-  // Southeast Asia peninsula
-  'M 782 232 L 796 250 L 790 272 L 776 258 Z',
-  // Japan
-  'M 906 158 L 922 142 L 934 154 L 920 172 Z',
-  // Africa (with horn)
-  'M 500 192 L 542 182 L 584 190 L 608 210 L 618 242 L 642 250 L 620 262 L 612 282 L 594 324 L 572 366 L 550 392 L 530 384 L 514 348 L 502 308 L 494 268 L 492 228 Z',
-  // Indonesia arc
-  'M 800 288 L 836 284 L 862 292 L 848 302 L 816 300 Z',
-  // Australia
-  'M 838 330 L 884 320 L 920 332 L 932 362 L 920 392 L 886 404 L 852 396 L 834 366 Z',
-  // New Zealand
-  'M 952 402 L 964 394 L 970 408 L 958 418 Z',
-];
-
-// Europe detail frame over the world map — markers are projected from the
-// legacy region coordinates (cx 150–690, cy 100–410) into the frame interior.
-const EUROPE_FRAME = { x: 436, y: 70, w: 238, h: 216 };
-
-function projectRegionToFrame(cx, cy) {
-  const safeX = Number.isFinite(Number(cx)) ? Number(cx) : 420;
-  const safeY = Number.isFinite(Number(cy)) ? Number(cy) : 260;
-  const mx = 450 + ((safeX - 150) / 540) * 210;
-  const my = 84 + ((safeY - 100) / 310) * 188;
-  return { mx: Math.round(mx * 10) / 10, my: Math.round(my * 10) / 10 };
-}
-
 function mapSlotToPositionGroup(slotId = '') {
   const s = String(slotId || '').toUpperCase();
   if (s === 'GK') return 'GK';
@@ -80,94 +33,41 @@ function mapSlotToPositionGroup(slotId = '') {
   return 'ALL';
 }
 
+// World map scrapped per user request — calm region board replaces it.
 function renderEuropeInteractiveMap({
   regionsStats,
   selectedRegionId,
 }) {
   return `
-    <div class="scout-europe-map-shell" data-testid="europe-scouting-map">
+    <div class="scout-europe-map-shell scout-region-board" data-testid="europe-scouting-map">
       <div class="scout-map-header">
         <div>
-          <h3 class="scout-section-title">Scouting-Weltkarte</h3>
-        </div>
-        <div class="scout-map-legend" aria-label="Kartenlegende">
-          <span class="scout-legend-item"><i class="scout-legend-dot is-selected" aria-hidden="true"></i>Ausgewählt</span>
-          <span class="scout-legend-item"><i class="scout-legend-dot is-active" aria-hidden="true"></i>Scout aktiv</span>
-          <span class="scout-legend-item"><i class="scout-legend-dot is-ready" aria-hidden="true"></i>Bereit</span>
+          <h3 class="scout-section-title">Scouting-Regionen</h3>
         </div>
       </div>
 
-      <div class="scout-map-stage">
-        <div class="scout-radar-backdrop" aria-hidden="true">
-          <div class="scout-radar-grid-bg"></div>
-          <div class="scout-radar-sweep"></div>
-          <div class="scout-radar-pulse-ring"></div>
-        </div>
-
-        <svg viewBox="0 0 1000 560" class="scout-europe-svg scout-world-svg" role="img" aria-label="Interaktive Weltkarte mit 10 Scouting-Regionen in Europa">
-          <defs>
-            <pattern id="scout-map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(143,176,212,0.05)" stroke-width="0.8"/>
-            </pattern>
-          </defs>
-
-          <rect x="0" y="0" width="1000" height="560" fill="url(#scout-map-grid)" rx="12"/>
-
-          ${WORLD_LAND_PATHS.map((d) => `<path class="scout-world-land" d="${d}"/>`).join('')}
-
-          <g class="scout-world-frame-group" aria-hidden="true">
-            <rect class="scout-world-frame" x="${EUROPE_FRAME.x}" y="${EUROPE_FRAME.y}" width="${EUROPE_FRAME.w}" height="${EUROPE_FRAME.h}" rx="10"/>
-            <text class="scout-world-frame-label" x="${EUROPE_FRAME.x + 10}" y="${EUROPE_FRAME.y - 8}">EUROPA · SCOUTING-REGIONEN</text>
-          </g>
-
-          ${regionsStats.map((reg) => {
-            const isSelected = reg.id === selectedRegionId;
-            const hasActive = reg.activeAssignments.length > 0;
-            const { mx, my } = projectRegionToFrame(reg.cx, reg.cy);
-            const badgeText = hasActive
-              ? `${reg.topProgressPct}%`
-              : `${reg.talentCount}`;
-            // House palette: champagne selected, steel active, obsidian idle
-            const dotFill = isSelected ? '#e2c07c' : hasActive ? '#8fb0d4' : '#101a2c';
-            const textFill = isSelected || hasActive ? '#0b1120' : '#c7d4e8';
-
-            return `
-              <g
-                class="scout-map-region ${isSelected ? 'is-selected' : ''} ${hasActive ? 'is-active' : ''}"
-                data-action="select-scouting-region"
-                data-region-id="${esc(reg.id)}"
-                data-testid="europe-region-${esc(reg.id)}"
-                role="button"
-                tabindex="0"
-                aria-label="${esc(`${reg.label}: ${reg.talentCount} Spieler im Pool, ${reg.activeAssignments.length} aktive Scouts`)}">
-                <title>${esc(`${reg.label} — ${reg.talentCount} Talente im Pool · ${reg.activeAssignments.length} aktive Scouts`)}</title>
-                ${isSelected ? `<circle class="scout-map-region-trail" cx="${mx}" cy="${my}" r="17"/>` : ''}
-                ${hasActive ? `<circle class="scout-active-pulse-ring" cx="${mx}" cy="${my}" r="13"/>` : ''}
-                <circle class="scout-region-node-dot" cx="${mx}" cy="${my}" r="${isSelected ? 11 : 8.5}" fill="${dotFill}" stroke="rgba(244,247,252,0.75)" stroke-width="1.2"/>
-                <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="${textFill}" font-size="8.5" font-weight="800">${esc(badgeText)}</text>
-                ${isSelected || hasActive ? `
-                  <rect class="scout-region-chip-bg" x="${mx - 38}" y="${my + 13}" width="76" height="16" rx="5"/>
-                  <text class="scout-region-chip-label" x="${mx}" y="${my + 24.5}" text-anchor="middle">${esc(reg.name)}</text>
-                ` : ''}
-              </g>
-            `;
-          }).join('')}
-        </svg>
-      </div>
-
-      <div class="scout-region-quick-pills" aria-label="Regionen Schnellauswahl">
+      <div class="scout-region-board-list" role="group" aria-label="Scouting-Regionen wählen">
         ${regionsStats.map((reg) => {
           const isSelected = reg.id === selectedRegionId;
           const hasActive = reg.activeAssignments.length > 0;
           return `
             <button
               type="button"
-              class="scout-region-pill ${isSelected ? 'is-selected' : ''} ${hasActive ? 'is-active' : ''}"
+              class="scout-region-card ${isSelected ? 'is-selected' : ''} ${hasActive ? 'is-active' : ''}"
               data-action="select-scouting-region"
-              data-region-id="${esc(reg.id)}">
-              ${hasActive ? '<span class="scout-region-pill-dot" aria-hidden="true"></span>' : ''}
-              <span>${esc(reg.name)}</span>
-              <span class="scout-region-pill-meta">${hasActive ? `${reg.topProgressPct}%` : `${reg.talentCount}`}</span>
+              data-region-id="${esc(reg.id)}"
+              data-testid="europe-region-${esc(reg.id)}"
+              aria-pressed="${isSelected ? 'true' : 'false'}"
+              aria-label="${esc(`${reg.label}: ${reg.talentCount} Spieler im Pool, ${reg.activeAssignments.length} aktive Scouts`)}">
+              <span class="scout-region-card-main">
+                <strong>${esc(reg.name)}</strong>
+                <small>${esc(reg.subtitle)}</small>
+              </span>
+              <span class="scout-region-card-meta">
+                ${hasActive ? '<i class="scout-region-card-dot" aria-hidden="true"></i>' : ''}
+                <b>${hasActive ? `${reg.topProgressPct}%` : `${reg.talentCount}`}</b>
+                <small>${hasActive ? 'Scout aktiv' : 'Talente'}</small>
+              </span>
             </button>
           `;
         }).join('')}
@@ -398,7 +298,7 @@ export function renderScoutingDashboardView(
               class="scout-seg-tab ${safeSubTab === 'map' ? 'is-active' : ''}"
               data-action="set-scouting-subtab"
               data-subtab="map">
-              ${icon('radar', { size: 14 })} <span>Europa-Karte</span>
+              ${icon('radar', { size: 14 })} <span>Regionen</span>
             </button>
             <button
               type="button"

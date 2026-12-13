@@ -40,16 +40,16 @@ export function toHorizontalPitchPoint(slot = {}) {
 
 export function urgencyToHeatMeta(urgency = 0) {
   const score = Math.max(0, Math.min(100, Math.round(Number(urgency) || 0)));
-  // House palette: muted crimson (critical) -> muted amber (high) -> champagne gold (medium) -> steel (optimal)
+  // Classic thermal semantics: red (critical) -> orange (high) -> yellow (medium) -> green (optimal)
   if (score >= 74) {
     return {
       severity: 'critical',
       label: 'Akuter Handlungsbedarf',
       shortLabel: 'KRITISCH',
-      hex: '#d64454',
-      glowRgba: 'rgba(214, 68, 84, 0.7)',
-      bgRgba: 'rgba(153, 27, 27, 0.3)',
-      borderRgba: 'rgba(224, 92, 116, 0.8)',
+      hex: '#ff2b4a',
+      glowRgba: 'rgba(255, 43, 74, 0.78)',
+      bgRgba: 'rgba(220, 38, 38, 0.34)',
+      borderRgba: 'rgba(255, 92, 114, 0.88)',
     };
   }
   if (score >= 54) {
@@ -57,10 +57,10 @@ export function urgencyToHeatMeta(urgency = 0) {
       severity: 'high',
       label: 'Verstärkung empfohlen',
       shortLabel: 'HOCH',
-      hex: '#d98a5f',
-      glowRgba: 'rgba(217, 138, 95, 0.6)',
-      bgRgba: 'rgba(180, 83, 9, 0.24)',
-      borderRgba: 'rgba(217, 138, 95, 0.78)',
+      hex: '#ff6b2b',
+      glowRgba: 'rgba(255, 107, 43, 0.68)',
+      bgRgba: 'rgba(234, 88, 12, 0.28)',
+      borderRgba: 'rgba(255, 138, 76, 0.82)',
     };
   }
   if (score >= 34) {
@@ -68,20 +68,20 @@ export function urgencyToHeatMeta(urgency = 0) {
       severity: 'medium',
       label: 'Beobachten / Breite prüfen',
       shortLabel: 'MITTEL',
-      hex: '#e2c07c',
-      glowRgba: 'rgba(226, 192, 124, 0.5)',
-      bgRgba: 'rgba(226, 192, 124, 0.14)',
-      borderRgba: 'rgba(226, 192, 124, 0.6)',
+      hex: '#e8ff00',
+      glowRgba: 'rgba(232, 255, 0, 0.5)',
+      bgRgba: 'rgba(232, 255, 0, 0.16)',
+      borderRgba: 'rgba(232, 255, 0, 0.66)',
     };
   }
   return {
     severity: 'optimal',
     label: 'Stark besetzt',
     shortLabel: 'STABIL',
-    hex: '#8fb0d4',
-    glowRgba: 'rgba(143, 176, 212, 0.45)',
-    bgRgba: 'rgba(71, 105, 145, 0.18)',
-    borderRgba: 'rgba(143, 176, 212, 0.6)',
+    hex: '#22c55e',
+    glowRgba: 'rgba(34, 197, 94, 0.45)',
+    bgRgba: 'rgba(22, 163, 74, 0.2)',
+    borderRgba: 'rgba(74, 222, 128, 0.64)',
   };
 }
 

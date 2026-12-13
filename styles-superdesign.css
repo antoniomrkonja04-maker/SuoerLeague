@@ -344,10 +344,9 @@
   letter-spacing: 0.07em;
 }
 
-/* Global 90+ OVR inline badges — champagne iridescence with a steel shimmer */
-.pes-stat-badge.tier-90,
+/* Global 90+ OVR inline badges — champagne iridescence with a steel shimmer
+   (pes-stat-badge tier-90 uses de-pilled metal numerals from styles.css) */
 .pes-ovr-crest.tier-90,
-.sd-ovr-medallion.is-holo-medallion,
 .is-holo-ovr-pill {
   background: linear-gradient(135deg, #fdf6e8 0%, #f0d49a 38%, #8fb0d4 72%, #e2c07c 100%) !important;
   color: #030816 !important;
@@ -355,11 +354,10 @@
   box-shadow: 0 0 16px rgba(226, 192, 124, 0.35), 0 0 24px rgba(143, 176, 212, 0.2) !important;
 }
 
-.sd-ovr-medallion.is-holo-medallion .sd-ovr-value,
-.sd-ovr-medallion.is-holo-medallion .sd-ovr-label,
+/* 90+ medallion: iridescent metal numerals, no filled box */
 .sd-ovr-medallion.is-holo-medallion strong,
-.sd-ovr-medallion.is-holo-medallion small {
-  color: #030816 !important;
+.sd-ovr-medallion.is-holo-medallion .sd-ovr-value {
+  background-image: linear-gradient(135deg, #fdf6e8 0%, #f0d49a 38%, #8fb0d4 72%, #e2c07c 100%) !important;
 }
 
 /* ============================================================================
@@ -477,32 +475,39 @@
   gap: 5px;
 }
 
+/* Medallion de-boxed: metal Panchang numeral like the squad cards */
 .sd-ovr-medallion {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   min-width: 48px;
-  padding: 5px 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(226, 192, 124, 0.45);
-  background: rgba(3, 8, 22, 0.82);
-  color: #e2c07c;
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sl-gold, #e2c07c);
   cursor: pointer;
   font-variant-numeric: tabular-nums;
-  transition: transform 150ms ease, border-color 150ms ease;
+  transition: transform 150ms ease;
 }
 
 .sd-ovr-medallion:hover {
   transform: scale(1.05);
-  border-color: #e2c07c;
 }
 
 .sd-ovr-value,
 .sd-ovr-medallion strong {
-  font: 900 21px/1 'Satoshi', 'Panchang', sans-serif;
+  font-family: 'Panchang', 'Satoshi', sans-serif;
+  font-weight: 800;
+  font-size: 21px;
+  line-height: 1;
   letter-spacing: -0.03em;
-  color: #e2c07c;
+  background-image: linear-gradient(180deg, #fff8e1 0%, #f0d49a 40%, #c99b3f 70%, #ffe9b0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 .sd-ovr-label,
@@ -548,30 +553,26 @@
   gap: 5px;
 }
 
+/* De-pilled: plain corner meta text */
 .sd-jersey-pill,
 .sd-corner-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: rgba(3, 8, 22, 0.72);
-  border: 1px solid rgba(148, 184, 255, 0.28);
-  color: #cbd5e1;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--sl-ink-faint, #7c8ba1);
   font: 800 9.5px/1 'Satoshi', sans-serif;
   letter-spacing: 0.05em;
   font-variant-numeric: tabular-nums;
 }
 
 .sd-corner-pill.is-wonderkid {
-  background: rgba(143, 176, 212, 0.22);
-  border-color: rgba(143, 176, 212, 0.58);
-  color: #8fb0d4;
+  color: var(--sl-steel, #8fb0d4);
 }
 
 .sd-corner-pill.is-free {
-  background: rgba(226, 192, 124, 0.16);
-  border-color: rgba(226, 192, 124, 0.5);
-  color: #e2c07c;
+  color: var(--sl-gold, #e2c07c);
 }
 
 /* Portrait Stage */
@@ -599,44 +600,32 @@
   background: radial-gradient(circle, rgba(226, 192, 124, 0.45) 0%, rgba(143, 176, 212, 0.32) 42%, rgba(232, 121, 249, 0.18) 65%, transparent 78%);
 }
 
+/* Portrait ring retired — clean cutout, no dashed circle */
 .sd-portrait-ring {
-  position: absolute;
-  width: 96px;
-  height: 96px;
-  bottom: 4px;
-  border-radius: 50%;
-  border: 1px dashed rgba(148, 184, 255, 0.24);
-  pointer-events: none;
+  display: none;
 }
 
-.sd-collector-card.is-holo-90 .sd-portrait-ring {
-  border-style: solid;
-  border-color: rgba(226, 192, 124, 0.48);
-  box-shadow: 0 0 18px rgba(226, 192, 124, 0.22) inset;
-}
-
+/* De-pilled: plain shadowed meta text on the portrait */
 .sd-stage-badge {
   position: absolute;
   right: 2px;
   bottom: 5px;
   z-index: 4;
-  padding: 2.5px 7px;
-  border-radius: 999px;
-  background: rgba(3, 8, 22, 0.88);
-  border: 1px solid rgba(148, 184, 255, 0.32);
+  padding: 0;
+  background: transparent;
+  border: 0;
   color: #e2e8f0;
   font: 800 9.5px/1.1 'Satoshi', sans-serif;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 6px rgba(2, 5, 14, 0.9);
 }
 
 .sd-stage-badge.is-known {
-  border-color: rgba(74, 222, 128, 0.55);
-  color: #a9c4de;
+  color: var(--sl-steel, #8fb0d4);
 }
 
 .sd-stage-badge.is-fog {
-  border-color: rgba(226, 192, 124, 0.45);
-  color: #fde68a;
+  color: var(--sl-gold, #e2c07c);
 }
 
 /* Identity Plate */
@@ -699,14 +688,14 @@
   color: #cbd5e1;
 }
 
+/* De-pilled: plain gold meta line */
 .sd-submeta-pill {
   display: inline-block;
   margin-top: 5px;
-  padding: 2.5px 8px;
-  border-radius: 999px;
-  background: rgba(3, 8, 22, 0.68);
-  border: 1px solid rgba(148, 184, 255, 0.2);
-  color: #e2c07c;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--sl-gold, #e2c07c);
   font: 700 10px/1.15 'Satoshi', sans-serif;
   font-variant-numeric: tabular-nums;
   max-width: 100%;
@@ -715,16 +704,16 @@
   white-space: nowrap;
 }
 
-/* 6-Axis Stats Matrix */
+/* 6-Axis Stats Matrix — hairline-topped grid, no box */
 .sd-stats-matrix {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 3px;
-  padding: 7px 4px;
+  padding: 7px 2px;
   margin: 4px 0 8px;
-  border-radius: 11px;
-  background: rgba(3, 8, 22, 0.62);
-  border: 1px solid rgba(148, 184, 255, 0.15);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -902,27 +891,29 @@
   border: 1px solid rgba(148, 184, 255, 0.16);
 }
 
+/* De-pilled: borderless filter tabs, gold underline on active */
 .sd-seg-pill {
-  padding: 6px 12px;
-  border-radius: 9px;
-  border: 1px solid transparent;
+  padding: 6px 10px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
   background: transparent;
-  color: #94a3b8;
+  color: var(--sl-ink-faint, #7c8ba1);
   font: 800 11.5px/1 'Satoshi', sans-serif;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: color 150ms ease, border-color 150ms ease;
 }
 
 .sd-seg-pill:hover {
   color: #ffffff;
-  background: rgba(71, 105, 145, 0.2);
 }
 
 .sd-seg-pill.is-active {
-  background: #e2c07c;
-  color: #030816;
-  box-shadow: 0 4px 12px rgba(226, 192, 124, 0.3);
+  background: transparent;
+  border-bottom-color: var(--sl-gold, #e2c07c);
+  color: var(--sl-gold, #e2c07c);
+  box-shadow: none;
 }
 
 .sd-market-controls {
