@@ -1036,7 +1036,7 @@
 
 .f2f-package-bar-bonus {
   height: 100%;
-  background: linear-gradient(90deg, #a3e635 0%, #e8ff00 50%, #a3e635 100%);
+  background: linear-gradient(90deg, #8fb0d4 0%, #e2c07c 50%, #8fb0d4 100%);
   background-size: 200% 100%;
   animation: f2fBarShimmer 2.8s linear infinite;
   transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -1052,7 +1052,7 @@
 .f2f-btn-submit,
 .f2f-btn-consent-accept,
 .f2f-island-accept {
-  background: linear-gradient(135deg, #e8ff00 0%, #c8e600 100%);
+  background: linear-gradient(135deg, #f0d49a 0%, #e2c07c 100%);
   color: #030816;
   border: 1px solid rgba(232, 255, 0, 0.9);
   font-weight: 900;

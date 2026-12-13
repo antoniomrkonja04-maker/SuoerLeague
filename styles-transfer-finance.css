@@ -743,7 +743,7 @@
 }
 
 .tf-seg-pills .sd-seg-pill.is-active {
-  background: linear-gradient(135deg, #e2c07c 0%, #c8e600 100%);
+  background: linear-gradient(135deg, #f0d49a 0%, #e2c07c 100%);
   color: #030816;
   box-shadow: 0 6px 18px rgba(226, 192, 124, 0.28);
 }

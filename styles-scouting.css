@@ -1,6 +1,6 @@
 /* ============================================================================
    SUPER LEAGUE — SCOUTING DASHBOARD (Superdesign.dev + Motion Primitives)
-   Identity: Obsidian (#030816) · Deep Cobalt (#0b2252) · Electric Volt (#e8ff00)
+   Identity: Obsidian (#030816) · Deep Cobalt (#0b2252) · Electric Volt (#e2c07c)
    Rules:
    - Strictly GPU-composited animations (transform, opacity, stroke-dashoffset)
    - Full @media (prefers-reduced-motion: reduce) compliance
@@ -26,8 +26,8 @@
   padding: 20px 24px;
   border-radius: 20px;
   background:
-    radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 48%),
-    radial-gradient(circle at 92% 100%, rgba(232, 255, 0, 0.08) 0%, transparent 44%),
+    radial-gradient(circle at 12% 0%, rgba(143, 176, 212, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 92% 100%, rgba(226, 192, 124, 0.08) 0%, transparent 44%),
     linear-gradient(165deg, rgba(11, 26, 62, 0.86) 0%, rgba(3, 8, 22, 0.96) 100%);
   border: 1px solid rgba(148, 184, 255, 0.18);
   box-shadow:
@@ -61,15 +61,15 @@
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--sd-volt, #e8ff00);
+  color: var(--sd-volt, #e2c07c);
 }
 
 .scout-eyebrow-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--sd-volt, #e8ff00);
-  box-shadow: 0 0 10px rgba(232, 255, 0, 0.75);
+  background: var(--sd-volt, #e2c07c);
+  box-shadow: 0 0 10px rgba(226, 192, 124, 0.75);
 }
 
 .scout-hero-title {
@@ -110,7 +110,7 @@
 }
 
 .scout-kpi-pill:hover {
-  border-color: rgba(232, 255, 0, 0.36);
+  border-color: rgba(226, 192, 124, 0.36);
   transform: translate3d(0, -1.5px, 0);
 }
 
@@ -132,15 +132,15 @@
 }
 
 .scout-kpi-pill.is-volt .scout-kpi-value {
-  color: var(--sd-volt, #e8ff00);
+  color: var(--sd-volt, #e2c07c);
 }
 
 .scout-kpi-pill.is-emerald .scout-kpi-value {
-  color: #4ade80;
+  color: #8fb0d4;
 }
 
 .scout-kpi-pill.is-ice .scout-kpi-value {
-  color: #38bdf8;
+  color: #8fb0d4;
 }
 
 /* Motion Primitives Segmented Tab Bar */
@@ -173,9 +173,9 @@
   left: 4px;
   width: calc(50% - 4px);
   border-radius: 9px;
-  background: linear-gradient(135deg, #e8ff00 0%, #c8e600 100%);
+  background: linear-gradient(135deg, #f0d49a 0%, var(--sl-gold, #e2c07c) 100%);
   box-shadow:
-    0 6px 18px rgba(232, 255, 0, 0.28),
+    0 6px 18px rgba(226, 192, 124, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.72);
   transform: translate3d(0, 0, 0);
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -216,7 +216,7 @@
 }
 
 .scout-seg-tab:focus-visible {
-  outline: 2px solid var(--sd-volt, #e8ff00);
+  outline: 2px solid var(--sd-volt, #e2c07c);
   outline-offset: 2px;
 }
 
@@ -231,8 +231,8 @@
 .scout-cadence-badge {
   padding: 4px 9px;
   border-radius: 999px;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.26);
+  background: rgba(143, 176, 212, 0.12);
+  border: 1px solid rgba(143, 176, 212, 0.26);
   color: #bae6fd;
   font-size: 11px;
   font-weight: 700;
@@ -255,13 +255,14 @@
 
 .scout-europe-map-shell {
   position: relative;
-  border-radius: 20px;
-  border: 1px solid rgba(148, 184, 255, 0.2);
+  border-radius: var(--sl-radius, 14px);
+  border: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
   background:
-    radial-gradient(circle at 48% 44%, rgba(16, 46, 94, 0.72) 0%, rgba(4, 10, 24, 0.97) 72%);
+    radial-gradient(circle at 50% 42%, rgba(143, 176, 212, 0.08) 0%, rgba(4, 8, 18, 0.96) 74%),
+    linear-gradient(180deg, rgba(16, 24, 44, 0.6), rgba(7, 11, 22, 0.85));
   box-shadow:
-    0 22px 50px -16px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    0 22px 50px -16px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
   padding: 20px;
   overflow: hidden;
   isolation: isolate;
@@ -284,7 +285,7 @@
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #38bdf8;
+  color: var(--sl-gold, #e2c07c);
 }
 
 .scout-section-title {
@@ -323,25 +324,25 @@
 }
 
 .scout-legend-dot.is-selected {
-  background: #e8ff00;
-  box-shadow: 0 0 8px rgba(232, 255, 0, 0.7);
+  background: var(--sl-gold, #e2c07c);
+  box-shadow: 0 0 8px rgba(226, 192, 124, 0.6);
 }
 
 .scout-legend-dot.is-active {
-  background: #22c55e;
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+  background: var(--sl-steel, #8fb0d4);
+  box-shadow: 0 0 8px rgba(143, 176, 212, 0.6);
 }
 
 .scout-legend-dot.is-ready {
-  background: #64748b;
+  background: #47546b;
 }
 
 /* Radar Canvas Stage */
 .scout-map-stage {
   position: relative;
-  border-radius: 14px;
-  border: 1px solid rgba(56, 189, 248, 0.16);
-  background: rgba(3, 8, 20, 0.62);
+  border-radius: var(--sl-radius-sm, 10px);
+  border: 1px solid var(--sl-line, rgba(255, 255, 255, 0.08));
+  background: rgba(4, 8, 18, 0.72);
   overflow: hidden;
 }
 
@@ -358,33 +359,34 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.055) 1px, transparent 1px);
-  background-size: 36px 36px;
+    linear-gradient(rgba(143, 176, 212, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143, 176, 212, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
   mask-image: radial-gradient(circle at 50% 50%, black 35%, transparent 86%);
   -webkit-mask-image: radial-gradient(circle at 50% 50%, black 35%, transparent 86%);
 }
 
+/* Calm champagne/steel sweep — slow ambient drift, no neon */
 .scout-radar-sweep {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 560px;
-  height: 560px;
-  margin-top: -280px;
-  margin-left: -280px;
+  width: 640px;
+  height: 640px;
+  margin-top: -320px;
+  margin-left: -320px;
   border-radius: 50%;
   background: conic-gradient(
     from 0deg,
-    rgba(232, 255, 0, 0) 0deg,
-    rgba(56, 189, 248, 0.04) 295deg,
-    rgba(56, 189, 248, 0.16) 345deg,
-    rgba(232, 255, 0, 0.22) 358deg,
-    rgba(232, 255, 0, 0) 360deg
+    rgba(226, 192, 124, 0) 0deg,
+    rgba(143, 176, 212, 0.03) 295deg,
+    rgba(143, 176, 212, 0.08) 345deg,
+    rgba(226, 192, 124, 0.1) 358deg,
+    rgba(226, 192, 124, 0) 360deg
   );
   will-change: transform;
-  animation: scoutRadarRotate 14s linear infinite;
-  opacity: 0.75;
+  animation: scoutRadarRotate 32s linear infinite;
+  opacity: 0.5;
 }
 
 .scout-radar-pulse-ring {
@@ -396,9 +398,9 @@
   margin-top: -110px;
   margin-left: -110px;
   border-radius: 50%;
-  border: 1px solid rgba(56, 189, 248, 0.24);
+  border: 1px solid rgba(143, 176, 212, 0.18);
   will-change: transform, opacity;
-  animation: scoutRadarExpand 6.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: scoutRadarExpand 9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @keyframes scoutRadarRotate {
@@ -430,8 +432,29 @@
   z-index: 1;
   width: 100%;
   height: auto;
-  max-height: 430px;
+  max-height: 460px;
   display: block;
+}
+
+/* World map: steel landmasses with hairline coasts on obsidian glass */
+.scout-world-land {
+  fill: rgba(143, 176, 212, 0.1);
+  stroke: rgba(143, 176, 212, 0.3);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+/* Europe detail frame — glass panel with champagne hairline over the world map */
+.scout-world-frame {
+  fill: rgba(16, 24, 44, 0.5);
+  stroke: rgba(226, 192, 124, 0.4);
+  stroke-width: 1;
+}
+
+.scout-world-frame-label {
+  fill: rgba(226, 192, 124, 0.75);
+  font: 700 9px 'Satoshi', sans-serif;
+  letter-spacing: 0.16em;
 }
 
 .scout-map-region {
@@ -439,66 +462,43 @@
   outline: none;
 }
 
-.scout-map-region-path {
-  fill: rgba(20, 34, 64, 0.78);
-  stroke: rgba(148, 184, 255, 0.34);
-  stroke-width: 1.25;
-  stroke-linejoin: round;
-  transition:
-    fill 200ms ease,
-    stroke 200ms ease,
-    stroke-width 200ms ease,
-    filter 220ms ease;
+.scout-map-region:hover .scout-region-node-dot,
+.scout-map-region:focus-visible .scout-region-node-dot {
+  filter: drop-shadow(0 0 8px rgba(226, 192, 124, 0.5));
 }
 
-.scout-map-region:hover .scout-map-region-path,
-.scout-map-region:focus-visible .scout-map-region-path {
-  fill: rgba(56, 189, 248, 0.26);
-  stroke: #7dd3fc;
+.scout-map-region:focus-visible .scout-region-node-dot {
+  stroke: var(--sl-gold, #e2c07c);
   stroke-width: 2;
-  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.45));
 }
 
-.scout-map-region.is-active .scout-map-region-path {
-  fill: rgba(34, 197, 94, 0.22);
-  stroke: #4ade80;
-  stroke-width: 1.85;
-}
-
-.scout-map-region.is-selected .scout-map-region-path {
-  fill: rgba(56, 189, 248, 0.32);
-  stroke: rgba(232, 255, 0, 0.85);
-  stroke-width: 2.3;
-  filter: drop-shadow(0 0 14px rgba(232, 255, 0, 0.36));
-}
-
-/* Animated Border-Trail Highlight on Selected Region */
+/* Selected region: rotating dashed champagne ring (contract class kept) */
 .scout-map-region-trail {
   fill: none;
-  stroke: #e8ff00;
-  stroke-width: 2.6;
+  stroke: var(--sl-gold, #e2c07c);
+  stroke-width: 1.6;
   stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 42 220;
-  stroke-dashoffset: 0;
+  stroke-dasharray: 5 7;
   pointer-events: none;
-  filter: drop-shadow(0 0 8px rgba(232, 255, 0, 0.85));
-  animation: scoutBorderTrail 3.4s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(226, 192, 124, 0.5));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scoutBorderTrail 14s linear infinite;
 }
 
 @keyframes scoutBorderTrail {
   from {
-    stroke-dashoffset: 262;
+    transform: rotate(0deg);
   }
   to {
-    stroke-dashoffset: 0;
+    transform: rotate(360deg);
   }
 }
 
-/* Pulsing Emerald Dot on Regions with Active Scouts */
+/* Pulsing steel ring on regions with active scouts */
 .scout-active-pulse-ring {
   fill: none;
-  stroke: rgba(74, 222, 128, 0.72);
+  stroke: rgba(143, 176, 212, 0.7);
   stroke-width: 1.8;
   transform-box: fill-box;
   transform-origin: center;
@@ -527,32 +527,32 @@
 }
 
 .scout-region-chip-bg {
-  fill: rgba(3, 8, 22, 0.9);
-  stroke: rgba(148, 184, 255, 0.24);
+  fill: rgba(4, 9, 22, 0.92);
+  stroke: rgba(143, 176, 212, 0.3);
   stroke-width: 0.9;
   transition: stroke 180ms ease, fill 180ms ease;
 }
 
 .scout-map-region:hover .scout-region-chip-bg {
-  stroke: rgba(56, 189, 248, 0.7);
+  stroke: rgba(226, 192, 124, 0.6);
 }
 
 .scout-map-region.is-selected .scout-region-chip-bg {
-  fill: rgba(6, 16, 40, 0.96);
-  stroke: rgba(232, 255, 0, 0.8);
-  stroke-width: 1.15;
+  fill: rgba(7, 12, 26, 0.96);
+  stroke: rgba(226, 192, 124, 0.75);
+  stroke-width: 1.1;
 }
 
 .scout-region-chip-label {
   fill: #f8fafc;
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 700;
   letter-spacing: 0.01em;
   pointer-events: none;
 }
 
 .scout-map-region.is-selected .scout-region-chip-label {
-  fill: #e8ff00;
+  fill: var(--sl-gold, #e2c07c);
 }
 
 /* Floating Quick Region Badge Chips */
@@ -586,29 +586,29 @@
 
 .scout-region-pill:hover {
   transform: translate3d(0, -1px, 0);
-  border-color: rgba(56, 189, 248, 0.55);
+  border-color: rgba(226, 192, 124, 0.5);
   color: #f8fafc;
 }
 
 .scout-region-pill.is-active {
-  border-color: rgba(74, 222, 128, 0.5);
-  background: rgba(34, 197, 94, 0.14);
-  color: #dcfce7;
+  border-color: rgba(143, 176, 212, 0.5);
+  background: rgba(143, 176, 212, 0.12);
+  color: #dbe9f7;
 }
 
 .scout-region-pill.is-selected {
-  border-color: rgba(232, 255, 0, 0.78);
-  background: rgba(232, 255, 0, 0.15);
+  border-color: rgba(226, 192, 124, 0.7);
+  background: rgba(226, 192, 124, 0.14);
   color: #f8fafc;
-  box-shadow: 0 0 14px rgba(232, 255, 0, 0.2);
+  box-shadow: 0 0 14px rgba(226, 192, 124, 0.18);
 }
 
 .scout-region-pill-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+  background: var(--sl-steel, #8fb0d4);
+  box-shadow: 0 0 8px rgba(143, 176, 212, 0.8);
 }
 
 .scout-region-pill-meta {
@@ -692,7 +692,7 @@
 }
 
 .scout-builder-stat.is-highlight strong {
-  color: #38bdf8;
+  color: #8fb0d4;
 }
 
 /* Position Pill Grid */
@@ -736,15 +736,15 @@
 
 .scout-pos-chip:hover {
   transform: translate3d(0, -1px, 0);
-  border-color: rgba(56, 189, 248, 0.55);
+  border-color: rgba(143, 176, 212, 0.55);
   color: #ffffff;
 }
 
 .scout-pos-chip.is-active {
-  border-color: rgba(232, 255, 0, 0.8);
-  background: linear-gradient(135deg, rgba(232, 255, 0, 0.2) 0%, rgba(56, 189, 248, 0.18) 100%);
+  border-color: rgba(226, 192, 124, 0.8);
+  background: linear-gradient(135deg, rgba(226, 192, 124, 0.2) 0%, rgba(143, 176, 212, 0.18) 100%);
   color: #ffffff;
-  box-shadow: 0 0 16px rgba(232, 255, 0, 0.18);
+  box-shadow: 0 0 16px rgba(226, 192, 124, 0.18);
 }
 
 /* Duration & Scout Select Controls */
@@ -780,8 +780,8 @@
 }
 
 .scout-duration-tier.is-selected {
-  border-color: rgba(56, 189, 248, 0.6);
-  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(143, 176, 212, 0.6);
+  background: rgba(143, 176, 212, 0.14);
   color: #e0f2fe;
 }
 
@@ -799,20 +799,20 @@
 }
 
 .scout-select:hover {
-  border-color: rgba(56, 189, 248, 0.55);
+  border-color: rgba(143, 176, 212, 0.55);
 }
 
 .scout-select:focus {
   outline: none;
-  border-color: var(--sd-volt, #e8ff00);
-  box-shadow: 0 0 0 3px rgba(232, 255, 0, 0.16);
+  border-color: var(--sd-volt, #e2c07c);
+  box-shadow: 0 0 0 3px rgba(226, 192, 124, 0.16);
 }
 
 .scout-realism-note {
   padding: 11px 13px;
   border-radius: 12px;
-  background: rgba(56, 189, 248, 0.08);
-  border: 1px solid rgba(56, 189, 248, 0.22);
+  background: rgba(143, 176, 212, 0.08);
+  border: 1px solid rgba(143, 176, 212, 0.22);
   font-size: 11.5px;
   line-height: 1.5;
   color: #bae6fd;
@@ -879,7 +879,7 @@
 
 .scout-mission-card:hover {
   transform: translate3d(0, -2px, 0);
-  border-color: rgba(232, 255, 0, 0.42);
+  border-color: rgba(226, 192, 124, 0.42);
 }
 
 .scout-mission-card-top {
@@ -895,7 +895,7 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #38bdf8;
+  color: #8fb0d4;
 }
 
 .scout-mission-scout-name {
@@ -919,9 +919,9 @@
   font-size: 12px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  background: rgba(232, 255, 0, 0.14);
-  border: 1px solid rgba(232, 255, 0, 0.42);
-  color: var(--sd-volt, #e8ff00);
+  background: rgba(226, 192, 124, 0.14);
+  border: 1px solid rgba(226, 192, 124, 0.42);
+  color: var(--sd-volt, #e2c07c);
   white-space: nowrap;
 }
 
@@ -946,8 +946,8 @@
   height: 100%;
   width: var(--scout-progress, 0%);
   border-radius: 999px;
-  background: linear-gradient(90deg, #38bdf8 0%, #4ade80 55%, #e8ff00 100%);
-  box-shadow: 0 0 14px rgba(232, 255, 0, 0.45);
+  background: linear-gradient(90deg, #8fb0d4 0%, #8fb0d4 55%, #e2c07c 100%);
+  box-shadow: 0 0 14px rgba(226, 192, 124, 0.45);
   transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
   overflow: hidden;
 }
@@ -1012,7 +1012,7 @@
 }
 
 .scout-milestone-step.is-reached {
-  color: #e8ff00;
+  color: #e2c07c;
 }
 
 .scout-mission-meta-row {
@@ -1029,8 +1029,8 @@
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(143, 176, 212, 0.12);
+  border: 1px solid rgba(143, 176, 212, 0.25);
   font-size: 11px;
   font-weight: 700;
   color: #e0f2fe;
@@ -1119,7 +1119,7 @@
 }
 
 .scout-heatmap-metric.is-ok strong {
-  color: #4ade80;
+  color: #8fb0d4;
 }
 
 .scout-heatmap-slot-bar {
@@ -1139,7 +1139,7 @@
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.05em;
-  color: #38bdf8;
+  color: #8fb0d4;
   text-transform: uppercase;
 }
 

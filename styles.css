@@ -14492,7 +14492,7 @@ body[data-state="app"] .app-shell {
 .sidebar.has-halftone-bg .nav-count.is-unlocked {
   background: rgba(232, 255, 0, 0.22);
   border-color: rgba(232, 255, 0, 0.64);
-  color: #f4ff52;
+  color: #ecd9ac;
 }
 
 .sidebar.has-halftone-bg .host-card {
@@ -14506,7 +14506,7 @@ body[data-state="app"] .app-shell {
 .sidebar.has-halftone-bg .host-avatar {
   background: linear-gradient(135deg, #1d4ed8 0%, #0f1f4a 100%);
   border-color: rgba(232, 255, 0, 0.46);
-  color: #f4ff52;
+  color: #ecd9ac;
 }
 
 .sidebar.has-halftone-bg .sidebar-foot {
