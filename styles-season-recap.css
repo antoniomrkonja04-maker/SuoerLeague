@@ -1,16 +1,16 @@
 /* ============================================================================
    SUPER LEAGUE — INTERACTIVE SEASON RECAP GALA & 3D GOLD BALLON D'OR
-   Palette: Obsidian (#030816) · Prestige Gold (#ffd700) · Super League Volt (#e8ff00)
+   Palette: Obsidian (#030816) · Prestige Gold (#ffd700) · Super League Volt (#e2c07c)
    ============================================================================ */
 
 :root {
   --sr-obsidian: #030816;
   --sr-obsidian-2: #07112b;
   --sr-gold: #ffd700;
-  --sr-gold-warm: #f59e0b;
+  --sr-gold-warm: #d9a441;
   --sr-gold-soft: rgba(255, 215, 0, 0.16);
   --sr-gold-border: rgba(255, 215, 0, 0.36);
-  --sr-volt: #e8ff00;
+  --sr-volt: #e2c07c;
   --sr-text: #f8fafc;
   --sr-muted: #94a3b8;
 }
@@ -40,7 +40,7 @@
   width: 360px;
   height: 360px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 215, 0, 0.24) 0%, rgba(232, 255, 0, 0.08) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(255, 215, 0, 0.24) 0%, rgba(226, 192, 124, 0.08) 45%, transparent 72%);
   pointer-events: none;
 }
 
@@ -112,7 +112,7 @@
 .sr-gate-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #f59e0b 0%, #ffd700 62%, #e8ff00 100%);
+  background: linear-gradient(90deg, #d9a441 0%, #ffd700 62%, #e2c07c 100%);
   box-shadow: 0 0 14px rgba(255, 215, 0, 0.55);
   transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -161,7 +161,7 @@
 
 .sr-ready-pill.is-ready .sr-ready-dot {
   background: var(--sr-volt);
-  box-shadow: 0 0 10px rgba(232, 255, 0, 0.8);
+  box-shadow: 0 0 10px rgba(226, 192, 124, 0.8);
 }
 
 .sr-ready-pill.is-ready b {
@@ -176,7 +176,7 @@
   padding: 13px 22px;
   border-radius: 12px;
   border: 1px solid rgba(255, 240, 170, 0.55);
-  background: linear-gradient(135deg, #ffd700 0%, #f59e0b 65%, #e8ff00 140%);
+  background: linear-gradient(135deg, #ffd700 0%, #d9a441 65%, #e2c07c 140%);
   color: #030816;
   font-family: 'Satoshi', system-ui, sans-serif;
   font-size: 0.92rem;
@@ -197,7 +197,7 @@
 }
 
 .sr-gala-btn.is-ready-active {
-  background: linear-gradient(135deg, rgba(255, 215, 0, 0.2) 0%, rgba(232, 255, 0, 0.16) 100%);
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.2) 0%, rgba(226, 192, 124, 0.16) 100%);
   color: var(--sr-gold);
   border-color: rgba(255, 215, 0, 0.65);
   box-shadow: 0 0 22px rgba(255, 215, 0, 0.22);
@@ -275,7 +275,7 @@
 
 .sr-gold-spotlight.is-right {
   right: -6%;
-  background: linear-gradient(180deg, rgba(232, 255, 0, 0.18) 0%, rgba(56, 189, 248, 0.06) 55%, transparent 100%);
+  background: linear-gradient(180deg, rgba(226, 192, 124, 0.18) 0%, rgba(143, 176, 212, 0.06) 55%, transparent 100%);
   clip-path: polygon(44% 0%, 56% 0%, 100% 100%, 0% 100%);
   animation: srBeamRight 7.8s ease-in-out infinite alternate;
 }
@@ -283,7 +283,7 @@
 .sr-gold-spotlight.is-center {
   left: 25%;
   width: 50%;
-  background: radial-gradient(ellipse at 50% 12%, rgba(255, 215, 0, 0.22) 0%, rgba(245, 158, 11, 0.06) 45%, transparent 74%);
+  background: radial-gradient(ellipse at 50% 12%, rgba(255, 215, 0, 0.22) 0%, rgba(217, 164, 65, 0.06) 45%, transparent 74%);
 }
 
 .sr-modal-shell {
@@ -394,7 +394,7 @@
 
 .sr-step-dot.is-active .sr-step-dot-pip {
   background: var(--sr-volt);
-  box-shadow: 0 0 10px rgba(232, 255, 0, 0.85);
+  box-shadow: 0 0 10px rgba(226, 192, 124, 0.85);
 }
 
 .sr-step-dot.is-active .sr-step-dot-label {
@@ -471,7 +471,7 @@
 .sr-ballon-title {
   font-size: clamp(2rem, 3.6vw, 3rem);
   letter-spacing: 0.08em;
-  background: linear-gradient(180deg, #ffffff 0%, #ffe45c 45%, #f59e0b 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #ffe45c 45%, #d9a441 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -623,7 +623,7 @@
 }
 
 .sr-promo-card.is-playoff {
-  border-color: rgba(232, 255, 0, 0.52);
+  border-color: rgba(226, 192, 124, 0.52);
 }
 
 .sr-promo-rank-ribbon {
@@ -650,7 +650,7 @@
 }
 
 .sr-award-badge.is-gold-solid {
-  background: linear-gradient(135deg, #ffd700 0%, #f59e0b 100%);
+  background: linear-gradient(135deg, #ffd700 0%, #d9a441 100%);
   color: #030816;
   border-color: rgba(255, 255, 255, 0.6);
 }
@@ -794,11 +794,11 @@
 .sr-award-player-card.is-holo-90,
 .sr-spotlight-feature.is-holo-90,
 .sr-ballon-winner-card.is-holo-90 {
-  border-color: rgba(232, 255, 0, 0.74);
+  border-color: rgba(226, 192, 124, 0.74);
   box-shadow:
     0 24px 56px -14px rgba(0, 0, 0, 0.86),
     0 0 32px rgba(255, 215, 0, 0.24),
-    0 0 46px rgba(56, 189, 248, 0.16);
+    0 0 46px rgba(143, 176, 212, 0.16);
 }
 
 .sr-holo-sheen {
@@ -808,8 +808,8 @@
     118deg,
     transparent 18%,
     rgba(255, 215, 0, 0.14) 36%,
-    rgba(232, 255, 0, 0.16) 46%,
-    rgba(56, 189, 248, 0.14) 56%,
+    rgba(226, 192, 124, 0.16) 46%,
+    rgba(143, 176, 212, 0.14) 56%,
     transparent 74%
   );
   pointer-events: none;
@@ -830,8 +830,8 @@
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(232, 255, 0, 0.24) 0%, rgba(56, 189, 248, 0.24) 100%);
-  border: 1px solid rgba(232, 255, 0, 0.65);
+  background: linear-gradient(135deg, rgba(226, 192, 124, 0.24) 0%, rgba(143, 176, 212, 0.24) 100%);
+  border: 1px solid rgba(226, 192, 124, 0.65);
   color: var(--sr-volt);
   font-size: 0.68rem;
   font-weight: 900;
@@ -869,8 +869,8 @@
 }
 
 .sr-portrait-halo.is-holo-90 {
-  border-color: rgba(232, 255, 0, 0.76);
-  box-shadow: 0 0 28px rgba(232, 255, 0, 0.24);
+  border-color: rgba(226, 192, 124, 0.76);
+  box-shadow: 0 0 28px rgba(226, 192, 124, 0.24);
 }
 
 .sr-award-hero-meta h3 {
@@ -1088,8 +1088,8 @@
 .sr-delta-callout {
   padding: 14px 20px;
   border-radius: 14px;
-  background: rgba(232, 255, 0, 0.12);
-  border: 1px solid rgba(232, 255, 0, 0.48);
+  background: rgba(226, 192, 124, 0.12);
+  border: 1px solid rgba(226, 192, 124, 0.48);
   text-align: center;
 }
 
@@ -1176,7 +1176,7 @@
   padding: 10px 16px;
   margin-bottom: 16px;
   border-radius: 12px;
-  background: linear-gradient(90deg, rgba(255, 215, 0, 0.18) 0%, rgba(232, 255, 0, 0.16) 100%);
+  background: linear-gradient(90deg, rgba(255, 215, 0, 0.18) 0%, rgba(226, 192, 124, 0.16) 100%);
   border: 1px solid rgba(255, 215, 0, 0.6);
   color: var(--sr-gold);
   font-size: 0.8rem;
@@ -1204,7 +1204,7 @@
 }
 
 .sr-champion-card.is-knockout {
-  border-color: rgba(232, 255, 0, 0.48);
+  border-color: rgba(226, 192, 124, 0.48);
 }
 
 .sr-champion-crown {
@@ -1371,8 +1371,8 @@
   gap: 6px;
   padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(232, 255, 0, 0.12);
-  border: 1px solid rgba(232, 255, 0, 0.36);
+  background: rgba(226, 192, 124, 0.12);
+  border: 1px solid rgba(226, 192, 124, 0.36);
   color: var(--sr-volt);
   font-size: 0.74rem;
   font-weight: 800;
@@ -1485,7 +1485,7 @@
 }
 
 .sr-nav-btn.is-next {
-  background: linear-gradient(135deg, #ffd700 0%, #e8ff00 115%);
+  background: linear-gradient(135deg, #ffd700 0%, #e2c07c 115%);
   border: 1px solid rgba(255, 255, 255, 0.6);
   color: #030816;
   box-shadow: 0 8px 24px rgba(255, 215, 0, 0.28);

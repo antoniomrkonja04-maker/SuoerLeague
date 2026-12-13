@@ -1,7 +1,7 @@
 /* ============================================================================
    COMPETITION DASHBOARDS — SUPERDESIGN.DEV + MOTION PRIMITIVES + REACTBITS
    Covers: Saisonkalender · Ligen & Tiers · K.-o.-Phase & Playoffs
-   Palette: Obsidian (#030816) · Deep Cobalt (#0b2252) · Electric Volt (#e8ff00)
+   Palette: Obsidian (#030816) · Deep Cobalt (#0b2252) · Electric Volt (#e2c07c)
    ============================================================================ */
 
 :root {
@@ -10,9 +10,9 @@
   --comp-surface-deep: linear-gradient(168deg, rgba(7, 17, 42, 0.9) 0%, rgba(3, 8, 22, 0.97) 100%);
   --comp-border: rgba(148, 184, 255, 0.16);
   --comp-border-strong: rgba(148, 184, 255, 0.28);
-  --comp-volt: #e8ff00;
-  --comp-volt-soft: rgba(232, 255, 0, 0.14);
-  --comp-volt-border: rgba(232, 255, 0, 0.52);
+  --comp-volt: #e2c07c;
+  --comp-volt-soft: rgba(226, 192, 124, 0.14);
+  --comp-volt-border: rgba(226, 192, 124, 0.52);
   --comp-specular: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --comp-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.72), var(--comp-specular);
 }
@@ -26,12 +26,12 @@
   0%, 100% {
     opacity: 1;
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(232, 255, 0, 0.65);
+    box-shadow: 0 0 0 0 rgba(226, 192, 124, 0.65);
   }
   50% {
     opacity: 0.75;
     transform: scale(1.18);
-    box-shadow: 0 0 0 6px rgba(232, 255, 0, 0);
+    box-shadow: 0 0 0 6px rgba(226, 192, 124, 0);
   }
 }
 
@@ -73,8 +73,8 @@
   padding: 22px 24px;
   border-radius: 22px;
   background:
-    radial-gradient(circle at 10% 0%, rgba(29, 78, 216, 0.24), transparent 48%),
-    radial-gradient(circle at 92% 100%, rgba(232, 255, 0, 0.08), transparent 44%),
+    radial-gradient(circle at 10% 0%, rgba(71, 105, 145, 0.24), transparent 48%),
+    radial-gradient(circle at 92% 100%, rgba(226, 192, 124, 0.08), transparent 44%),
     var(--comp-surface-deep);
   border: 1px solid var(--comp-border-strong);
   box-shadow: var(--comp-shadow);
@@ -97,7 +97,7 @@
 }
 
 .career-broadcast-status small {
-  color: #93c5fd;
+  color: #a9c4de;
   letter-spacing: 0.12em;
 }
 
@@ -169,8 +169,8 @@
 }
 
 .speed-pill.is-active {
-  background: rgba(232, 255, 0, 0.16);
-  border-color: rgba(232, 255, 0, 0.55);
+  background: rgba(226, 192, 124, 0.16);
+  border-color: rgba(226, 192, 124, 0.55);
   color: var(--comp-volt);
 }
 
@@ -191,7 +191,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(140px circle at 50% 0%, rgba(232, 255, 0, 0.12), transparent 72%);
+  background: radial-gradient(140px circle at 50% 0%, rgba(226, 192, 124, 0.12), transparent 72%);
   opacity: 0;
   pointer-events: none;
   transition: opacity 200ms ease;
@@ -203,15 +203,15 @@
 
 .career-ticker-day:hover {
   transform: translateY(-2px);
-  border-color: rgba(232, 255, 0, 0.4);
+  border-color: rgba(226, 192, 124, 0.4);
   background: rgba(12, 26, 58, 0.88);
   box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.65);
 }
 
 .career-ticker-day.is-selected-day {
-  outline: 1.5px solid rgba(232, 255, 0, 0.78);
+  outline: 1.5px solid rgba(226, 192, 124, 0.78);
   outline-offset: -1px;
-  box-shadow: 0 0 20px rgba(232, 255, 0, 0.14);
+  box-shadow: 0 0 20px rgba(226, 192, 124, 0.14);
 }
 
 /* Calendar Stats Strip */
@@ -263,8 +263,8 @@
   inset: 0;
   background: radial-gradient(
     130px circle at 50% 18%,
-    rgba(232, 255, 0, 0.14) 0%,
-    rgba(56, 189, 248, 0.08) 46%,
+    rgba(226, 192, 124, 0.14) 0%,
+    rgba(143, 176, 212, 0.08) 46%,
     transparent 76%
   );
   opacity: 0;
@@ -274,9 +274,9 @@
 
 .calendar-day:hover {
   transform: translateY(-2px);
-  border-color: rgba(232, 255, 0, 0.42);
+  border-color: rgba(226, 192, 124, 0.42);
   background: linear-gradient(175deg, rgba(14, 30, 68, 0.9) 0%, rgba(7, 16, 38, 0.95) 100%);
-  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(232, 255, 0, 0.16);
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(226, 192, 124, 0.16);
 }
 
 .calendar-day:hover::before {
@@ -284,9 +284,9 @@
 }
 
 .calendar-day.is-selected {
-  border-color: rgba(232, 255, 0, 0.82);
+  border-color: rgba(226, 192, 124, 0.82);
   box-shadow:
-    0 0 0 1.5px rgba(232, 255, 0, 0.35),
+    0 0 0 1.5px rgba(226, 192, 124, 0.35),
     0 12px 28px -10px rgba(0, 0, 0, 0.78);
 }
 
@@ -319,7 +319,7 @@
   border-radius: 20px !important;
   padding: 20px 22px !important;
   background:
-    linear-gradient(128deg, rgba(56, 189, 248, 0.16) 0%, rgba(45, 212, 191, 0.11) 36%, rgba(226, 232, 240, 0.1) 62%, rgba(232, 255, 0, 0.13) 100%),
+    linear-gradient(128deg, rgba(143, 176, 212, 0.16) 0%, rgba(45, 212, 191, 0.11) 36%, rgba(226, 232, 240, 0.1) 62%, rgba(226, 192, 124, 0.13) 100%),
     repeating-linear-gradient(-38deg, transparent 0px, transparent 4px, rgba(255, 255, 255, 0.028) 5px),
     linear-gradient(155deg, rgba(9, 22, 50, 0.96), rgba(4, 10, 24, 0.98)) !important;
   border: 1.5px solid rgba(125, 211, 252, 0.56) !important;
@@ -388,7 +388,7 @@
   gap: 12px;
   border: 1px solid rgba(125, 211, 252, 0.44);
   background:
-    linear-gradient(132deg, rgba(56, 189, 248, 0.14) 0%, rgba(45, 212, 191, 0.09) 46%, rgba(232, 255, 0, 0.11) 100%),
+    linear-gradient(132deg, rgba(143, 176, 212, 0.14) 0%, rgba(45, 212, 191, 0.09) 46%, rgba(226, 192, 124, 0.11) 100%),
     linear-gradient(155deg, rgba(8, 19, 44, 0.92), rgba(5, 11, 26, 0.96));
 }
 
@@ -456,10 +456,10 @@
 }
 
 .tiers-pyramid-card.is-selected {
-  border-color: rgba(232, 255, 0, 0.62);
+  border-color: rgba(226, 192, 124, 0.62);
   box-shadow:
     0 18px 40px -14px rgba(0, 0, 0, 0.78),
-    0 0 28px rgba(232, 255, 0, 0.14),
+    0 0 28px rgba(226, 192, 124, 0.14),
     var(--comp-specular);
 }
 
@@ -534,21 +534,21 @@
 }
 
 .tier-tab-btn:hover {
-  border-color: rgba(232, 255, 0, 0.48);
+  border-color: rgba(226, 192, 124, 0.48);
   transform: translateY(-2px);
   box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.65);
 }
 
 .tier-tab-btn.is-active {
-  border-color: rgba(232, 255, 0, 0.72);
+  border-color: rgba(226, 192, 124, 0.72);
   box-shadow:
     0 14px 32px -10px rgba(0, 0, 0, 0.72),
-    0 0 24px rgba(232, 255, 0, 0.16);
+    0 0 24px rgba(226, 192, 124, 0.16);
 }
 
 .tier-tab-btn.is-active::after {
   background:
-    radial-gradient(circle at 12% 0%, rgba(232, 255, 0, 0.14), transparent 55%),
+    radial-gradient(circle at 12% 0%, rgba(226, 192, 124, 0.14), transparent 55%),
     linear-gradient(145deg, rgba(14, 34, 82, 0.92), rgba(4, 10, 26, 0.98));
 }
 
@@ -577,8 +577,8 @@
   background: conic-gradient(
     from 0deg,
     transparent 0deg 225deg,
-    rgba(56, 189, 248, 0.65) 260deg,
-    rgba(232, 255, 0, 0.95) 310deg,
+    rgba(143, 176, 212, 0.65) 260deg,
+    rgba(226, 192, 124, 0.95) 310deg,
     rgba(255, 255, 255, 0.9) 338deg,
     transparent 360deg
   );
@@ -598,7 +598,7 @@
   inset: 1.5px;
   border-radius: 16.5px;
   background:
-    radial-gradient(circle at 86% 12%, rgba(232, 255, 0, 0.08), transparent 46%),
+    radial-gradient(circle at 86% 12%, rgba(226, 192, 124, 0.08), transparent 46%),
     linear-gradient(160deg, rgba(11, 28, 68, 0.94), rgba(3, 8, 22, 0.98));
   z-index: 1;
   pointer-events: none;
@@ -626,10 +626,10 @@
   white-space: nowrap;
 }
 
-.is-zone-promote-direct { --tz-color: #4ade80; --tz-bg: rgba(34, 197, 94, 0.14); }
-.is-zone-promote-playoff { --tz-color: #38bdf8; --tz-bg: rgba(56, 189, 248, 0.14); }
-.is-zone-direct-knockout { --tz-color: #e8ff00; --tz-bg: rgba(232, 255, 0, 0.13); }
-.is-zone-playoff { --tz-color: #60a5fa; --tz-bg: rgba(96, 165, 250, 0.14); }
+.is-zone-promote-direct { --tz-color: #8fb0d4; --tz-bg: rgba(143, 176, 212, 0.14); }
+.is-zone-promote-playoff { --tz-color: #8fb0d4; --tz-bg: rgba(143, 176, 212, 0.14); }
+.is-zone-direct-knockout { --tz-color: #e2c07c; --tz-bg: rgba(226, 192, 124, 0.13); }
+.is-zone-playoff { --tz-color: #60a5fa; --tz-bg: rgba(143, 176, 212, 0.14); }
 .is-zone-safe { --tz-color: #94a3b8; --tz-bg: rgba(148, 163, 184, 0.1); }
 .is-zone-relegate { --tz-color: #f87171; --tz-bg: rgba(239, 68, 68, 0.15); }
 
@@ -644,10 +644,10 @@
   border-left: 3px solid transparent;
 }
 
-.tier-row.is-zone-promote-direct { border-left-color: #22c55e; background: rgba(34, 197, 94, 0.04); }
-.tier-row.is-zone-promote-playoff { border-left-color: #38bdf8; background: rgba(56, 189, 248, 0.04); }
+.tier-row.is-zone-promote-direct { border-left-color: #5f87b8; background: rgba(143, 176, 212, 0.04); }
+.tier-row.is-zone-promote-playoff { border-left-color: #8fb0d4; background: rgba(143, 176, 212, 0.04); }
 .tier-row.is-zone-relegate { border-left-color: #ef4444; background: rgba(239, 68, 68, 0.05); }
-.tier-row.is-zone-direct-knockout { border-left-color: #e8ff00; background: rgba(232, 255, 0, 0.03); }
+.tier-row.is-zone-direct-knockout { border-left-color: #e2c07c; background: rgba(226, 192, 124, 0.03); }
 
 .tier-rank-badge {
   display: inline-flex;
@@ -710,7 +710,7 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
-  background: rgba(29, 78, 216, 0.22);
+  background: rgba(71, 105, 145, 0.22);
   color: #bfdbfe;
   border: 1px solid rgba(148, 184, 255, 0.22);
 }
@@ -737,8 +737,8 @@
   align-items: center;
   padding: 13px 16px;
   border-radius: 14px;
-  background: linear-gradient(120deg, rgba(34, 197, 94, 0.1), rgba(6, 16, 40, 0.72));
-  border: 1px solid rgba(34, 197, 94, 0.28);
+  background: linear-gradient(120deg, rgba(143, 176, 212, 0.1), rgba(6, 16, 40, 0.72));
+  border: 1px solid rgba(143, 176, 212, 0.28);
 }
 
 .tier-direct-label {
@@ -747,7 +747,7 @@
   gap: 6px;
   font-size: 11.5px;
   font-weight: 800;
-  color: #86efac;
+  color: #a9c4de;
   text-transform: uppercase;
   letter-spacing: 0.07em;
 }
@@ -759,7 +759,7 @@
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(3, 8, 22, 0.78);
-  border: 1px solid rgba(34, 197, 94, 0.36);
+  border: 1px solid rgba(143, 176, 212, 0.36);
   color: #f8fafc;
   font-size: 12.5px;
 }
@@ -769,9 +769,9 @@
 }
 
 .tier-direct-chip.is-playoff-champ {
-  border-color: rgba(232, 255, 0, 0.62);
+  border-color: rgba(226, 192, 124, 0.62);
   color: var(--comp-volt);
-  background: rgba(232, 255, 0, 0.08);
+  background: rgba(226, 192, 124, 0.08);
 }
 
 .tier-po-locked {
@@ -803,7 +803,7 @@
 
 .tier-po-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #38bdf8, var(--comp-volt));
+  background: linear-gradient(90deg, #8fb0d4, var(--comp-volt));
   border-radius: 999px;
   transition: width 320ms var(--comp-ease);
 }
@@ -831,7 +831,7 @@
 .tier-po-col-title {
   font: 800 10.5px/1 'Satoshi', 'Space Grotesk', sans-serif;
   letter-spacing: 0.14em;
-  color: #93c5fd;
+  color: #a9c4de;
   text-transform: uppercase;
 }
 
@@ -854,17 +854,17 @@
 }
 
 .tier-po-match.is-playable {
-  border-color: rgba(232, 255, 0, 0.44);
+  border-color: rgba(226, 192, 124, 0.44);
   box-shadow:
     0 14px 30px -12px rgba(0, 0, 0, 0.74),
-    0 0 22px rgba(232, 255, 0, 0.1),
+    0 0 22px rgba(226, 192, 124, 0.1),
     var(--comp-specular);
 }
 
 .tier-po-match.is-final {
-  border-color: rgba(232, 255, 0, 0.62);
+  border-color: rgba(226, 192, 124, 0.62);
   background:
-    radial-gradient(circle at 86% 14%, rgba(232, 255, 0, 0.12), transparent 52%),
+    radial-gradient(circle at 86% 14%, rgba(226, 192, 124, 0.12), transparent 52%),
     linear-gradient(160deg, rgba(16, 36, 86, 0.88), rgba(4, 10, 26, 0.96));
 }
 
@@ -882,7 +882,7 @@
   margin-left: 6px;
   padding: 2px 6px;
   border-radius: 5px;
-  background: rgba(232, 255, 0, 0.16);
+  background: rgba(226, 192, 124, 0.16);
   color: var(--comp-volt);
   font-weight: 800;
 }
@@ -906,8 +906,8 @@
 }
 
 .tier-po-team.is-winner {
-  background: rgba(34, 197, 94, 0.16);
-  border-color: rgba(34, 197, 94, 0.42);
+  background: rgba(143, 176, 212, 0.16);
+  border-color: rgba(143, 176, 212, 0.42);
 }
 
 .tier-po-team.is-loser {
@@ -917,7 +917,7 @@
 .tier-po-seed {
   font-size: 11px;
   font-weight: 800;
-  color: #38bdf8;
+  color: #8fb0d4;
   font-variant-numeric: tabular-nums;
 }
 
@@ -945,7 +945,7 @@
   font-weight: 700;
 }
 
-.tier-po-winner-chip { color: #4ade80; }
+.tier-po-winner-chip { color: #8fb0d4; }
 .tier-po-waiting { color: #94a3b8; }
 
 .tier-swap-summary-grid {
@@ -962,7 +962,7 @@
 }
 
 .tier-swap-box.is-relegate { border-color: rgba(239, 68, 68, 0.36); }
-.tier-swap-box.is-promote { border-color: rgba(34, 197, 94, 0.36); }
+.tier-swap-box.is-promote { border-color: rgba(143, 176, 212, 0.36); }
 
 .tier-swap-box small {
   display: block;
@@ -1010,8 +1010,8 @@
   padding: 24px 26px;
   border-radius: 22px;
   background:
-    radial-gradient(circle at 8% 12%, rgba(29, 78, 216, 0.32), transparent 48%),
-    radial-gradient(circle at 92% 14%, rgba(232, 255, 0, 0.1), transparent 44%),
+    radial-gradient(circle at 8% 12%, rgba(71, 105, 145, 0.32), transparent 48%),
+    radial-gradient(circle at 92% 14%, rgba(226, 192, 124, 0.1), transparent 44%),
     var(--comp-surface-deep);
   border: 1px solid var(--comp-border-strong);
   box-shadow: var(--comp-shadow);
@@ -1201,9 +1201,9 @@
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(232, 255, 0, 0.16);
+  background: rgba(226, 192, 124, 0.16);
   color: var(--comp-volt);
-  border: 1px solid rgba(232, 255, 0, 0.45);
+  border: 1px solid rgba(226, 192, 124, 0.45);
   letter-spacing: 0.05em;
 }
 
@@ -1213,7 +1213,7 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 800;
-  background: rgba(56, 189, 248, 0.16);
+  background: rgba(143, 176, 212, 0.16);
   color: #bae6fd;
 }
 
@@ -1297,7 +1297,7 @@
   font-size: 11px;
 }
 
-.lt-outcome-badge.is-S { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+.lt-outcome-badge.is-S { background: rgba(143, 176, 212, 0.2); color: #8fb0d4; }
 .lt-outcome-badge.is-U { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
 .lt-outcome-badge.is-N { background: rgba(239, 68, 68, 0.2); color: #f87171; }
 
@@ -1313,7 +1313,7 @@
   padding: 22px 26px;
   border-radius: 20px;
   background:
-    radial-gradient(circle at 8% 0%, rgba(29, 78, 216, 0.24), transparent 50%),
+    radial-gradient(circle at 8% 0%, rgba(71, 105, 145, 0.24), transparent 50%),
     var(--comp-surface-deep);
   border: 1px solid var(--comp-border-strong);
   box-shadow: var(--comp-shadow);
@@ -1326,7 +1326,7 @@
 .ko-score-bar {
   padding: 14px 22px;
   border-radius: 16px;
-  border-color: rgba(232, 255, 0, 0.42);
+  border-color: rgba(226, 192, 124, 0.42);
   box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.7), var(--comp-specular);
 }
 
@@ -1355,7 +1355,7 @@
   border-color: rgba(147, 197, 253, 0.58);
   box-shadow:
     0 18px 34px -12px rgba(0, 0, 0, 0.8),
-    0 0 22px rgba(56, 189, 248, 0.18),
+    0 0 22px rgba(143, 176, 212, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
@@ -1363,31 +1363,31 @@
 .ko-match-card.is-live-playable.is-cpu-playable,
 .ko-playoff-card.is-live-playable.is-cpu-playable,
 .nba-finals-box.is-live-playable.is-cpu-playable {
-  border-color: rgba(232, 255, 0, 0.44);
+  border-color: rgba(226, 192, 124, 0.44);
   background:
-    radial-gradient(circle at 88% 12%, rgba(232, 255, 0, 0.11), transparent 54%),
+    radial-gradient(circle at 88% 12%, rgba(226, 192, 124, 0.11), transparent 54%),
     linear-gradient(172deg, rgba(14, 30, 66, 0.92) 0%, rgba(5, 11, 26, 0.97) 100%);
   box-shadow:
     0 12px 28px -12px rgba(0, 0, 0, 0.74),
-    0 0 18px rgba(232, 255, 0, 0.11),
-    inset 0 1px 0 rgba(232, 255, 0, 0.22);
+    0 0 18px rgba(226, 192, 124, 0.11),
+    inset 0 1px 0 rgba(226, 192, 124, 0.22);
 }
 
 .ko-match-card.is-live-playable.is-cpu-playable:hover,
 .ko-playoff-card.is-live-playable.is-cpu-playable:hover,
 .nba-finals-box.is-live-playable.is-cpu-playable:hover {
-  border-color: rgba(232, 255, 0, 0.82);
+  border-color: rgba(226, 192, 124, 0.82);
   box-shadow:
     0 18px 36px -12px rgba(0, 0, 0, 0.82),
-    0 0 26px rgba(232, 255, 0, 0.2),
-    inset 0 1px 0 rgba(232, 255, 0, 0.34);
+    0 0 26px rgba(226, 192, 124, 0.2),
+    inset 0 1px 0 rgba(226, 192, 124, 0.34);
 }
 
 .ko-match-card.is-selected,
 .ko-playoff-card.is-selected {
   border-color: var(--comp-volt);
   box-shadow:
-    0 0 0 1.5px rgba(232, 255, 0, 0.42),
+    0 0 0 1.5px rgba(226, 192, 124, 0.42),
     0 16px 32px -10px rgba(0, 0, 0, 0.78);
 }
 
@@ -1400,8 +1400,8 @@
   width: 100%;
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(232, 255, 0, 0.36);
-  background: rgba(232, 255, 0, 0.1);
+  border: 1px solid rgba(226, 192, 124, 0.36);
+  background: rgba(226, 192, 124, 0.1);
   color: var(--comp-volt);
   font: 800 10.5px/1.1 'Satoshi', 'Space Grotesk', sans-serif;
   letter-spacing: 0.04em;
@@ -1433,14 +1433,14 @@
 .ko-live-ticker-btn.is-final {
   padding: 8px 14px;
   font-size: 11.5px;
-  background: linear-gradient(135deg, rgba(232, 255, 0, 0.22), rgba(250, 204, 21, 0.16));
-  border-color: rgba(232, 255, 0, 0.65);
+  background: linear-gradient(135deg, rgba(226, 192, 124, 0.22), rgba(226, 192, 124, 0.16));
+  border-color: rgba(226, 192, 124, 0.65);
 }
 
 /* Finals Box Elevation */
 .nba-finals-box {
   border-radius: 16px;
-  border: 1px solid rgba(232, 255, 0, 0.34);
+  border: 1px solid rgba(226, 192, 124, 0.34);
   box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.78), var(--comp-specular);
   transition: transform 210ms var(--comp-ease), border-color 180ms ease, box-shadow 210ms ease;
 }
@@ -1458,9 +1458,9 @@
   padding: 16px 18px;
   border-radius: 16px;
   background:
-    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.18), transparent 62%),
+    radial-gradient(circle at 50% 0%, rgba(226, 192, 124, 0.18), transparent 62%),
     linear-gradient(180deg, rgba(14, 26, 56, 0.96) 0%, rgba(5, 10, 24, 0.99) 100%);
-  border: 1px solid rgba(250, 204, 21, 0.45);
+  border: 1px solid rgba(226, 192, 124, 0.45);
   text-align: center;
   display: grid;
   justify-items: center;
@@ -1471,10 +1471,10 @@
 }
 
 .nba-champions-plaque.is-crowned {
-  border-color: rgba(232, 255, 0, 0.84);
+  border-color: rgba(226, 192, 124, 0.84);
   box-shadow:
     0 20px 44px -12px rgba(0, 0, 0, 0.84),
-    0 0 32px rgba(232, 255, 0, 0.2),
+    0 0 32px rgba(226, 192, 124, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
@@ -1491,7 +1491,7 @@
 .nba-champions-season {
   font: 800 9.5px/1.1 'Satoshi', 'Space Grotesk', sans-serif;
   letter-spacing: 0.18em;
-  color: #93c5fd;
+  color: #a9c4de;
   text-transform: uppercase;
 }
 
@@ -1506,8 +1506,8 @@
   margin: 0;
   font: 900 22px/1.05 'Satoshi', 'Space Grotesk', sans-serif;
   letter-spacing: 0.2em;
-  color: #fde047;
-  text-shadow: 0 2px 18px rgba(250, 204, 21, 0.38);
+  color: #f0d49a;
+  text-shadow: 0 2px 18px rgba(226, 192, 124, 0.38);
 }
 
 .nba-champions-club {
