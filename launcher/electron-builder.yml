@@ -20,7 +20,9 @@ files:
   # Runtime client assets referenced by index.html import map / CSS
   # (three-runtime lives under assets/ so no node_modules paths are needed):
   - "public/assets/aistudio/**"
-asar: true
+# Unpacked files at runtime: plain fs semantics for statics & module paths
+# (kills the whole class of asar path/ integrity edge cases).
+asar: false
 win:
   target:
     - portable

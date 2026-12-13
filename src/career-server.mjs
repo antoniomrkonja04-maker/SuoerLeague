@@ -1782,8 +1782,17 @@ export function createCareerServer({
     }
     if (pathname === '/api/fifa16/sync-db' && request.method === 'POST') {
       try {
+        // Smart sync by default (only when the league fingerprint changed);
+        // callers pass {"force": true} for an unconditional rebuild.
+        let force = false;
+        if ((request.headers['content-type'] || '').includes('application/json')) {
+          try {
+            const body = await readJson(request);
+            force = Boolean(body?.force);
+          } catch { /* empty or invalid body → smart sync */ }
+        }
         const current = await readStateSafe();
-        const trigger = triggerFifa16DbSync(current?.state, { force: true });
+        const trigger = triggerFifa16DbSync(current?.state, { force });
         return sendJson(response, 200, { ok: true, trigger, status: { ...fifa16SyncStatus } });
       } catch (err) {
         return sendJson(response, 500, { ok: false, error: err?.message || 'FIFA 16 Sync konnte nicht gestartet werden.' });

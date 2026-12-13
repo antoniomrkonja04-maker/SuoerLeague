@@ -2,7 +2,7 @@
 // Aurora-style shell: hero window, staged setup (version → server → sync → ready),
 // in-process webapp server when none is running, deep-link protocol support.
 
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, shell } from 'electron';
 import { appendFile, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { appendFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -198,7 +198,34 @@ function createMainWindow() {
   });
   mainWindow.once('ready-to-show', () => mainWindow.show());
   mainWindow.loadFile(path.join(bundleDir, 'ui', 'index.html'));
+  // Host-PC behaviour: closing the window keeps the server alive (tray),
+  // so the league stays reachable while the window is out of the way.
+  mainWindow.on('close', (event) => {
+    if (!app.isQuiting && process.platform === 'win32') {
+      event.preventDefault();
+      mainWindow.hide();
+      ensureTray();
+      bootLog('window hidden to tray — server keeps running');
+    }
+  });
   mainWindow.on('closed', () => { mainWindow = null; });
+}
+
+let tray = null;
+
+function ensureTray() {
+  if (tray) return tray;
+  const iconPath = path.join(bundleDir, 'ui', 'assets', 'super-league-stadium.jpg');
+  const image = nativeImage.createFromPath(iconPath);
+  tray = new Tray(image.isEmpty() ? nativeImage.createEmpty() : image.resize({ width: 16, height: 16 }));
+  tray.setToolTip('Super League Launcher — Server aktiv');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Launcher öffnen', click: () => { mainWindow?.show(); mainWindow?.focus(); } },
+    { type: 'separator' },
+    { label: 'Beenden (stoppt Server)', click: () => { app.isQuiting = true; stopWebappServerInProcess(); app.quit(); } },
+  ]));
+  tray.on('click', () => { mainWindow?.show(); mainWindow?.focus(); });
+  return tray;
 }
 
 async function bootstrap() {
@@ -215,6 +242,10 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
+  app.on('before-quit', () => {
+    app.isQuiting = true;
+    stopWebappServerInProcess();
+  });
   app.on('second-instance', (_event, argv) => {
     const deepLink = argv.find((arg) => typeof arg === 'string' && arg.startsWith('superleague://'));
     if (deepLink && mainWindow) {
@@ -226,14 +257,6 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     bootLog('app ready');
-    try {
-      const resPath = process.resourcesPath || '(dev)';
-      const asarIndex = path.join(resPath, 'app.asar', 'index.html');
-      const data = await readFile(asarIndex).catch(() => null);
-      bootLog(`resourcesPath=${resPath} asarIndex=${data ? `${data.length}b` : 'READ-FAILED'}`);
-    } catch (e) {
-      bootLog(`asar read test threw: ${e.message}`);
-    }
     await seedConfigOnce();
     bootLog('config seeded');
     createMainWindow();
