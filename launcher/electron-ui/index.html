@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Super League Launcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="sl-backdrop" aria-hidden="true"></div>
+
+  <main class="sl-launcher">
+    <header class="sl-topbar">
+      <span class="sl-wordmark">SUPER LEAGUE</span>
+      <div class="sl-topbar-right">
+        <span id="version-line" class="sl-version-line">Version wird geprüft…</span>
+        <button type="button" id="settings-toggle" class="sl-ghost-btn">Einstellungen</button>
+      </div>
+    </header>
+
+    <section id="view-hero" class="sl-view">
+      <div class="sl-hero">
+        <p class="sl-eyebrow">SETUP · ONLINE-KARRIERE</p>
+        <h1 class="sl-hero-title">BEREIT MACHEN.</h1>
+        <p class="sl-hero-sub">Version prüfen · Server starten · Daten synchronisieren · Spiel öffnen</p>
+
+        <ol id="stage-list" class="sl-stages" aria-label="Setup-Schritte">
+          <li class="sl-stage" data-stage="version">
+            <span class="sl-stage-index">01</span>
+            <span class="sl-stage-label">Version</span>
+            <span class="sl-stage-line" data-line>Warten…</span>
+          </li>
+          <li class="sl-stage" data-stage="server">
+            <span class="sl-stage-index">02</span>
+            <span class="sl-stage-label">Server</span>
+            <span class="sl-stage-line" data-line>Warten…</span>
+          </li>
+          <li class="sl-stage" data-stage="sync">
+            <span class="sl-stage-index">03</span>
+            <span class="sl-stage-label">Sync</span>
+            <span class="sl-stage-line" data-line>Warten…</span>
+          </li>
+          <li class="sl-stage" data-stage="ready">
+            <span class="sl-stage-index">04</span>
+            <span class="sl-stage-label">Bereit</span>
+            <span class="sl-stage-line" data-line>Warten…</span>
+          </li>
+        </ol>
+
+        <div id="update-row" class="sl-update-row" hidden>
+          <span id="update-text" class="sl-update-text"></span>
+          <button type="button" id="update-btn" class="sl-gold-btn sl-gold-btn--small">Update &amp; Neustart</button>
+        </div>
+
+        <button type="button" id="start-btn" class="sl-gold-btn sl-gold-btn--hero" disabled>
+          SUPER LEAGUE ÖFFNEN
+        </button>
+        <p id="status-line" class="sl-status-line">Setup läuft…</p>
+      </div>
+    </section>
+
+    <section id="view-settings" class="sl-view" hidden>
+      <div class="sl-settings">
+        <p class="sl-eyebrow">EINSTELLUNGEN</p>
+        <label class="sl-field">
+          <span>Repository-Pfad</span>
+          <input id="cfg-repo" type="text" spellcheck="false" placeholder="D:\SuperLeague\webapp">
+        </label>
+        <label class="sl-field">
+          <span>Spiel-EXE (FIFA 16)</span>
+          <input id="cfg-exe" type="text" spellcheck="false" placeholder="D:\SuperLeague\FIFA 16\fifa16.exe">
+        </label>
+        <label class="sl-field">
+          <span>Webapp-URL</span>
+          <input id="cfg-url" type="text" spellcheck="false" placeholder="http://127.0.0.1:3000">
+        </label>
+        <div class="sl-settings-actions">
+          <button type="button" id="settings-save" class="sl-gold-btn">SPEICHERN</button>
+          <button type="button" id="settings-back" class="sl-ghost-btn">ZURÜCK</button>
+        </div>
+        <p id="settings-status" class="sl-status-line"></p>
+      </div>
+    </section>
+
+    <footer class="sl-footer">
+      <span id="server-line" class="sl-footer-line">Server: —</span>
+      <span class="sl-footer-sep" aria-hidden="true"></span>
+      <span id="sync-line" class="sl-footer-line">Sync: —</span>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

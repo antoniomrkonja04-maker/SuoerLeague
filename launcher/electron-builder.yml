@@ -1,0 +1,14 @@
+appId: de.superleague.launcher
+productName: Super League Launcher
+directories:
+  output: launcher/dist
+  buildResources: launcher/electron
+files:
+  - launcher/dist-bundle/**/*
+asar: true
+win:
+  target:
+    - portable
+  artifactName: SuperLeagueLauncher.exe
+portable:
+  artifactName: SuperLeagueLauncher.exe

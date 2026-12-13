@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "main": "launcher/dist-bundle/main.cjs",
   "scripts": {
     "dev": "PORT=3000 node src/server.mjs",
     "start": "PORT=3000 node src/server.mjs",
@@ -10,7 +11,9 @@
     "preview": "PORT=3000 node src/server.mjs",
     "clean": "rm -rf dist",
     "lint": "node --test",
-    "test": "node --test"
+    "test": "node --test",
+    "launcher:bundle": "node launcher/bundle-launcher.mjs",
+    "launcher:exe": "npm run launcher:bundle && electron-builder --win portable --config launcher/electron-builder.yml"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -32,6 +35,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",

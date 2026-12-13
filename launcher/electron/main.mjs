@@ -1,0 +1,259 @@
+// SuperLeague Launcher — Electron main process.
+// Aurora-style shell: hero window, staged setup (version → server → sync → ready),
+// in-process webapp server when none is running, deep-link protocol support.
+
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { spawn } from 'node:child_process';
+import { appendFile, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { pathToFileURL } from 'node:url';
+
+import {
+  DEFAULT_WEBAPP_URL,
+  loadConfig,
+  saveConfig,
+  validateWebappUrl,
+} from '../launcher-core.mjs';
+import { createStageRunner } from '../stages.mjs';
+import { checkRemoteVersion, formatVersionLine } from '../version-core.mjs';
+
+const isDev = !app.isPackaged;
+const bundleDir = path.dirname(fileURLToPath(import.meta.url));
+const userDataDir = app.getPath('userData');
+const configPath = path.join(userDataDir, 'launcher-config.json');
+const logPath = path.join(userDataDir, 'launcher.log');
+const BUILD_REPO = process.env.SL_BUILD_REPO || '';
+
+let mainWindow = null;
+let webappWindow = null;
+let httpServer = null;
+let serverStartedByLauncher = false;
+let configCache = null;
+
+function log(line) {
+  const text = `[${new Date().toISOString()}] ${line}\n`;
+  appendFile(logPath, text, 'utf8').catch(() => {});
+}
+
+async function readConfig() {
+  if (!configCache) {
+    configCache = await loadConfig(configPath);
+    if (!configCache.repoPath && BUILD_REPO && existsSync(BUILD_REPO)) {
+      configCache = await saveConfig(configPath, { ...configCache, repoPath: BUILD_REPO });
+    }
+  }
+  return configCache;
+}
+
+async function writeConfig(next) {
+  configCache = await saveConfig(configPath, next);
+  return configCache;
+}
+
+async function seedConfigOnce() {
+  await mkdir(userDataDir, { recursive: true });
+  if (existsSync(configPath)) return;
+  const repoConfig = BUILD_REPO ? path.join(BUILD_REPO, 'launcher', 'config.json') : '';
+  if (repoConfig && existsSync(repoConfig)) {
+    try {
+      await copyFile(repoConfig, configPath);
+      log(`config seeded from ${repoConfig}`);
+      return;
+    } catch { /* fall through to default */ }
+  }
+  await writeFile(configPath, `${JSON.stringify({ exePath: '', webappUrl: DEFAULT_WEBAPP_URL, repoPath: BUILD_REPO }, null, 2)}\n`, 'utf8');
+}
+
+function resolveRepoDir(config) {
+  const candidate = (config?.repoPath || '').trim();
+  if (candidate && existsSync(path.join(candidate, 'src', 'career-server.mjs'))) return candidate;
+  if (BUILD_REPO && existsSync(path.join(BUILD_REPO, 'src', 'career-server.mjs'))) return BUILD_REPO;
+  return '';
+}
+
+async function probeWebapp(webappUrl) {
+  try {
+    const res = await fetch(`${webappUrl.replace(/\/+$/, '')}/api/version`, { signal: AbortSignal.timeout(2000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function startWebappServerInProcess(repoDir, webappUrl) {
+  try {
+    const mod = await import(pathToFileURL(path.join(repoDir, 'src', 'career-server.mjs')).href);
+    const server = mod.createCareerServer({ root: repoDir });
+    const urlCheck = validateWebappUrl(webappUrl);
+    const port = urlCheck.valid ? Number(new URL(urlCheck.url).port || 3000) : 3000;
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(port, '0.0.0.0', () => resolve());
+    });
+    httpServer = server;
+    serverStartedByLauncher = true;
+    log(`webapp server started in-process on :${port}`);
+    return { ok: true };
+  } catch (error) {
+    log(`server start failed: ${String(error?.message || error)}`);
+    return { ok: false, error: String(error?.message || error).slice(0, 160) };
+  }
+}
+
+function stopWebappServerInProcess() {
+  if (httpServer) {
+    try { httpServer.close(); } catch { /* ignore */ }
+    httpServer = null;
+    serverStartedByLauncher = false;
+  }
+}
+
+function createStageCtx() {
+  return readConfig().then((config) => {
+    const repoDir = resolveRepoDir(config);
+    return {
+      repoDir,
+      webappUrl: config.webappUrl || DEFAULT_WEBAPP_URL,
+      exePath: config.exePath || '',
+      spawnServer: (dir) => startWebappServerInProcess(dir, config.webappUrl || DEFAULT_WEBAPP_URL),
+      registerProtocol: async () => {
+        const ok = app.setAsDefaultProtocolClient('superleague');
+        return { ok };
+      },
+    };
+  });
+}
+
+function openWebappWindow(url) {
+  const target = url || DEFAULT_WEBAPP_URL;
+  if (webappWindow && !webappWindow.isDestroyed()) {
+    webappWindow.loadURL(target);
+    webappWindow.focus();
+    return;
+  }
+  webappWindow = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    backgroundColor: '#070b16',
+    title: 'Super League',
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  webappWindow.loadURL(target);
+  webappWindow.on('closed', () => { webappWindow = null; });
+}
+
+function createMainWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1040,
+    height: 700,
+    minWidth: 880,
+    minHeight: 600,
+    backgroundColor: '#070b16',
+    show: false,
+    title: 'Super League Launcher',
+    webPreferences: {
+      preload: path.join(bundleDir, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.loadFile(path.join(bundleDir, 'ui', 'index.html'));
+  mainWindow.on('closed', () => { mainWindow = null; });
+}
+
+async function bootstrap() {
+  const ctx = await createStageCtx();
+  const runner = createStageRunner(ctx);
+  const results = await runner.runAll((progress) => {
+    mainWindow?.webContents.send('launcher:progress', progress);
+  });
+  mainWindow?.webContents.send('launcher:bootstrap-done', results);
+  return results;
+}
+
+app.setName('Super League Launcher');
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (_event, argv) => {
+    const deepLink = argv.find((arg) => typeof arg === 'string' && arg.startsWith('superleague://'));
+    if (deepLink && mainWindow) {
+      mainWindow.webContents.send('launcher:deep-link', deepLink);
+      openWebappWindow(DEFAULT_WEBAPP_URL);
+    }
+    if (mainWindow) mainWindow.focus();
+  });
+
+  app.whenReady().then(async () => {
+    await seedConfigOnce();
+    createMainWindow();
+
+    ipcMain.handle('launcher:bootstrap', async () => {
+      try {
+        return await bootstrap();
+      } catch (error) {
+        log(`bootstrap failed: ${String(error?.message || error)}`);
+        return { error: String(error?.message || error) };
+      }
+    });
+
+    ipcMain.handle('launcher:config:get', async () => {
+      const config = await readConfig();
+      return { ...config, repoValid: Boolean(resolveRepoDir(config)) };
+    });
+
+    ipcMain.handle('launcher:config:set', async (_event, patch) => {
+      const current = await readConfig();
+      const next = await writeConfig({ ...current, ...(patch && typeof patch === 'object' ? patch : {}) });
+      return { ...next, repoValid: Boolean(resolveRepoDir(next)) };
+    });
+
+    ipcMain.handle('launcher:version:check', async () => {
+      const config = await readConfig();
+      const check = await checkRemoteVersion(resolveRepoDir(config), {});
+      return { check, line: formatVersionLine(check) };
+    });
+
+    ipcMain.handle('launcher:update:run', async () => {
+      const config = await readConfig();
+      const repoDir = resolveRepoDir(config);
+      const result = await (await createStageRunner({ repoDir })).runUpdate();
+      if (result.ok && serverStartedByLauncher) {
+        stopWebappServerInProcess();
+        const restart = await startWebappServerInProcess(repoDir, config.webappUrl || DEFAULT_WEBAPP_URL);
+        return { ...result, restarted: Boolean(restart.ok) };
+      }
+      return result;
+    });
+
+    ipcMain.handle('launcher:webapp:open', async () => {
+      const config = await readConfig();
+      openWebappWindow(config.webappUrl || DEFAULT_WEBAPP_URL);
+      return { ok: true };
+    });
+
+    ipcMain.handle('launcher:open-external', async (_event, url) => {
+      const check = validateWebappUrl(String(url || ''));
+      if (!check.valid) return { ok: false, error: check.error };
+      await shell.openExternal(check.url);
+      return { ok: true };
+    });
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
+    });
+  });
+
+  app.on('window-all-closed', () => {
+    stopWebappServerInProcess();
+    app.quit();
+  });
+}

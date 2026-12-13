@@ -276,6 +276,7 @@ test('loadConfig, saveConfig, buildPublicConfig, and selectActiveLobby behave de
     assert.deepEqual(defaults, {
       exePath: '',
       webappUrl: DEFAULT_WEBAPP_URL,
+      repoPath: '',
       autoOpenParsec: true,
       autoDetectResult: true,
       instantFinalizeResult: true,

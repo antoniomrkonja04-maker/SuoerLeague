@@ -1,0 +1,143 @@
+// Version control core for the SuperLeague launcher:
+// local git state vs. origin/main, plus a guarded fast-forward update runner.
+// Every git interaction is injected so tests can run without a repository.
+
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
+
+const GIT_TIMEOUT_MS = 15000;
+
+function runGit(cwd, args, execImpl) {
+  const exec = execImpl || ((file, argv, options) => execFileAsync(file, argv, options));
+  return exec('git', args, {
+    cwd,
+    timeout: GIT_TIMEOUT_MS,
+    windowsHide: true,
+    maxBuffer: 1024 * 1024,
+  }).then(
+    ({ stdout }) => ({ ok: true, stdout: String(stdout || '').trim() }),
+    (error) => ({ ok: false, error: String(error?.message || error || 'git failed').slice(0, 200) }),
+  );
+}
+
+/**
+ * Reads the local version snapshot: short hash, commit date, branch.
+ * Returns { ok: false } when git or the repository is unavailable
+ * (foreign PCs without a clone degrade gracefully).
+ */
+export async function readLocalVersion(repoDir, { execImpl } = {}) {
+  if (!repoDir || typeof repoDir !== 'string') {
+    return { ok: false, reason: 'no-repo' };
+  }
+  const head = await runGit(repoDir, ['rev-parse', '--short', 'HEAD'], execImpl);
+  if (!head.ok) return { ok: false, reason: 'no-git', error: head.error };
+  const date = await runGit(repoDir, ['show', '-s', '--format=%cI', 'HEAD'], execImpl);
+  const branch = await runGit(repoDir, ['rev-parse', '--abbrev-ref', 'HEAD'], execImpl);
+  const dirty = await runGit(repoDir, ['status', '--porcelain'], execImpl);
+  return {
+    ok: true,
+    hash: head.stdout,
+    committedAt: date.ok ? date.stdout : null,
+    branch: branch.ok ? branch.stdout : '',
+    dirty: dirty.ok ? dirty.stdout.length > 0 : false,
+  };
+}
+
+/**
+ * Compares local HEAD with origin/main. Performs a quiet fetch first so the
+ * comparison reflects the remote; offline machines degrade to { reachable: false }.
+ */
+export async function checkRemoteVersion(repoDir, { execImpl, fetchFirst = true } = {}) {
+  if (!repoDir || typeof repoDir !== 'string') {
+    return { ok: false, reason: 'no-repo' };
+  }
+  const local = await readLocalVersion(repoDir, { execImpl });
+  if (!local.ok) return { ok: false, reason: local.reason, error: local.error };
+
+  let fetched = { ok: true };
+  if (fetchFirst) {
+    fetched = await runGit(repoDir, ['fetch', 'origin', 'main', '--quiet'], execImpl);
+    if (!fetched.ok) {
+      return {
+        ok: false,
+        reason: 'offline',
+        error: fetched.error,
+        local,
+      };
+    }
+  }
+
+  const behind = await runGit(repoDir, ['rev-list', '--count', 'HEAD..origin/main'], execImpl);
+  const ahead = await runGit(repoDir, ['rev-list', '--count', 'origin/main..HEAD'], execImpl);
+  const remoteHead = await runGit(repoDir, ['rev-parse', '--short', 'origin/main'], execImpl);
+  return {
+    ok: true,
+    local,
+    remoteHash: remoteHead.ok ? remoteHead.stdout : '',
+    behind: behind.ok ? Number(behind.stdout) || 0 : 0,
+    ahead: ahead.ok ? Number(ahead.stdout) || 0 : 0,
+  };
+}
+
+/**
+ * Guarded auto-update: fast-forward pull only, then npm install when the
+ * lockfile changed. Refuses to run on dirty worktrees to avoid clobbering.
+ */
+export async function runUpdate(repoDir, { execImpl, npmExecImpl, timeoutMs = 120000 } = {}) {
+  if (!repoDir || typeof repoDir !== 'string') {
+    return { ok: false, reason: 'no-repo' };
+  }
+  const status = await runGit(repoDir, ['status', '--porcelain'], execImpl);
+  if (status.ok && status.stdout.trim()) {
+    return { ok: false, reason: 'dirty', error: 'Lokale Änderungen vorhanden — Update verweigert.' };
+  }
+
+  const lockBefore = await runGit(repoDir, ['rev-parse', 'HEAD:package-lock.json'], execImpl);
+  const pull = await runGit(repoDir, ['pull', '--ff-only', 'origin', 'main'], execImpl);
+  if (!pull.ok) {
+    return { ok: false, reason: 'pull-failed', error: pull.error };
+  }
+
+  let lockChanged = false;
+  let npmResult = null;
+  const lockAfter = await runGit(repoDir, ['rev-parse', 'HEAD:package-lock.json'], execImpl);
+  if (lockBefore.ok && lockAfter.ok && lockBefore.stdout !== lockAfter.stdout) {
+    lockChanged = true;
+    const npmExec = npmExecImpl || ((file, argv, options) => execFileAsync(file, argv, options));
+    try {
+      const { stdout } = await npmExec('npm', ['install', '--no-audit', '--no-fund'], {
+        cwd: repoDir,
+        timeout: timeoutMs,
+        windowsHide: true,
+      });
+      npmResult = { ok: true, output: String(stdout || '').slice(-400) };
+    } catch (error) {
+      npmResult = { ok: false, error: String(error?.message || error).slice(0, 200) };
+    }
+  }
+
+  const head = await runGit(repoDir, ['rev-parse', '--short', 'HEAD'], execImpl);
+  return {
+    ok: true,
+    newHash: head.ok ? head.stdout : '',
+    lockChanged,
+    npm: npmResult,
+    output: pull.stdout,
+  };
+}
+
+/** Builds the display payload used by the launcher UI. */
+export function formatVersionLine(check) {
+  if (!check?.ok) {
+    if (check?.reason === 'no-repo') return 'Version unbekannt — kein Git-Repository.';
+    if (check?.reason === 'offline') return 'Offline — Remote-Stand nicht prüfbar.';
+    return 'Version unbekannt.';
+  }
+  const local = check.local?.hash || '?';
+  const remote = check.remoteHash || '?';
+  if (check.behind > 0) return `${local} → ${remote} · ${check.behind} Update${check.behind === 1 ? '' : 's'} verfügbar`;
+  if (check.ahead > 0) return `${local} · ${check.ahead} Commits ahead of origin`;
+  return `${local} · aktuell`;
+}

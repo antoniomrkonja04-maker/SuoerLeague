@@ -37,6 +37,8 @@ import {
   setPlayerReadyState,
 } from './multiplayer-sync-core.mjs';
 
+const CAREER_SERVER_STARTED_AT = new Date().toISOString();
+
 const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const mime = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -735,6 +737,14 @@ export function createCareerServer({
       }
     }
 
+    if (pathname === '/api/version' && request.method === 'GET') {
+      return sendJson(response, 200, {
+        ok: true,
+        startedAt: CAREER_SERVER_STARTED_AT,
+        node: process.version,
+        platform: process.platform,
+      });
+    }
     if (pathname === '/api/state' && request.method === 'GET') {
       try { return sendJson(response, 200, await readStateSafe()); }
       catch { return sendJson(response, 500, { error: 'Shared state could not be read.' }); }

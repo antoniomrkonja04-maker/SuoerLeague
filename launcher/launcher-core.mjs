@@ -34,6 +34,7 @@ export function sanitizeOverlayHotkey(raw = DEFAULT_OVERLAY_HOTKEY) {
 export const DEFAULT_CONFIG = Object.freeze({
   exePath: '',
   webappUrl: DEFAULT_WEBAPP_URL,
+  repoPath: '',
   autoOpenParsec: true,
   autoDetectResult: true,
   instantFinalizeResult: true,
@@ -226,6 +227,7 @@ export async function loadConfig(configPath) {
     return {
       exePath,
       webappUrl: urlCheck.valid ? urlCheck.url : DEFAULT_WEBAPP_URL,
+      repoPath: typeof raw.repoPath === 'string' ? raw.repoPath.trim() : '',
       autoOpenParsec: raw.autoOpenParsec !== false,
       autoDetectResult: raw.autoDetectResult !== false,
       instantFinalizeResult: raw.instantFinalizeResult !== false,
@@ -242,6 +244,7 @@ export async function saveConfig(configPath, nextConfig) {
   const normalized = {
     exePath: typeof nextConfig?.exePath === 'string' ? nextConfig.exePath.trim() : '',
     webappUrl: urlCheck.valid ? urlCheck.url : DEFAULT_WEBAPP_URL,
+    repoPath: typeof nextConfig?.repoPath === 'string' ? nextConfig.repoPath.trim() : '',
     autoOpenParsec: nextConfig?.autoOpenParsec !== false,
     autoDetectResult: nextConfig?.autoDetectResult !== false,
     instantFinalizeResult: nextConfig?.instantFinalizeResult !== false,
@@ -263,6 +266,7 @@ export function buildPublicConfig(config, { protocolRegistered = false } = {}) {
     exeName: exeCheck.valid ? exeCheck.exeName : (exePath ? path.basename(exePath) : ''),
     exeValid: Boolean(exePath && exeCheck.valid),
     webappUrl: config?.webappUrl || DEFAULT_WEBAPP_URL,
+    repoPath: typeof config?.repoPath === 'string' ? config.repoPath.trim() : '',
     protocolRegistered: Boolean(protocolRegistered),
     autoOpenParsec: config?.autoOpenParsec !== false,
     autoDetectResult: config?.autoDetectResult !== false,
