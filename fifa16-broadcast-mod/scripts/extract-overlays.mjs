@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * FIFA 16 Broadcast Overlay & Replay Texture Extractor
- * READ-ONLY against D:\OnlineCareer\FIFA 16.
+ * READ-ONLY against D:\SuperLeague\FIFA 16.
  *
  * Extracts untouched original .big / .rx3 / .fsh files to:
  *   fifa16-broadcast-mod/originals/<relative-fifa-path>
@@ -22,7 +22,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const MOD_ROOT = path.resolve(__dirname, '..');
-const FIFA_DIR = process.env.FIFA16_DIR || 'D:\\OnlineCareer\\FIFA 16';
+const FIFA_DIR = process.env.FIFA16_DIR || 'D:\\SuperLeague\\FIFA 16';
 
 const ORIGINALS_DIR = path.join(MOD_ROOT, 'originals');
 const EXTRACTED_DIR = path.join(MOD_ROOT, 'extracted');
@@ -1460,7 +1460,7 @@ function buildManifest(summary) {
         headerFields: 'magic(4="ViV4"), fileSize(4 LE), numFiles(4 BE), headerSize(4 BE)',
         entrySize: 20,
         entryFields: 'offset(4 BE), compSize(4 BE), uncompSize(4 BE), hash(8 bytes)',
-        externalHideRule: 'Verified via FifaLibrary.BhFile.Hide(relPath): zeroes the 8-byte hash (00-00-00-00-00-00-00-00) at entry 16 + idx*20, leaving offset/size and all other entries 100% untouched. FIFA 16 then loads the loose file from D:\\OnlineCareer\\FIFA 16\\<relPath>.',
+        externalHideRule: 'Verified via FifaLibrary.BhFile.Hide(relPath): zeroes the 8-byte hash (00-00-00-00-00-00-00-00) at entry 16 + idx*20, leaving offset/size and all other entries 100% untouched. FIFA 16 then loads the loose file from D:\\SuperLeague\\FIFA 16\\<relPath>.',
       },
       fifaLibrary16DotNet: {
         dllPath: 'C:\\Program Files (x86)\\Fifa Master\\Creation Master 16\\FifaLibrary16.dll',

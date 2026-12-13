@@ -66,6 +66,52 @@ body.is-walkout-open #stadium-motion-canvas {
 .dw-root::before { top: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
 .dw-root::after { bottom: 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
 
+/* ------------------------------------------------------------------ Photographic Stadium Stage */
+/* Real stadium photograph with a slow cinematic camera drift — replaces the
+   stylized 3D tunnel for a serious broadcast look (no game-engine aesthetic). */
+.dw-photo-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dw-photo-frame {
+  position: absolute;
+  inset: -6%;
+  background-image: url('/assets/super-league-stadium.jpg');
+  background-size: cover;
+  background-position: 50% 42%;
+  transform: scale(1.04) translateY(0.6%);
+  transition: transform 3200ms cubic-bezier(0.25, 0.1, 0.25, 1), filter 2400ms ease;
+  filter: saturate(0.82) brightness(0.9);
+  will-change: transform;
+}
+
+/* Slow dolly-in as the acts progress — imperceptible per frame, filmic overall */
+.dw-root[data-act="nation"] .dw-photo-frame,
+.dw-root[data-act="position"] .dw-photo-frame {
+  transform: scale(1.075) translateY(0.2%);
+}
+.dw-root[data-act="club"] .dw-photo-frame {
+  transform: scale(1.1) translateY(-0.2%);
+}
+.dw-root[data-act="reveal"] .dw-photo-frame,
+.dw-root[data-act="settle"] .dw-photo-frame {
+  transform: scale(1.14) translateY(-0.8%);
+  filter: saturate(0.7) brightness(0.72);
+}
+
+/* Editorial scrim: keeps text legible, dims the pitch so the card reads first */
+.dw-photo-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(2, 5, 13, 0.82) 0%, rgba(2, 5, 13, 0.28) 30%, rgba(2, 5, 13, 0.34) 62%, rgba(2, 5, 13, 0.88) 100%),
+    radial-gradient(ellipse 90% 72% at 50% 46%, transparent 38%, rgba(1, 3, 9, 0.66) 100%);
+}
+
 /* ------------------------------------------------------------------ 3D Stage & Ambient Fallback */
 .dw-ambient-fallback {
   position: absolute;
@@ -268,7 +314,7 @@ body.is-walkout-open #stadium-motion-canvas {
   backdrop-filter: blur(22px) saturate(145%);
   -webkit-backdrop-filter: blur(22px) saturate(145%);
   opacity: 0;
-  transform: scale(1.42) translateY(16px);
+  transform: scale(1.05) translateY(10px);
   will-change: transform, opacity;
   overflow: hidden;
 }
@@ -403,22 +449,22 @@ body.is-walkout-open #stadium-motion-canvas {
   gap: 24px;
 }
 
+/* Framed flag: thin brushed-metal border, no neon halo — broadcast still life */
 .dw-clue-flag-frame {
   position: relative;
-  padding: 6px;
-  border-radius: 8px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.05) 55%, color-mix(in srgb, var(--dw-accent) 42%, transparent));
-  box-shadow:
-    0 24px 54px rgba(0, 0, 0, 0.78),
-    0 0 44px color-mix(in srgb, var(--dw-accent) 30%, transparent);
+  padding: 5px;
+  border-radius: 6px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
 }
 
 .dw-clue-flag-frame::after {
   content: '';
   position: absolute;
-  inset: 6px;
-  border-radius: 4px;
-  background: linear-gradient(128deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%, rgba(0, 0, 0, 0.16) 100%);
+  inset: 5px;
+  border-radius: 3px;
+  background: linear-gradient(128deg, rgba(255, 255, 255, 0.1) 0%, transparent 38%, rgba(0, 0, 0, 0.12) 100%);
   pointer-events: none;
 }
 
@@ -426,7 +472,7 @@ body.is-walkout-open #stadium-motion-canvas {
   display: block;
   width: 218px;
   height: 146px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 .dw-clue-pos-wrap {
@@ -488,63 +534,6 @@ body.is-walkout-open #stadium-motion-canvas {
   filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.82));
 }
 
-/* Sculpted Metallic Jersey Shield Badge for Shirt Number Tease */
-.dw-clue-club-sep {
-  position: relative;
-  z-index: 2;
-  width: 1px;
-  height: 98px;
-  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
-  flex-shrink: 0;
-}
-
-.dw-clue-shirt-badge {
-  position: relative;
-  z-index: 2;
-  width: 112px;
-  height: 126px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-top: 8px;
-  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 22px color-mix(in srgb, var(--dw-accent) 26%, transparent));
-}
-
-.dw-clue-jersey-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.dw-clue-shirt-badge small {
-  position: relative;
-  z-index: 2;
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.28em;
-  padding-left: 0.28em;
-  color: rgba(226, 232, 240, 0.84);
-  margin-bottom: 3px;
-}
-
-.dw-clue-shirt-badge b {
-  position: relative;
-  z-index: 2;
-  font-size: 40px;
-  font-weight: 900;
-  line-height: 0.94;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #ffffff 18%, var(--dw-accent) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
 .dw-clue-foot {
   position: relative;
   z-index: 3;
@@ -566,13 +555,13 @@ body.is-walkout-open #stadium-motion-canvas {
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
 }
 
-/* Sequential one-at-a-time enter & zoom-through exit */
+/* Calm broadcast entrance & soft dissolve exit (no overshoot, no zoom-through) */
 @keyframes dwClueSlam {
   0% {
     opacity: 0;
-    transform: scale(1.42) translateY(18px);
+    transform: scale(1.05) translateY(12px);
   }
-  26% {
+  40% {
     opacity: 1;
   }
   100% {
@@ -588,20 +577,20 @@ body.is-walkout-open #stadium-motion-canvas {
   }
   100% {
     opacity: 0;
-    transform: scale(1.18) translateY(-10px);
+    transform: scale(0.985) translateY(-6px);
   }
 }
 
 .dw-root[data-act="nation"] .dw-clue-card[data-clue="nation"],
 .dw-root[data-act="position"] .dw-clue-card[data-clue="position"],
 .dw-root[data-act="club"] .dw-clue-card[data-clue="club"] {
-  animation: dwClueSlam 580ms var(--dw-spring) var(--dw-act-delay) forwards;
+  animation: dwClueSlam 620ms var(--dw-ease-out) var(--dw-act-delay) forwards;
 }
 
 .dw-root[data-act="position"] .dw-clue-card[data-clue="nation"],
 .dw-root[data-act="club"] .dw-clue-card[data-clue="position"],
 .dw-root[data-act="reveal"] .dw-clue-card[data-clue="club"] {
-  animation: dwClueExit 260ms var(--dw-ease-exit) var(--dw-act-delay) forwards;
+  animation: dwClueExit 340ms ease var(--dw-act-delay) forwards;
 }
 
 /* ------------------------------------------------------------------ Act 3 & 4: Cinema-Grade Squad-Hub Hero Card */
@@ -615,30 +604,7 @@ body.is-walkout-open #stadium-motion-canvas {
 }
 
 .dw-shockwave {
-  grid-area: 1 / 1;
-  width: 350px;
-  height: 350px;
-  border-radius: 50%;
-  border: 3px solid var(--dw-accent);
-  box-shadow: 0 0 46px var(--dw-glow), inset 0 0 34px var(--dw-glow);
-  opacity: 0;
-  transform: scale(0.4);
-  pointer-events: none;
-}
-
-.dw-root[data-act="reveal"] .dw-shockwave {
-  animation: dwShockwaveOut 900ms var(--dw-ease-out) var(--dw-act-delay) forwards;
-}
-
-@keyframes dwShockwaveOut {
-  0% {
-    opacity: 0.92;
-    transform: scale(0.42);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.65);
-  }
+  display: none; /* plasma ring retired — broadcast look, not game VFX */
 }
 
 /* Squad-Hub Showcase Card Shell */
@@ -657,14 +623,14 @@ body.is-walkout-open #stadium-motion-canvas {
   min-height: 472px;
   perspective: 1350px;
   opacity: 0;
-  transform: perspective(1350px) scale(1.62) translateY(-16px);
+  transform: perspective(1350px) scale(1.06) translateY(14px);
   will-change: transform, opacity;
   pointer-events: none;
 }
 
 .dw-root[data-act="reveal"] .dw-sq-card {
   pointer-events: auto;
-  animation: dwSqCardSlam 720ms var(--dw-spring) var(--dw-act-delay) forwards;
+  animation: dwSqCardSlam 760ms var(--dw-ease-out) var(--dw-act-delay) forwards;
 }
 
 .dw-root[data-act="settle"] .dw-sq-card {
@@ -677,9 +643,9 @@ body.is-walkout-open #stadium-motion-canvas {
 @keyframes dwSqCardSlam {
   0% {
     opacity: 0;
-    transform: perspective(1350px) scale(1.62) translateY(-18px) rotate(-2.4deg);
+    transform: perspective(1350px) scale(1.06) translateY(16px) rotate(0deg);
   }
-  24% {
+  38% {
     opacity: 1;
   }
   100% {
@@ -720,10 +686,10 @@ body.is-walkout-open #stadium-motion-canvas {
   flex-direction: column;
   justify-content: space-between;
   padding: 18px 20px 18px;
-  border: 2px solid rgba(148, 184, 255, 0.45);
+  border: 1px solid rgba(148, 184, 255, 0.3);
   box-shadow:
-    0 36px 86px rgba(2, 5, 16, 0.9),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    0 30px 70px rgba(2, 5, 16, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 /* Precision inner metallic collector bevel hairline */
@@ -858,7 +824,6 @@ body.is-walkout-open #stadium-motion-canvas {
       rgba(255, 255, 255, 0) 9px
     );
   mix-blend-mode: screen;
-  animation: dwSqHoloShift 6.5s linear infinite alternate;
 }
 
 .dw-sq-card.is-wonderkid .dw-sq-holo-foil {
@@ -880,7 +845,6 @@ body.is-walkout-open #stadium-motion-canvas {
       rgba(255, 255, 255, 0) 9px
     );
   mix-blend-mode: screen;
-  animation: dwSqHoloShift 6s linear infinite alternate;
 }
 
 .dw-sq-card.is-franchise-pick1 .dw-sq-holo-foil {
@@ -903,7 +867,6 @@ body.is-walkout-open #stadium-motion-canvas {
       rgba(255, 255, 255, 0) 9px
     );
   mix-blend-mode: screen;
-  animation: dwSqHoloShift 5.8s linear infinite alternate;
 }
 
 .dw-sq-face.is-back .dw-sq-holo-foil {
@@ -922,12 +885,7 @@ body.is-walkout-open #stadium-motion-canvas {
     );
 }
 
-@keyframes dwSqHoloShift {
-  0% { filter: hue-rotate(0deg) brightness(1); }
-  100% { filter: hue-rotate(24deg) brightness(1.08); }
-}
-
-/* Diagonal Light Sweep Sheen */
+/* Diagonal Light Sweep Sheen (one-shot on reveal; no ambient loop) */
 .dw-sq-sweep {
   position: absolute;
   inset: -40%;
@@ -950,17 +908,13 @@ body.is-walkout-open #stadium-motion-canvas {
 }
 
 .dw-root[data-act="settle"] .dw-sq-sweep {
-  animation: dwSqSweepAmbient 5.4s ease-in-out 0.6s infinite;
+  transform: translateX(120%) rotate(8deg);
+  opacity: 0;
 }
 
 @keyframes dwSqSweepOnce {
   from { transform: translateX(-120%) rotate(8deg); opacity: 0.85; }
   to { transform: translateX(120%) rotate(8deg); opacity: 0; }
-}
-
-@keyframes dwSqSweepAmbient {
-  0%, 58% { transform: translateX(-120%) rotate(8deg); opacity: 0.2; }
-  86%, 100% { transform: translateX(120%) rotate(8deg); opacity: 0.62; }
 }
 
 .dw-sq-glare {
@@ -1002,41 +956,32 @@ body.is-walkout-open #stadium-motion-canvas {
   padding: 6px 11px 5px;
   border-radius: 10px;
   background: rgba(4, 9, 20, 0.82);
-  border: 1.5px solid color-mix(in srgb, var(--dw-accent) 62%, rgba(255, 255, 255, 0.18));
+  border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow:
     0 10px 22px rgba(0, 0, 0, 0.62),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   color: #ffffff;
   font-size: 38px;
   font-weight: 900;
   line-height: 0.96;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 14px var(--dw-glow);
 }
 
 .dw-sq-pos {
-  padding-left: 4px;
-  font-size: 16px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  color: var(--dw-accent);
-  text-transform: uppercase;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
-}
-
-.dw-sq-shirt {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  align-self: flex-start;
+  margin-left: 2px;
+  padding: 4px 9px;
   border-radius: 6px;
-  background: rgba(5, 10, 22, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, monospace;
+  background: rgba(4, 9, 20, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   font-size: 13px;
   font-weight: 800;
+  letter-spacing: 0.14em;
   color: #e2e8f0;
-  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .dw-sq-crown-right {
@@ -1767,18 +1712,18 @@ body.is-walkout-open #stadium-motion-canvas {
   transform: scale(0.97);
 }
 
-/* ------------------------------------------------------------------ Impact Flash */
+/* ------------------------------------------------------------------ Impact Flash (subtle exposure lift) */
 .dw-impact-flash {
   position: absolute;
   inset: 0;
   z-index: 34;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse 68% 58% at 50% 48%, #ffffff 0%, rgba(255, 255, 255, 0.35) 52%, transparent 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.18) 55%, transparent 100%);
 }
 
 .dw-impact-flash.is-active {
-  animation: dwImpactFlash 440ms var(--dw-ease-out);
+  animation: dwImpactFlash 560ms ease-out;
 }
 
 @keyframes dwImpactFlash {
@@ -1940,6 +1885,11 @@ body.is-walkout-open #stadium-motion-canvas {
 .dw-root.is-reduced .dw-clue-stage,
 .dw-root.is-reduced .dw-webgl-stage {
   display: none;
+}
+
+.dw-root.is-reduced .dw-photo-frame {
+  transform: scale(1.06);
+  transition: none;
 }
 
 .dw-root.is-reduced .dw-sq-card,

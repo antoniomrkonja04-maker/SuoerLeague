@@ -21,6 +21,7 @@ import {
 import { analyzeSquadPlanningHeatmap } from './squad-planning-core.mjs';
 import { SUPER_LEAGUE_WARP_MESHES } from './warp-carousel.mjs';
 import { renderPlayerPortrait } from './player-faces.mjs';
+import { renderNationFlagSvg } from './nation-flags.mjs';
 import { renderCollectorPlayerCard } from './superdesign-ui.mjs';
 import {
   calculatePlayerMarketValue,
@@ -592,129 +593,72 @@ export function renderToppsFlipCard(card = {}, { isFlipped = false, youthOnly = 
       role="button"
       aria-pressed="${isFlipped ? 'true' : 'false'}"
       aria-label="${esc(`Topps Spielerkarte ${safeName} (${primaryPos}, OVR ${displayedOvr}). Klicken zum Umdrehen für detaillierte Stats.`)}">
-      <div class="topps-flip-inner">
-        <!-- FRONT FACE: Authentic Topps Collector Card -->
-        <div class="topps-flip-face is-front">
-          <div class="topps-hex-backdrop" aria-hidden="true">
-            <svg viewBox="0 0 280 390" preserveAspectRatio="none" class="topps-hex-svg">
-              <defs>
-                <pattern id="topps-grid-${esc(cardId)}" width="20" height="20" patternUnits="userSpaceOnUse">
-                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(147,197,253,0.16)" stroke-width="0.8"/>
-                </pattern>
-              </defs>
-              <polygon points="140,18 258,76 258,312 140,372 22,312 22,76" fill="url(#topps-grid-${esc(cardId)})" stroke="rgba(232,255,0,0.34)" stroke-width="1.4"/>
-              <polygon points="140,32 246,84 246,304 140,358 34,304 34,84" fill="none" stroke="rgba(147,197,253,0.2)" stroke-width="1"/>
-            </svg>
-          </div>
-          ${isHolo90 ? '<span class="sd-holo-foil" aria-hidden="true"></span><span class="sd-holo-glare" aria-hidden="true"></span>' : ''}
-          <span class="topps-glare is-front" aria-hidden="true"></span>
-
-          <header class="topps-front-header">
-            <div class="topps-season-meta">
-              <span class="topps-season">${esc(card.seasonLabel || '2026-27')}</span>
-              <strong class="topps-serial">${esc(serialLabel)}</strong>
-            </div>
-            <div class="topps-club-corner">
-              <span class="topps-crest-badge">${esc(initials)}</span>
-              <strong class="topps-jersey-num">${esc(card.shirtNumber || 10)}</strong>
-            </div>
-          </header>
-
-          <div class="topps-portrait-stage">
-            ${isHolo90 ? `<div class="topps-holo-badge-row"><span class="sd-holo-icon-badge">${icon('sparkle', { size: 10 })}<span>90+ HOLO ICON</span></span></div>` : ''}
-            <div class="topps-cutout-wrap">
-              ${portraitHtml}
-            </div>
-
-            <div class="topps-ovr-medallion ${isHolo90 ? 'is-holo-medallion' : ''}">
-              <strong>${esc(displayedOvr)}</strong>
-              <small>${youthOnly ? `POT ${esc(displayedPotential)}` : 'OVR'}</small>
-            </div>
-
-            <span class="topps-scout-indicator ${isFullyScouted ? 'is-known' : 'is-fog'}">
-              ${esc(scoutBadgeText)}
+            <div class="topps-flip-inner">
+        <span class="fut-card-face fut-card-front">
+          <span class="fut-holo-foil" aria-hidden="true"></span>
+          <span class="pc-frame">
+            <span class="pc-deco" aria-hidden="true"></span>
+            <span class="pc-main">
+              <span class="pc-rail">
+                <span class="pc-pos">${esc(primaryPos)}</span>
+                ${displayedPotential !== '??' && Number(displayedPotential) > Number(displayedOvr) ? `<span class="pc-pot">POT ${esc(displayedPotential)}</span>` : ''}
+                <span class="pc-rule"></span>
+              </span>
+              <span class="pc-portrait">
+                ${portraitHtml}
+                <span class="pc-ovr-pill"><b class="pc-rating pc-metal${String(displayedOvr).includes('–') ? ' is-range' : ''}">${esc(displayedOvr)}</b><small>OVR</small></span>
+                <span class="pc-scout-tag ${isFullyScouted ? 'is-known' : 'is-fog'}">${esc(scoutBadgeText)}</span>
+              </span>
             </span>
-          </div>
-
-          <div class="topps-name-plate">
-            ${first ? `<span class="topps-first-name">${esc(first)}</span>` : ''}
-            <h4 class="topps-last-name">${esc(last)}</h4>
-            <span class="topps-club-sub">${esc(clubName)}</span>
-          </div>
-
-          <div class="topps-front-stats">
-            <div class="topps-stat-cell">
-              <small>ALTER</small>
-              <strong>${age}</strong>
-            </div>
-            <div class="topps-stat-cell">
-              <small>POSITION</small>
-              <strong>${esc(primaryPos)}</strong>
-            </div>
-            <div class="topps-stat-cell">
-              <small>${card.isFreeAgent ? 'STATUS' : 'WERT'}</small>
-              <strong>${esc(displayedValueCell)}</strong>
-            </div>
-          </div>
-
-          <footer class="topps-front-footer">
-            <span class="topps-nation-tag">${esc(nationCode)} · Passung ${fitScore}%</span>
-            <span class="topps-foil-orb" aria-hidden="true"></span>
-            <span class="topps-flip-cue">Klick / Ziehen</span>
-          </footer>
-        </div>
-
-        <!-- BACK FACE: Detailed Topps Scouting Dossier -->
-        <div class="topps-flip-face is-back">
-          <span class="topps-glare is-back" aria-hidden="true"></span>
-
-          <div class="topps-back-header">
-            <div>
-              <span class="topps-back-kicker">${esc(primaryPos)} · ${esc(clubName)}</span>
-              <h4>${esc(safeName)}</h4>
-              <small>${esc(card.playingStyle || 'Allrounder')} · Fuß: ${esc(card.preferredFoot || 'Rechts')} · ${age} J.</small>
-            </div>
-            <button type="button" class="sfc-close-flip" data-action="flip-scout-card" data-player-id="${esc(cardId)}" aria-label="Karte zurückdrehen">
-              ${icon('flip', { size: 14 })}
-            </button>
-          </div>
-
-          <div class="topps-back-summary">
-            <div><span>OVR</span><strong>${esc(displayedOvr)}</strong></div>
-            <div><span>POT</span><strong>${esc(displayedPotential)}</strong></div>
-            <div><span>PASSUNG</span><strong>${fitScore}%</strong></div>
-          </div>
-
-          <div class="sfc-stats-grid is-topps">
-            ${backStats.map((st) => `
-              <div class="sfc-stat-row">
-                <span class="sfc-stat-key">${esc(st.key)}</span>
-                <span class="sfc-stat-bar"><i style="width:${isFullyScouted ? Math.min(100, Math.max(20, Number(st.raw) || 70)) : (scoutingLevel >= 1 ? 55 : 50)}%"></i></span>
-                <strong class="sfc-stat-val">${esc(st.value)}</strong>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="sfc-back-meta">
-            <span>Vertrag bis ${esc(contractUntil)}</span>
-            <span>${isFullyScouted ? `${fmtMoney(salary, 2)} Mio. €/J.` : 'Gehalt nach Scouting'}</span>
-          </div>
-
-          <div class="sfc-actions">
-            ${!isFullyScouted ? `
-              <button type="button" class="button light small" data-action="scout-player" data-player-id="${esc(cardId)}" ${isScoutingActive ? 'disabled data-scouting-active="1"' : ''}>
-                ${icon('radar', { size: 13 })} <span>${esc(scoutBtnText)}</span>
+            <span class="pc-nameplate">
+              ${first ? `<b class="pc-name-first">${esc(first)}</b>` : ''}
+              <strong class="pc-name-last">${esc(last)}</strong>
+              <small class="pc-sub">${esc(clubName)}</small>
+            </span>
+            <span class="pc-minirow">
+              <span><i>Alter</i><b>${age}</b></span>
+              <span><i>Position</i><b>${esc(primaryPos)}</b></span>
+              <span><i>${card.isFreeAgent ? 'Status' : 'Wert'}</i><b>${esc(displayedValueCell)}</b></span>
+            </span>
+          </span>
+        </span>
+        <span class="fut-card-face fut-card-back">
+          <span class="fut-holo-foil" aria-hidden="true"></span>
+          <span class="pc-frame">
+            <span class="pc-deco" aria-hidden="true"></span>
+            <span class="pc-head">
+              <span class="pc-id"><b>${esc(safeName)}</b><small>${esc(primaryPos)} · ${esc(clubName)}</small></span>
+              <b class="pc-rating sm pc-metal">${esc(displayedOvr)}</b>
+              <button type="button" class="sfc-close-flip" data-action="flip-scout-card" data-player-id="${esc(cardId)}" aria-label="Karte zurückdrehen">
+                ${icon('flip', { size: 14 })}
               </button>
-            ` : `
-              <button type="button" class="button light small" data-action="open-pes-player" data-player-id="${esc(cardId)}">
-                ${icon('eye', { size: 13 })} <span>Profil</span>
+            </span>
+            <span class="pc-label">Attribute</span>
+            <span class="pc-bars">${backStats.map((st) => { const valText = String(st.value ?? '??'); const num = /^\d+$/.test(valText) ? Number(valText) : null; const base = scoutingLevel >= 1 ? 55 : 50; const pct = num != null ? Math.max(12, Math.min(100, Math.round(((num - 35) / 64) * 100))) : base; const elite = num != null && num >= 90 ? ' is-elite' : ''; return `<span class="fut-stat-bar-row"><i>${esc(st.key)}</i><span class="fut-stat-bar-track"><span class="fut-stat-bar-fill${elite}" style="--stat-pct:${pct}%"></span></span><b>${esc(valText)}</b></span>`; }).join('')}</span>
+            <span class="pc-label">Vertrag &amp; Wert</span>
+            <span class="pc-seasons">
+              <span class="pc-season-cell"><b>${esc(String(contractUntil))}</b><i>Vertrag bis</i></span>
+              <span class="pc-season-cell"><b>${isFullyScouted ? `${fmtMoney(salary, 2)}M` : '??'}</b><i>Gehalt/J.</i></span>
+              <span class="pc-season-cell"><b>${esc(displayedValueCell)}</b><i>Wert</i></span>
+              <span class="pc-season-cell"><b>${fitScore}%</b><i>Passung</i></span>
+            </span>
+            <span class="pc-meta">${esc(card.playingStyle || 'Allrounder')} · Fuß: ${esc(card.preferredFoot || 'Rechts')} · ${age} J.</span>
+            <span class="pc-extras">
+              ${!isFullyScouted ? `
+                <button type="button" class="button light small" data-action="scout-player" data-player-id="${esc(cardId)}" ${isScoutingActive ? 'disabled data-scouting-active="1"' : ''}>
+                  ${icon('radar', { size: 13 })} <span>${esc(scoutBtnText)}</span>
+                </button>
+              ` : `
+                <button type="button" class="button light small" data-action="open-pes-player" data-player-id="${esc(cardId)}">
+                  ${icon('eye', { size: 13 })} <span>Profil</span>
+                </button>
+              `}
+              <button type="button" class="button primary small" data-action="open-proposal-doc" data-player-id="${esc(cardId)}" data-team-id="${esc(card.clubId || '')}" data-youth="${youthOnly ? '1' : '0'}">
+                ${icon('send', { size: 13 })} <span>Proposal senden</span>
               </button>
-            `}
-            <button type="button" class="button primary small" data-action="open-proposal-doc" data-player-id="${esc(cardId)}" data-team-id="${esc(card.clubId || '')}" data-youth="${youthOnly ? '1' : '0'}">
-              ${icon('send', { size: 13 })} <span>Proposal senden</span>
-            </button>
-          </div>
-        </div>
+            </span>
+          </span>
+        </span>
       </div>
     </article>
   `;

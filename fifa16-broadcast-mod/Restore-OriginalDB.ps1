@@ -6,13 +6,13 @@
   ger_de.db, ger_de-meta.xml, locale.big, and data_startup.bh back into <FifaDir> and
   verifies SHA-256 integrity on every restored file. Never modifies originals\db-backup\.
 .PARAMETER FifaDir
-  Target FIFA 16 installation directory. Defaults to "D:\OnlineCareer\FIFA 16".
+  Target FIFA 16 installation directory. Defaults to "D:\SuperLeague\FIFA 16".
 .PARAMETER NoPause
   Suppress interactive prompt at end of script (for automated invocation).
 #>
 [CmdletBinding()]
 param(
-  [string]$FifaDir = "D:\OnlineCareer\FIFA 16",
+  [string]$FifaDir = "D:\SuperLeague\FIFA 16",
   [switch]$NoPause
 )
 

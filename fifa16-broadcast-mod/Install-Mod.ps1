@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Installs (or re-applies) the SUPER LEAGUE Obsidian Glass Broadcast HUD Mod for FIFA 16.
 .DESCRIPTION
@@ -9,13 +9,13 @@
      including after installing FIP 16 V9.3!).
   4. Runs an immediate read-back integrity check on every modified .bh file.
 .PARAMETER FifaDir
-  Target FIFA 16 installation directory. Defaults to "D:\OnlineCareer\FIFA 16".
+  Target FIFA 16 installation directory. Defaults to "D:\SuperLeague\FIFA 16".
 .PARAMETER NoPause
   Suppress interactive prompt at end of script (for automated invocation).
 #>
 [CmdletBinding()]
 param(
-  [string]$FifaDir = "D:\OnlineCareer\FIFA 16",
+  [string]$FifaDir = "D:\SuperLeague\FIFA 16",
   [switch]$NoPause
 )
 

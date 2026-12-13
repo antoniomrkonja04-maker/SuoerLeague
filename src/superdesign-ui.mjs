@@ -111,9 +111,8 @@ export function renderCollectorPlayerCard(player = {}, options = {}) {
     ? `<span class="sd-holo-foil" aria-hidden="true"></span><span class="sd-holo-glare" aria-hidden="true"></span>`
     : `<span class="sd-card-spotlight" aria-hidden="true"></span>`;
 
-  const holoBadgeHtml = isHolo90
-    ? `<span class="sd-holo-icon-badge" title="90+ OVR Holographic Icon">${icon('sparkle', { size: 10 })}<span>90+ HOLO ICON</span></span>`
-    : '';
+  // Hint badge retired on request — the foil effect itself stays.
+  const holoBadgeHtml = '';
 
   if (variant === 'compact') {
     const compactActions = options.actionsHtml || (options.primaryAction ? `

@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 export const MOD_ROOT = path.resolve(__dirname, '..');
-export const DEFAULT_FIFA16_DIR = 'D:\\OnlineCareer\\FIFA 16';
+export const DEFAULT_FIFA16_DIR = 'D:\\SuperLeague\\FIFA 16';
 export const FIFA_LIBRARY_DLL = 'C:\\Program Files (x86)\\Fifa Master\\Creation Master 16\\FifaLibrary16.dll';
 export const POWERSHELL_X86 = 'C:\\Windows\\SysWOW64\\WindowsPowerShell\\v1.0\\powershell.exe';
 
@@ -1822,7 +1822,7 @@ export function packSingleContainer({ bigPath, items, originalsDir, modOutputDir
   fs.mkdirSync(path.dirname(modOutputPath), { recursive: true });
   fs.writeFileSync(modOutputPath, finalOutBuf);
 
-  // Write live loose copy into D:\OnlineCareer\FIFA 16\<relPath>
+  // Write live loose copy into D:\SuperLeague\FIFA 16\<relPath>
   let livePath = null;
   if (installLive) {
     livePath = path.join(fifaDir, normBigPath);

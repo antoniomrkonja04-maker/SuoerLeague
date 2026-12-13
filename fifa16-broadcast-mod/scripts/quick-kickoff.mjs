@@ -26,7 +26,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const MOD_ROOT = path.resolve(__dirname, '..');
 
-export const DEFAULT_FIFA16_DIR = 'D:\\OnlineCareer\\FIFA 16';
+export const DEFAULT_FIFA16_DIR = 'D:\\SuperLeague\\FIFA 16';
 export const DEFAULT_BACKUP_DIR = path.join(MOD_ROOT, 'quickmatch-backup');
 export const DEFAULT_LOCALE = 'eng,us';
 

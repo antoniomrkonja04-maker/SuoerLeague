@@ -18,3 +18,5 @@ fifa16-broadcast-mod/quickmatch-backup/
 fifa16-broadcast-mod/db-sync/fifa16-original-index.json
 fifa16-broadcast-mod/db-sync/last-synced-hash.json
 fifa16-broadcast-mod/manifest.json
+
+server.*.log

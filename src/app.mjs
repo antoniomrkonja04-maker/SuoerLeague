@@ -256,6 +256,32 @@ import {
 } from './social-groups-core.mjs';
 import { renderDynamicsView } from './dynamics-view.mjs';
 import { mountUiMotionPolish, triggerViewTransition } from './ui-motion-polish.mjs';
+import { mountAppSilkBackground, silkThemeForClub } from './silk-background.mjs';
+
+// Ambient Silk background (React Bits <Silk />, vanilla WebGL2 port) behind the app shell.
+// Starts neutral; re-themed to the active club's colours on every manager sync.
+const silkBackground = mountAppSilkBackground({
+  color: '#0a1024',
+  sheenColor: '#e2c07c',
+  speed: 5,
+  scale: 1,
+  rotation: 0,
+  sheen: 0.5,
+  depth: 0.5,
+  glow: 0.3,
+  noiseIntensity: 1.5,
+  mouseInteraction: true,
+  clickRipple: true,
+  intro: true,
+  fade: 0.5,
+});
+let lastSilkClubId = null;
+function syncSilkClubTheme(team) {
+  const id = team?.id || null;
+  if (id === lastSilkClubId) return;
+  lastSilkClubId = id;
+  silkBackground?.update?.(silkThemeForClub(team));
+}
 
 const KEY = 'career-versuch-2-state-v1';
 const SESSION_KEY = 'career-versuch-2-manager-session-v1';
@@ -1511,15 +1537,29 @@ function renderOverview() {
     const pId = squad.starters[slot.id];
     const p = pId ? rosterById.get(pId) : null;
     const shirt = p ? (shirtNumbers[p.id] || p.shirtNumber || '') : '';
+    const label = p ? escapeHtml(String(p.name).split(' ').slice(-1)[0]) : 'Offen';
+    const stat = p ? (state.league?.playerStats?.[p.id] || {}) : {};
+    const gaGoals = Number(stat.goals ?? 0);
+    const gaAssists = Number(stat.assists ?? 0);
+    const gaText = `${gaGoals}/${gaAssists}`;
     return `
-      <div class="widget-pitch-slot ${p ? 'is-filled' : 'is-empty'}" style="--slot-x:${slot.x}%;--slot-y:${slot.y}%;" title="${p ? `${p.name} (${slot.label})` : `${slot.label}: Frei`}">
-        <span class="widget-slot-role">${escapeHtml(slot.id)}${shirt ? ` · #${shirt}` : ''}</span>
-        <span class="widget-slot-name">${p ? escapeHtml(p.name) : 'Offen'}</span>
-        ${p ? `<span class="widget-slot-ovr" role="button" tabindex="0" data-action="open-pes-player" data-player-id="${escapeHtml(p.id)}" title="FIFA 16 Werte öffnen">OVR ${p.rating || 80}</span>` : ''}
+      <div class="widget-pitch-slot ${p ? 'is-filled' : 'is-empty'}" style="--slot-x:${slot.x}%;--slot-y:${slot.y}%;">
+        ${p ? `
+          <button type="button" class="pitch-magnet" data-action="open-pes-player" data-player-id="${escapeHtml(p.id)}" title="${escapeHtml(p.name)} (${escapeHtml(slot.label)})" aria-label="${escapeHtml(p.name)}, ${escapeHtml(slot.label)}, OVR ${p.rating || 80}, Tore/Assists ${gaText}">
+            <span class="pitch-magnet-glass" aria-hidden="true"></span>
+            <span class="pitch-magnet-num">${escapeHtml(shirt || '')}</span>
+            <span class="pitch-magnet-tag" role="tooltip"><b>${escapeHtml(String(p.name).split(' ').slice(-1)[0])}</b><i>${escapeHtml(slot.id)} · OVR ${p.rating || 80} · G/A ${gaText}</i></span>
+          </button>
+          <span class="pitch-name">${label}</span>
+        ` : `
+          <span class="pitch-magnet is-empty" title="${escapeHtml(slot.label)}: Frei"></span>
+          <span class="pitch-name is-offen">${escapeHtml(slot.id)}</span>
+        `}
       </div>
     `;
   }).join('');
 
+  const strengthVal = Math.max(0, Math.min(99, Number(teamStrength.overall || teamStrength.ovr || 80) || 80));
   const squadWidgetHtml = `
     <section class="widget-card is-squad" aria-label="Widget: Aufstellung des Teams">
       <div class="widget-card-header">
@@ -1528,7 +1568,7 @@ function renderOverview() {
           <h3>Aufstellung · ${escapeHtml(managerTeam.name)}</h3>
         </div>
         <div class="widget-header-meta">
-          <span class="widget-strength-pill" title="FIFA 16 Teamstärke">STÄRKE <b>${teamStrength.overall || teamStrength.ovr || 80}</b></span>
+          <span class="widget-strength-pill" title="FIFA 16 Teamstärke: ${strengthVal}">Stärke <b>${strengthVal}</b></span>
           <button type="button" class="widget-header-btn" data-view="squad">Squad Hub →</button>
         </div>
       </div>
@@ -4310,6 +4350,7 @@ function render() {
       hostCrestEl.classList.remove('has-club-crest');
     }
   }
+  syncSilkClubTheme(activeMgr);
   const topAvatarEl = document.querySelector('.top-avatar');
   if (topAvatarEl) {
     const activeMgrDisplay = activeMgr?.managerName || activeMgr?.name || state.league?.adminName || 'Admin';

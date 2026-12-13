@@ -32,7 +32,7 @@ test('renderCollectorPlayerCard applies is-holo-90 only to scouted OVR >= 90 pla
   });
   assert.match(mbappeGrid, /class="[^"]*sd-collector-card[^"]*is-holo-90/);
   assert.match(mbappeGrid, /data-holo-card="1"/);
-  assert.match(mbappeGrid, /90\+ HOLO ICON/);
+  assert.doesNotMatch(mbappeGrid, /90\+ HOLO ICON/, 'holo hint badge retired on request');
   assert.match(mbappeGrid, /sl-player-portrait-img/);
 
   const sakaCompact = renderCollectorPlayerCard(
@@ -91,7 +91,7 @@ test('renderToppsFlipCard applies is-holo-90 and cutout portrait for scouted 90+
   });
   assert.match(holoTopps, /class="[^"]*topps-flip-card[^"]*is-holo-90/);
   assert.match(holoTopps, /data-holo-card="1"/);
-  assert.match(holoTopps, /90\+ HOLO ICON/);
+  assert.doesNotMatch(holoTopps, /90\+ HOLO ICON/, 'holo hint badge retired on request');
   assert.match(holoTopps, /sl-player-portrait-img/);
 
   const sub90Topps = renderToppsFlipCard({

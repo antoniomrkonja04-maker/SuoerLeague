@@ -6,13 +6,13 @@
   2. Cleans up empty mod directories under <FifaDir>\data\ui\... (leaving core FIFA 16 folders intact).
   3. Restores untouched original .bh files from originals\bh-backup\ into <FifaDir>\ and verifies SHA-256.
 .PARAMETER FifaDir
-  Target FIFA 16 installation directory. Defaults to "D:\OnlineCareer\FIFA 16".
+  Target FIFA 16 installation directory. Defaults to "D:\SuperLeague\FIFA 16".
 .PARAMETER NoPause
   Suppress interactive prompt at end of script (for automated invocation).
 #>
 [CmdletBinding()]
 param(
-  [string]$FifaDir = "D:\OnlineCareer\FIFA 16",
+  [string]$FifaDir = "D:\SuperLeague\FIFA 16",
   [switch]$NoPause
 )
 

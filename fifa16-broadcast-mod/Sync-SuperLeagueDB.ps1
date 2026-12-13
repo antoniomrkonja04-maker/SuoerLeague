@@ -11,7 +11,7 @@
        updated eng_us.db and ger_de.db.
     4. Verifies data_startup.bh keeps data/db/fifa_ng_db.db hidden (hash = 0x0).
 .PARAMETER FifaDir
-  Target FIFA 16 installation directory. Defaults to "D:\OnlineCareer\FIFA 16".
+  Target FIFA 16 installation directory. Defaults to "D:\SuperLeague\FIFA 16".
 .PARAMETER StateUrl
   Live Online Career state API URL. Defaults to "http://127.0.0.1:3000/api/state".
 .PARAMETER SkipPlan
@@ -23,7 +23,7 @@
 #>
 [CmdletBinding()]
 param(
-  [string]$FifaDir = "D:\OnlineCareer\FIFA 16",
+  [string]$FifaDir = "D:\SuperLeague\FIFA 16",
   [string]$StateUrl = "http://127.0.0.1:3000/api/state",
   [switch]$SkipPlan,
   [switch]$DryRun,

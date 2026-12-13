@@ -2828,3 +2828,702 @@ body[data-state="app"] {
   }
 }
 
+
+/* ==========================================================================
+   SUPER LEAGUE — UNIFIED DESIGN SYSTEM v2  (loaded last; wins the cascade)
+   Goal: one calm, premium broadcast language across every page.
+   - Single primary accent (champagne gold); neon reserved for LIVE/ready only.
+   - One card/panel schema: hairline border, 14px radius, two shadow steps.
+   - Quieter typography: fewer competing micro-labels, clearer hierarchy.
+   - Consistent buttons / pills / inputs / icons.
+   - A single motion language: soft entrance stagger + restrained hover.
+   ========================================================================== */
+
+:root {
+  --sl-gold: #e2c07c;
+  --sl-gold-soft: rgba(226, 192, 124, 0.16);
+  --sl-gold-line: rgba(226, 192, 124, 0.34);
+  --sl-steel: #8fb0d4;
+  --sl-steel-soft: rgba(143, 176, 212, 0.14);
+  --sl-live: #e8ff00;
+  --sl-ink: #f4f7fc;
+  --sl-ink-dim: #aebdd2;
+  --sl-ink-faint: #7c8ba1;
+  --sl-bg: #070b16;
+  --sl-surface: #0c1220;
+  --sl-surface-2: #101a2c;
+  --sl-line: rgba(255, 255, 255, 0.08);
+  --sl-line-strong: rgba(255, 255, 255, 0.14);
+  --sl-radius: 14px;
+  --sl-radius-sm: 10px;
+  --sl-radius-pill: 999px;
+  --sl-shadow-1: 0 10px 26px rgba(2, 5, 14, 0.55);
+  --sl-shadow-2: 0 22px 52px rgba(2, 5, 14, 0.72);
+  --sl-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---- Surfaces: one panel / card schema everywhere ---- */
+.panel,
+.widget-card,
+.tf-panel,
+.tf-kpi,
+.news-post-card,
+.ml-arena-slot,
+.ml-lobby-row,
+.sd-collector-card,
+.scout-mission-card,
+.dynamics-card,
+.empty-wide {
+  border-radius: var(--sl-radius) !important;
+  border: 1px solid var(--sl-line) !important;
+  box-shadow: var(--sl-shadow-1) !important;
+  background: linear-gradient(180deg, rgba(16, 24, 44, 0.72), rgba(9, 14, 28, 0.78)) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+
+.panel > header,
+.panel-header,
+.widget-card > header {
+  border-bottom: 1px solid var(--sl-line) !important;
+  background: transparent !important;
+}
+
+/* Collector / player cards keep their tier tint but share radius + hairline */
+.fut-card-face,
+.topps-flip-face,
+.dw-sq-face {
+  border-radius: var(--sl-radius) !important;
+  border-width: 1px !important;
+  box-shadow: var(--sl-shadow-2) !important;
+}
+
+/* ---- Accent discipline: gold primary, neon only for live/ready ---- */
+.button.primary,
+.button.is-primary {
+  background: linear-gradient(180deg, #f0d49a, var(--sl-gold)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  color: #1a1408 !important;
+  box-shadow: 0 8px 20px rgba(226, 192, 124, 0.22) !important;
+}
+.button.primary:hover { filter: brightness(1.05); }
+
+.button,
+button.button {
+  border-radius: var(--sl-radius-sm) !important;
+  border: 1px solid var(--sl-line-strong) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: var(--sl-ink) !important;
+}
+.button.light { background: rgba(255, 255, 255, 0.07) !important; }
+
+/* pills / chips / badges: calm steel, gold for emphasis, neon for live */
+.tf-kpi-pill,
+.sd-pos-chip,
+.fut-pos-code,
+.dw-sq-pos,
+.topps-nation-tag b,
+.news-type-badge,
+.ml-side-tag {
+  border-radius: var(--sl-radius-pill) !important;
+  border: 1px solid var(--sl-line-strong) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--sl-ink-dim) !important;
+  letter-spacing: 0.08em !important;
+}
+.ml-ready-pill.is-ready,
+.ml-presence-dot.is-online,
+.online-pill.is-ok,
+.dw-live-dot {
+  color: var(--sl-live) !important;
+  border-color: rgba(232, 255, 0, 0.4) !important;
+}
+
+/* ---- Typography: clearer hierarchy, less micro-label noise ---- */
+h1, h2, h3,
+.page-title,
+#crumb-title {
+  letter-spacing: -0.01em !important;
+  color: var(--sl-ink) !important;
+}
+.panel > header h2,
+.panel-header h2,
+.widget-card h3 {
+  font-size: 15px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  color: var(--sl-ink) !important;
+}
+/* de-emphasise the ubiquitous uppercase kickers */
+.kicker,
+.tf-kicker,
+.news-handle,
+.ml-step,
+[class*="-eyebrow"] {
+  color: var(--sl-ink-faint) !important;
+  letter-spacing: 0.14em !important;
+  font-weight: 700 !important;
+}
+
+/* ---- Sidebar footer: make the managed club the hero ---- */
+#host-club-crest,
+.sidebar-club-crest {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  border: 1px solid var(--sl-line-strong);
+  box-shadow: var(--sl-shadow-1);
+  background: rgba(255, 255, 255, 0.04);
+}
+#host-name {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: var(--sl-ink) !important;
+}
+#host-subline {
+  color: var(--sl-ink-faint) !important;
+  font-size: 11px !important;
+}
+
+/* ---- Nav: single clear active indicator ---- */
+.nav-item {
+  border-radius: var(--sl-radius-sm) !important;
+  color: var(--sl-ink-dim) !important;
+}
+.nav-item.active {
+  background: var(--sl-gold-soft) !important;
+  color: var(--sl-gold) !important;
+  box-shadow: inset 2px 0 0 var(--sl-gold) !important;
+}
+
+/* ---- Finance: premium split bar + readable charts ---- */
+.tf-split-bar-track {
+  border-radius: var(--sl-radius-pill) !important;
+  border: 1px solid var(--sl-line-strong) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  height: 14px !important;
+}
+.tf-split-seg.is-transfer { background: linear-gradient(90deg, #5f87b8, var(--sl-steel)) !important; }
+.tf-split-seg.is-wage { background: linear-gradient(90deg, var(--sl-gold), #f0d49a) !important; }
+.tf-split-thumb {
+  width: 22px !important; height: 22px !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  border: 3px solid var(--sl-gold) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+}
+.tf-kpi strong, .tf-kpi-value { color: var(--sl-ink) !important; font-variant-numeric: tabular-nums; }
+
+/* ---- News: editorial feed, lead story stands out ---- */
+.news-post-card {
+  padding: 18px 20px !important;
+}
+.news-post-card.is-lead-story {
+  border-color: var(--sl-gold-line) !important;
+  background: linear-gradient(180deg, rgba(226, 192, 124, 0.08), var(--sl-surface)) !important;
+  box-shadow: var(--sl-shadow-2) !important;
+}
+.news-post-card.is-lead-story .news-post-title,
+.news-post-card.is-lead-story h3 {
+  font-size: 22px !important;
+  line-height: 1.25 !important;
+}
+.news-type-badge { font-size: 9.5px !important; }
+.news-hashtag { color: var(--sl-steel) !important; }
+
+/* ---- Lobby: clean match-room ---- */
+.ml-stepper { gap: 6px !important; }
+.ml-step-dot {
+  border-radius: 50% !important;
+  border: 1px solid var(--sl-line-strong) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--sl-ink-dim) !important;
+}
+.ml-step.is-active .ml-step-dot {
+  background: var(--sl-gold) !important;
+  color: #1a1408 !important;
+  border-color: var(--sl-gold) !important;
+}
+.ml-step.is-done .ml-step-dot {
+  background: var(--sl-steel-soft) !important;
+  color: var(--sl-steel) !important;
+}
+.ml-arena-slot { padding: 18px !important; }
+.ml-arena-slot.is-ready { border-color: rgba(232, 255, 0, 0.35) !important; }
+.ml-slot-crest { filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)); }
+.ml-compare-fill.is-home { background: var(--sl-steel) !important; }
+.ml-compare-fill.is-away { background: var(--sl-gold) !important; }
+
+/* ---- Motion language: restrained hover only.
+   View entrance is handled by ui-motion-polish (triggerViewTransition) on actual
+   view changes; a per-render CSS entrance would restart on every countdown tick
+   and leave content perpetually faded. ---- */
+.panel, .widget-card, .news-post-card, .sd-collector-card, .fut-card, .topps-flip-card {
+  transition: border-color 200ms var(--sl-ease), box-shadow 200ms var(--sl-ease), transform 200ms var(--sl-ease);
+}
+.panel:hover, .widget-card:hover, .news-post-card:hover {
+  border-color: var(--sl-line-strong) !important;
+  box-shadow: var(--sl-shadow-2) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #view-root > * { animation: none !important; }
+  .panel, .widget-card, .news-post-card, .sd-collector-card, .fut-card, .topps-flip-card { transition: none !important; }
+}
+
+/* ---- Sidebar category titles: Panchang display face ---- */
+.nav-group-label {
+  font-family: 'Panchang', 'Clash Display', sans-serif;
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sl-ink-faint);
+  margin: 20px 0 8px;
+  padding-left: 12px;
+}
+.nav-group:first-child .nav-group-label { margin-top: 4px; }
+
+/* ---- Top-left wordmark: only SUPER LEAGUE, Panchang display face ---- */
+.brand-copy,
+.sidebar .brand .brand-copy {
+  font-family: 'Panchang', 'Clash Display', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 17px !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  white-space: nowrap !important;
+  color: #ffffff !important;
+}
+.brand small { display: none !important; }
+
+/* ==========================================================================
+   TOPBAR — unified with the global design system (calm glass bar, one CTA)
+   ========================================================================== */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 20px !important;
+  background: rgba(10, 15, 26, 0.72) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--sl-line) !important;
+  box-shadow: none !important;
+}
+.breadcrumb { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.breadcrumb > span {
+  font-family: 'Panchang', 'Clash Display', sans-serif !important;
+  font-weight: 700; font-size: 12px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--sl-gold) !important;
+}
+.breadcrumb b { color: var(--sl-ink-faint) !important; font-weight: 400; }
+.breadcrumb strong, #crumb-title {
+  font-family: 'Satoshi', 'General Sans', sans-serif !important;
+  font-weight: 800; font-size: 15px; letter-spacing: 0; color: var(--sl-ink) !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.top-actions { display: flex; align-items: center; gap: 14px; }
+.mp-sync-bar { display: flex; align-items: center; gap: 12px; }
+.mp-sync-telemetry { display: flex; align-items: center; gap: 8px; }
+.mp-sync-sep { width: 1px; height: 16px; background: var(--sl-line-strong); }
+
+/* uniform hairline telemetry pills */
+.mp-sync-date-pill, .mp-sync-countdown-pill, .mp-sync-ready-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px !important;
+  border-radius: var(--sl-radius-pill) !important;
+  border: 1px solid var(--sl-line) !important;
+  background: rgba(255,255,255,0.04) !important;
+  color: var(--sl-ink-dim) !important;
+  font-size: 12px !important; font-weight: 600;
+  box-shadow: none !important;
+}
+.mp-sync-countdown-value { font-variant-numeric: tabular-nums; color: var(--sl-ink) !important; font-weight: 700; }
+.mp-sync-countdown-pill.is-urgent { border-color: var(--sl-gold-line) !important; color: var(--sl-gold) !important; }
+.mp-sync-countdown-pill.is-urgent .mp-sync-countdown-value { color: var(--sl-gold) !important; }
+.mp-sync-ready-badge strong { color: var(--sl-ink) !important; font-variant-numeric: tabular-nums; }
+.mp-sync-ready-badge.is-all-ready { border-color: rgba(232,255,0,0.35) !important; }
+.mp-sync-ready-badge.is-all-ready strong { color: var(--sl-live) !important; }
+.mp-sync-cal-icon, .mp-sync-clock-icon { color: var(--sl-ink-faint) !important; }
+
+/* the single primary CTA — champagne gold, not neon */
+.mp-sync-next-btn {
+  border-radius: var(--sl-radius-sm) !important;
+  border: 1px solid rgba(255,255,255,0.28) !important;
+  background: linear-gradient(180deg, #f0d49a, var(--sl-gold)) !important;
+  color: #1a1408 !important;
+  font-weight: 800 !important; font-size: 12.5px !important;
+  padding: 8px 14px !important;
+  box-shadow: 0 6px 16px rgba(226,192,124,0.2) !important;
+}
+.mp-sync-next-btn:hover { filter: brightness(1.05); }
+.mp-sync-next-btn.is-ready, .mp-sync-next-btn[aria-pressed='true'] {
+  background: var(--sl-steel-soft) !important;
+  border-color: var(--sl-line-strong) !important;
+  color: var(--sl-steel) !important;
+  box-shadow: none !important;
+}
+
+/* admin trigger + popover match the calm control schema */
+.mp-sync-admin-trigger {
+  border-radius: var(--sl-radius-sm) !important;
+  border: 1px solid var(--sl-line-strong) !important;
+  background: rgba(255,255,255,0.04) !important;
+  color: var(--sl-ink-dim) !important;
+  font-weight: 700; font-size: 12.5px;
+  padding: 8px 12px !important;
+  box-shadow: none !important;
+}
+.mp-sync-admin-icon { color: var(--sl-gold) !important; }
+.mp-sync-admin-popover {
+  border-radius: var(--sl-radius) !important;
+  border: 1px solid var(--sl-line-strong) !important;
+  background: var(--sl-surface-2) !important;
+  box-shadow: var(--sl-shadow-2) !important;
+}
+
+/* right utility cluster: consistent ghost buttons, select, sync, crest */
+.topbar-utility-cluster { display: flex; align-items: center; gap: 10px; }
+.topbar-ghost-btn {
+  border-radius: var(--sl-radius-sm) !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--sl-ink-dim) !important;
+  font-weight: 600; font-size: 12.5px;
+  padding: 7px 10px !important;
+}
+.topbar-ghost-btn:hover { background: rgba(255,255,255,0.05) !important; color: var(--sl-ink) !important; }
+.manager-switch-label {
+  font-size: 10px !important; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--sl-ink-faint) !important; font-weight: 700;
+}
+#active-manager {
+  appearance: none; -webkit-appearance: none;
+  border-radius: var(--sl-radius-sm) !important;
+  border: 1px solid var(--sl-line-strong) !important;
+  background: rgba(255,255,255,0.05) !important;
+  color: var(--sl-ink) !important;
+  font-size: 12.5px !important; font-weight: 600;
+  padding: 7px 30px 7px 12px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23aebdd2' stroke-width='1.5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+}
+.save-state {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px !important;
+  border-radius: var(--sl-radius-pill) !important;
+  border: 1px solid var(--sl-line) !important;
+  background: rgba(255,255,255,0.04) !important;
+  color: var(--sl-ink-dim) !important;
+  font-size: 11.5px !important; font-weight: 600;
+}
+.top-avatar {
+  width: 32px !important; height: 32px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--sl-line-strong) !important;
+  background: rgba(255,255,255,0.04) !important;
+  overflow: hidden; padding: 0 !important;
+  box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) { .topbar { backdrop-filter: none; } }
+
+/* ---- Top-left: wordmark only, no logo mark ---- */
+.brand .brand-mark, .sidebar .brand-mark { display: none !important; }
+.brand { gap: 0 !important; padding-left: 12px !important; }
+.breadcrumb > span { display: inline !important; }
+
+/* ---- Breadcrumb keeps full width; right cluster wraps instead ---- */
+.breadcrumb { flex: 0 0 auto !important; min-width: auto !important; }
+.breadcrumb > span, .breadcrumb b, .breadcrumb strong { white-space: nowrap !important; }
+.breadcrumb strong, #crumb-title { overflow: visible !important; text-overflow: clip !important; }
+.top-actions { flex: 0 1 auto !important; min-width: 0 !important; flex-wrap: wrap !important; justify-content: flex-end !important; row-gap: 6px !important; }
+
+/* ---- Topbar breadcrumb: page title only (brand lives in the sidebar) ---- */
+.breadcrumb > span, .breadcrumb b { display: none !important; }
+
+/* ---- Silk ambient background layer (React Bits <Silk />, vanilla port) ---- */
+.silk-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.silk-bg .silk-canvas, .silk-container .silk-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.silk-container { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.app-shell { position: relative; z-index: 1; }
+
+/* ==========================================================================
+   HEADINGS — Panchang is the Super League display face, used for every title.
+   Body / labels / chips stay Satoshi => clear two-font hierarchy.
+   ========================================================================== */
+h1, h2, h3, h4, h5,
+.page-title, #crumb-title,
+.panel > header h2, .panel-header h2,
+.widget-card h3, .widget-card header h3, .widget-title,
+.news-post-card h3, .news-post-title,
+.ml-slot-identity strong, .ml-lobby-row-top strong,
+.topps-last-name, .dw-sq-name,
+.tf-panel h3, .tf-section-title {
+  font-family: 'Panchang', 'Clash Display', sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  color: var(--sl-ink) !important;
+}
+h1, h2, .page-title, #crumb-title {
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* ==========================================================================
+   SECTION BADGES — de-slopped: no boxed pills. Calm Panchang eyebrow labels.
+   Live status = a single pulsing dot (neon reserved for live only).
+   ========================================================================== */
+.widget-badge,
+.widget-badge.is-live,
+.widget-badge.is-gold,
+.widget-badge.is-blue,
+.widget-badge.is-emerald {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  font-family: 'Panchang', 'Clash Display', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.18em !important;
+  text-transform: uppercase !important;
+  color: var(--sl-ink-faint) !important;
+}
+.widget-badge svg { display: none !important; }
+.widget-badge.is-live { color: var(--sl-ink-dim) !important; }
+.widget-badge.is-live::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--sl-live);
+  box-shadow: 0 0 8px rgba(232, 255, 0, 0.55);
+  animation: slLivePulse 1.6s ease-in-out infinite;
+}
+@keyframes slLivePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.78); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .widget-badge.is-live::before { animation: none !important; }
+}
+
+/* ==========================================================================
+   TACTICS BOARD — trainer-board aesthetic: glass pitch + liquid-glass magnets
+   (React Bits "Glass Surface" idea, vanilla). Club-tinted pucks, crisp lines,
+   Panchang numerals, identity chip on hover. Strength = premium dial.
+   ========================================================================== */
+.widget-pitch-field {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.05), transparent 60%),
+    linear-gradient(180deg, rgba(10, 16, 30, 0.72), rgba(6, 10, 22, 0.78)) !important;
+  border-radius: var(--sl-radius) !important;
+  border: 1px solid var(--sl-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(8px) saturate(120%);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  overflow: hidden;
+}
+/* crisp hairline pitch lines, not a green lawn */
+.widget-pitch-field .pitch-line,
+.widget-pitch-field .pitch-circle,
+.widget-pitch-field .pitch-box {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.widget-pitch-field .pitch-circle { border: 1px solid rgba(255, 255, 255, 0.14) !important; }
+.widget-pitch-field .pitch-box { border: 1px solid rgba(255, 255, 255, 0.12) !important; }
+
+/* ---- Clean pitch magnets: no backgrounds, name below (minimal trainer board) ---- */
+.widget-pitch-slot {
+  position: absolute;
+  left: var(--slot-x);
+  top: var(--slot-y);
+  transform: translate(-50%, -50%);
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  z-index: 2;
+  transition: none !important;
+  text-align: center;
+}
+.widget-pitch-slot:hover { transform: translate(-50%, -50%) !important; }
+/* GlassSurface-style liquid-glass puck (React Bits glass-surface--fallback) */
+.pitch-magnet {
+  --tint: var(--club-primary-rgb, 37, 99, 235);
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(16, 24, 44, 0.42) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.5) brightness(1.08);
+  backdrop-filter: blur(16px) saturate(1.5) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.1),
+    0 0 2px 1px rgba(0, 0, 0, 0.18) inset,
+    0 0 14px 4px rgba(255, 255, 255, 0.08) inset,
+    0 5px 16px rgba(2, 5, 14, 0.55);
+  border: none;
+  cursor: pointer;
+  transition: transform 180ms var(--sl-ease), box-shadow 180ms var(--sl-ease), background 180ms var(--sl-ease);
+}
+/* club-tinted refraction rim + diagonal sheen (the glass edge light) */
+.pitch-magnet-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  padding: 2.5px;
+  background: linear-gradient(150deg,
+    rgba(var(--tint), 0.55),
+    rgba(255, 255, 255, 0.14) 45%,
+    rgba(255, 255, 255, 0.05) 60%,
+    rgba(var(--tint), 0.4));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.pitch-magnet-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.3) 0%, transparent 42%, transparent 64%, rgba(255, 255, 255, 0.12) 100%);
+}
+.pitch-magnet:hover,
+.pitch-magnet:focus-visible {
+  transform: translateY(-2px) scale(1.1);
+  background: rgba(20, 30, 54, 0.5) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.12),
+    0 0 2px 1px rgba(0, 0, 0, 0.18) inset,
+    0 0 16px 5px rgba(255, 255, 255, 0.1) inset,
+    0 9px 22px rgba(2, 5, 14, 0.6),
+    0 0 0 1px rgba(226, 192, 124, 0.42);
+  outline: none;
+}
+.pitch-magnet.is-empty {
+  background: rgba(255, 255, 255, 0.02) !important;
+  box-shadow: none !important;
+  border: 1.5px dashed rgba(255, 255, 255, 0.24);
+  cursor: default;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.pitch-magnet.is-empty .pitch-magnet-glass { display: none; }
+.pitch-magnet.is-empty:hover { transform: none; box-shadow: none !important; }
+.pitch-magnet-num {
+  font-family: 'Panchang', 'Clash Display', sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0;
+  /* tabular figures keep single/double digits the same width -> perfectly centered */
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  color: #ffffff;
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 3px rgba(2, 5, 14, 0.7);
+  min-width: 1ch;
+  text-align: center;
+  display: inline-block;
+}
+
+/* hover/focus tooltip with name · position · OVR · G/A */
+.pitch-magnet-tag {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 10px;
+  border-radius: var(--sl-radius-sm);
+  background: rgba(8, 12, 22, 0.92);
+  border: 1px solid var(--sl-line-strong);
+  box-shadow: var(--sl-shadow-2);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--sl-ease), transform 160ms var(--sl-ease);
+  white-space: nowrap;
+  z-index: 6;
+}
+.pitch-magnet-tag b { font-size: 12px; color: var(--sl-ink); }
+.pitch-magnet-tag i { font-style: normal; font-size: 10px; letter-spacing: 0.04em; color: var(--sl-ink-faint); }
+.pitch-magnet:hover .pitch-magnet-tag,
+.pitch-magnet:focus-visible .pitch-magnet-tag {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pitch-magnet-tag { transition: none; }
+}
+.pitch-name {
+  font-family: 'Satoshi', 'General Sans', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--sl-ink-dim);
+  white-space: nowrap;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  pointer-events: none;
+}
+.pitch-name.is-offen { color: var(--sl-ink-faint); font-weight: 600; }
+
+/* minimal strength chip (calm, in the unified pill language) */
+.widget-strength-pill {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 6px !important;
+  padding: 4px 10px !important;
+  border-radius: var(--sl-radius-pill) !important;
+  border: 1px solid var(--sl-line-strong) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  box-shadow: none !important;
+  color: var(--sl-ink-faint) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+}
+.widget-strength-pill b {
+  font-family: 'Panchang', 'Clash Display', sans-serif !important;
+  font-size: 14px !important;
+  letter-spacing: 0 !important;
+  color: var(--sl-ink) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pitch-magnet { transition: none; }
+}

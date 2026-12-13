@@ -16017,17 +16017,62 @@ body:has(.tx-bento-fullscreen) {
   color: #9fb3d6;
 }
 
+/* Nation flag + fit readout (replaces the plain text nation tag) */
+.topps-nation-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.topps-nation-tag b {
+  font: 800 10px/1 'Satoshi', sans-serif;
+  letter-spacing: 0.1em;
+  color: #e2e8f0;
+}
+
+.topps-nation-tag i {
+  font-style: normal;
+  font-size: 10px;
+  color: #9fb3d6;
+}
+
+.topps-flag {
+  display: block;
+  width: 22px;
+  aspect-ratio: 3 / 2;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  flex: none;
+}
+
+.topps-flag-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .topps-foil-orb {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 999px;
-  background: radial-gradient(circle at 35% 30%, #e8ff00 0%, #3b82f6 58%, #040c24 100%);
-  box-shadow: 0 0 10px rgba(232, 255, 0, 0.5);
+  background: radial-gradient(circle at 35% 30%, rgba(232, 255, 0, 0.8) 0%, #3b82f6 58%, #040c24 100%);
+  box-shadow: 0 0 6px rgba(232, 255, 0, 0.28);
 }
 
 .topps-flip-cue {
   font-weight: 700;
-  color: #e8ff00;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9fb3d6;
+}
+
+/* Quieter collector grid backdrop */
+.topps-hex-backdrop {
+  opacity: 0.55;
 }
 
 /* TOPPS BACK FACE */
@@ -17614,4 +17659,34 @@ body:has(.tx-bento-fullscreen) {
   .ml-stepper {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ==========================================================================
+   Real nation flags (flagcdn.com) with inline-SVG offline fallback.
+   The wrapper carries the context class (dw-flag-svg / fut-flag-svg /
+   topps-flag-svg) so existing size/radius rules apply; img + fallback fill it.
+   ========================================================================== */
+.sl-flag-wrap {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: rgba(4, 9, 20, 0.6);
+}
+.sl-flag-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.sl-flag-fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+.sl-flag-fallback > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }

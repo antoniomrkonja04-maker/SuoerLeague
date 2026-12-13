@@ -22,7 +22,7 @@
 param(
   [string]$PlanPath = "",
   [string]$BackupDir = "",
-  [string]$FifaDir = "D:\OnlineCareer\FIFA 16",
+  [string]$FifaDir = "D:\SuperLeague\FIFA 16",
   [string]$OutDir = "",
   [string]$FifaLibraryDll = "C:\Program Files (x86)\Fifa Master\Creation Master 16\FifaLibrary16.dll"
 )

@@ -9,7 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const MOD_ROOT = path.resolve(__dirname, '..');
 
-export const DEFAULT_FIFA16_DIR = 'D:\\OnlineCareer\\FIFA 16';
+export const DEFAULT_FIFA16_DIR = 'D:\\SuperLeague\\FIFA 16';
 export const DEFAULT_STATE_URL = 'http://127.0.0.1:3000/api/state';
 export const DEFAULT_BACKUP_DIR = path.join(MOD_ROOT, 'originals', 'db-backup');
 export const DEFAULT_PLAN_PATH = path.join(MOD_ROOT, 'db-sync', 'superleague-db-plan.json');

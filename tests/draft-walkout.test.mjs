@@ -84,21 +84,26 @@ test('walkout timeline is slower (settle >= 9000ms) and strictly increasing acro
   }
 });
 
-test('nation flags: known, german alias and monogram fallback are inline SVG without emojis', () => {
+test('nation flags: known + german alias use real flagcdn artwork with inline-SVG fallback; unknown falls back to monogram; no emojis', () => {
   const norway = renderNationFlagSvg('Norway');
   const german = renderNationFlagSvg('Deutschland');
   const unknown = renderNationFlagSvg('Atlantis');
-  for (const svg of [norway, german, unknown]) {
-    assert.match(svg, /^<svg /);
-    assert.equal(EMOJI_RE.test(svg), false);
+  for (const html of [norway, german, unknown]) {
+    assert.equal(EMOJI_RE.test(html), false);
   }
-  assert.match(norway, /#BA0C2F/);
-  assert.match(german, /#DD0000/);
+  // Real flag image (accurate artwork) + offline inline-SVG fallback
+  assert.match(norway, /flagcdn\.com\/w80\/no\.png/);
+  assert.match(german, /flagcdn\.com\/w80\/de\.png/);
+  assert.match(norway, /<svg /);
+  assert.match(german, /<svg /);
+  assert.match(norway, /sl-flag-fallback/);
+  // Unknown nation -> inline monogram SVG
+  assert.match(unknown, /^<svg /);
   assert.match(unknown, /ATL/);
   assert.match(renderNationFlagSvg(''), /INT/);
 });
 
-test('buildDraftWalkoutHtml renders Squad-Hub front + 3D flippable back card, #shirtNumber, 6 stat bars and LIVE WALKOUT pill', () => {
+test('buildDraftWalkoutHtml renders Squad-Hub front + 3D flippable back card, no shirt number, 6 stat bars and LIVE WALKOUT pill', () => {
   const html = buildDraftWalkoutHtml(pick2, star, team, null, {
     shirtNumber: 9,
     broadcastBy: 'Admin',
@@ -111,8 +116,9 @@ test('buildDraftWalkoutHtml renders Squad-Hub front + 3D flippable back card, #s
   assert.match(html, /dw-sq-face is-back/);
   assert.match(html, /dw-sq-mini-stats/);
   assert.match(html, /data-dw-flip/);
-  assert.match(html, /dw-sq-shirt">#9</);
-  assert.match(html, /dw-clue-shirt-badge"><small>TRIKOT<\/small><b>#9<\/b>/);
+  assert.equal(html.includes('dw-sq-shirt'), false, 'Shirt number tag removed from walkout card');
+  assert.equal(html.includes('dw-clue-shirt-badge'), false, 'Shirt tease badge removed from club clue');
+  assert.equal(html.includes('TRIKOT'), false, 'No TRIKOT label anywhere in the walkout');
   assert.equal(html.includes('dw-fut-shield'), false, 'Should use Squad-Hub card, not legacy FUT shield');
 
   assert.match(html, /sl-player-portrait/);
@@ -152,7 +158,8 @@ test('buildDraftWalkoutHtml renders Squad-Hub front + 3D flippable back card, #s
   assert.match(wonderkidHtml, /data-tier="wonderkid"/);
   assert.match(wonderkidHtml, /is-wonderkid/);
   assert.match(wonderkidHtml, /WUNDERKIND/);
-  assert.match(wonderkidHtml, /#19/);
+  assert.match(wonderkidHtml, /POT 95/);
+  assert.equal(wonderkidHtml.includes('#19'), false, 'Shirt number no longer rendered in walkout');
   assert.equal(EMOJI_RE.test(wonderkidHtml), false);
 });
 

@@ -626,7 +626,7 @@
 .fut-card-face {
   position: absolute;
   inset: 0;
-  border-radius: 15px 15px 21px 21px;
+  border-radius: 13px 13px 17px 17px;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   overflow: hidden;
@@ -634,10 +634,10 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 7px 8px 7px;
-  border: 1.5px solid rgba(148, 184, 255, 0.38);
+  border: 1px solid rgba(148, 184, 255, 0.26);
   box-shadow:
-    0 14px 30px rgba(2, 6, 18, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    0 12px 26px rgba(2, 6, 18, 0.66),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .fut-card-back {
@@ -681,12 +681,11 @@
   background:
     radial-gradient(95% 70% at var(--holo-x, 50%) var(--holo-y, 28%), rgba(56, 189, 248, 0.34) 0%, rgba(244, 114, 182, 0.24) 34%, rgba(234, 179, 8, 0.26) 62%, rgba(8, 12, 28, 0.97) 100%),
     linear-gradient(155deg, #131c3d 0%, #090d1f 52%, #1d1236 100%);
-  border: 1.5px solid rgba(253, 224, 71, 0.88);
+  border: 1px solid rgba(253, 224, 71, 0.55);
   box-shadow:
-    0 16px 36px rgba(2, 5, 16, 0.82),
-    0 0 24px rgba(56, 189, 248, 0.34),
-    0 0 38px rgba(244, 114, 182, 0.22),
-    inset 0 0 18px rgba(253, 224, 71, 0.24);
+    0 14px 30px rgba(2, 5, 16, 0.78),
+    0 0 16px rgba(56, 189, 248, 0.16),
+    inset 0 0 14px rgba(253, 224, 71, 0.12);
 }
 
 .fut-holo-foil {
@@ -698,26 +697,25 @@
 }
 
 .fut-card.is-holo-90 .fut-holo-foil {
-  opacity: 1;
+  opacity: 0.55;
   background:
     conic-gradient(
       from var(--holo-angle, 128deg) at var(--holo-x, 50%) var(--holo-y, 40%),
-      rgba(56, 189, 248, 0.32),
-      rgba(253, 224, 71, 0.36),
-      rgba(244, 114, 182, 0.34),
-      rgba(52, 211, 153, 0.3),
-      rgba(167, 139, 250, 0.34),
-      rgba(56, 189, 248, 0.32)
+      rgba(56, 189, 248, 0.16),
+      rgba(253, 224, 71, 0.18),
+      rgba(244, 114, 182, 0.14),
+      rgba(52, 211, 153, 0.12),
+      rgba(167, 139, 250, 0.16),
+      rgba(56, 189, 248, 0.16)
     ),
     repeating-linear-gradient(
       118deg,
       rgba(255, 255, 255, 0) 0px,
       rgba(255, 255, 255, 0) 5px,
-      rgba(255, 255, 255, 0.085) 6px,
+      rgba(255, 255, 255, 0.05) 6px,
       rgba(255, 255, 255, 0) 7px
     );
-  mix-blend-mode: color-dodge;
-  animation: futHoloIridescence 6.5s linear infinite alternate;
+  mix-blend-mode: screen;
 }
 
 .fut-card.is-holo-90 .fut-card-face::after {
@@ -728,14 +726,20 @@
   z-index: 3;
   background: linear-gradient(
     115deg,
-    transparent 38%,
-    rgba(255, 255, 255, 0.22) 47%,
-    rgba(253, 224, 71, 0.28) 50%,
-    rgba(56, 189, 248, 0.24) 53%,
-    transparent 62%
+    transparent 40%,
+    rgba(255, 255, 255, 0.1) 47%,
+    rgba(253, 224, 71, 0.12) 50%,
+    rgba(56, 189, 248, 0.1) 53%,
+    transparent 60%
   );
   transform: translateX(-28%) rotate(8deg);
-  animation: futHoloSweep 5.2s ease-in-out infinite;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+.fut-card.is-holo-90:hover .fut-card-face::after {
+  opacity: 1;
+  animation: futHoloSweep 3.6s ease-in-out infinite;
 }
 
 @keyframes futHoloIridescence {
@@ -833,8 +837,8 @@
   margin: -1px -3px 0;
   height: auto;
   border-radius: 5px;
-  background: rgba(5, 10, 22, 0.45);
-  border: 1px solid rgba(253, 224, 71, 0.35);
+  background: rgba(5, 10, 22, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #ffffff;
   font: 900 17px/1 var(--font-display, 'Space Grotesk', sans-serif);
   letter-spacing: -0.03em;
@@ -855,9 +859,15 @@
 }
 
 .fut-pos-code {
-  font: 800 9.5px/1 var(--font-display, 'Space Grotesk', sans-serif);
-  letter-spacing: 0.08em;
-  color: #fde047;
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 6px;
+  border-radius: 5px;
+  background: rgba(4, 9, 20, 0.6);
+  border: 1px solid rgba(148, 184, 255, 0.22);
+  font: 800 9px/1 var(--font-display, 'Space Grotesk', sans-serif);
+  letter-spacing: 0.12em;
+  color: #e2e8f0;
   text-transform: uppercase;
 }
 
@@ -866,14 +876,38 @@
   color: #cbd5e1;
 }
 
+/* Crown right column: tier chip / slot role + nation flag */
+.fut-crown-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.fut-flag {
+  display: block;
+  width: 24px;
+  aspect-ratio: 3 / 2;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.fut-flag-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .fut-holo-chip {
   padding: 2px 5px;
   border-radius: 99px;
-  background: linear-gradient(90deg, #fde047, #38bdf8, #f472b6);
+  background: linear-gradient(90deg, rgba(253, 224, 71, 0.9), rgba(186, 230, 253, 0.85));
   color: #030712;
   font: 900 7.5px/1 var(--font-display, 'Space Grotesk', sans-serif);
   letter-spacing: 0.08em;
-  box-shadow: 0 0 10px rgba(253, 224, 71, 0.5);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 .fut-card-front .squad-slot-role {
@@ -1228,3 +1262,546 @@
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   PLAYER CARD v2 — PlayerCard.tsx port (shared: Squad Hub + TransferHub)
+   Frame + rail (metal rating / position / rule / crest+flag) + portrait +
+   nameplate; back = header + attribute bars + season/value panels + actions.
+   Design philosophy: Panchang numerals, gold/steel accents, hairlines, calm.
+   ========================================================================== */
+.pc-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  padding: 9px 10px 8px;
+  border-radius: inherit;
+}
+.pc-deco {
+  position: absolute;
+  inset: 4px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(2, 5, 14, 0.5);
+}
+.pc-deco::before,
+.pc-deco::after {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.pc-deco::before { inset: 6px; }
+.pc-deco::after { inset: 11px; border-color: rgba(255, 255, 255, 0.03); }
+
+.pc-main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 7px;
+}
+.pc-rail {
+  width: 46px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-top: 2px;
+}
+.pc-rating {
+  font-family: 'Panchang', 'Clash Display', sans-serif;
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #ffffff;
+}
+.pc-rating.is-range {
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.pc-rating.sm { font-size: 16px; }
+.pc-metal {
+  background: linear-gradient(180deg, #ffffff 0%, #dfe7f2 34%, #9db1c9 58%, #eef3fa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 2px rgba(2, 5, 14, 0.6));
+}
+/* NOTE: background-image (not the background shorthand!) so the
+   background-clip:text from .pc-metal is not reset to border-box. */
+.is-gold-rare .pc-metal,
+.topps-flip-card.is-icon .pc-metal,
+.topps-flip-card.is-chrome .pc-metal {
+  background-image: linear-gradient(180deg, #fff8e1 0%, #f0d49a 40%, #c99b3f 70%, #ffe9b0 100%);
+}
+.is-holo-90 .pc-metal {
+  background-image: linear-gradient(180deg, #ffffff 0%, #bff3ff 35%, #ffd9ec 65%, #ffffff 100%);
+}
+.pc-pos {
+  font-family: 'Panchang', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--sl-steel, #8fb0d4);
+  text-transform: uppercase;
+}
+.pc-pot {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+.pc-holo-chip {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(253, 224, 71, 0.85), rgba(186, 230, 253, 0.8));
+  color: #030712;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.pc-holo-corner { position: absolute; top: 6px; left: 6px; z-index: 4; }
+.is-pitch-card .pc-holo-corner { display: none; }
+.pc-rule {
+  width: 72%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--club-accent-rgb, 226, 192, 124), 0.6), transparent);
+}
+.pc-emblems {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  margin-top: 2px;
+}
+.pc-crest { display: inline-flex; width: 26px; height: 26px; }
+.pc-crest.sm { width: 20px; height: 20px; }
+.pc-initials {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sl-line-strong, rgba(255, 255, 255, 0.14));
+  font-family: 'Panchang', sans-serif;
+  font-weight: 800;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--sl-ink, #f4f7fc);
+}
+.pc-initials.sm { width: 20px; height: 20px; font-size: 8px; border-radius: 6px; }
+.pc-flagwrap {
+  display: block;
+  width: 24px;
+  aspect-ratio: 3 / 2;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.pc-flagwrap.sm { width: 20px; }
+.pc-flag-svg { display: block; width: 100%; height: 100%; }
+
+.pc-portrait {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.pc-portrait .sl-player-portrait {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.pc-portrait .sl-player-portrait-img { object-fit: contain; object-position: bottom center; }
+
+.pc-nameplate {
+  margin-top: 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pc-name-first {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--sl-ink-dim, #aebdd2);
+  text-transform: uppercase;
+}
+.pc-name-last {
+  font-family: 'Panchang', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.05;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pc-sub {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+.pc-minirow {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 5px;
+}
+.pc-minirow span { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.pc-minirow i {
+  font-style: normal;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+.pc-minirow b {
+  font-family: 'Panchang', sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--sl-ink, #f4f7fc);
+}
+.pc-corner-tag { position: absolute; top: 4px; right: 4px; z-index: 4; }
+.pc-scout-tag {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: rgba(8, 12, 22, 0.8);
+  border: 1px solid var(--sl-line-strong, rgba(255, 255, 255, 0.14));
+  color: var(--sl-ink-dim, #aebdd2);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.pc-scout-tag.is-known {
+  color: var(--sl-live, #e8ff00);
+  border-color: rgba(232, 255, 0, 0.35);
+}
+
+/* ---- Back face ---- */
+.pc-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.pc-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pc-id b {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sl-ink, #f4f7fc);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pc-id small {
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--sl-ink-faint, #7c8ba1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pc-label {
+  margin-top: 5px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+.pc-bars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  margin-top: 3px;
+}
+.pc-bars .fut-stat-bar-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px;
+  align-items: center;
+}
+.pc-bars .fut-stat-bar-row i {
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+.pc-bars .fut-stat-bar-row b {
+  font-family: 'Panchang', sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--sl-ink, #f4f7fc);
+}
+.pc-bars .fut-stat-bar-track { height: 3px; }
+.pc-seasons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 3px;
+  flex: 1;
+}
+.pc-season-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 4px;
+}
+.pc-season-cell b {
+  font-family: 'Panchang', sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--sl-ink, #f4f7fc);
+  font-variant-numeric: tabular-nums;
+}
+.pc-season-cell i {
+  font-style: normal;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+.pc-meta {
+  margin-top: 4px;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+.pc-extras {
+  margin-top: auto;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  padding-top: 5px;
+}
+/* rating wrappers & Vollprofil pill (outer class kept test-exact) */
+.squad-slot-ovr-btn,
+.squad-player-rating { display: inline-flex; }
+.pc-extras .squad-slot-ovr-btn {
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sl-gold, #e2c07c);
+  border: 1px solid var(--sl-gold-line, rgba(226, 192, 124, 0.34));
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: rgba(226, 192, 124, 0.08);
+}
+
+/* ---- Scale variants ---- */
+.is-pitch-card .pc-frame { padding: 6px 7px; }
+.is-pitch-card .pc-rail { width: 34px; }
+.is-pitch-card .pc-rating { font-size: 19px; }
+.is-pitch-card .pc-rating.sm { font-size: 12px; }
+.is-pitch-card .pc-name-first { display: none; }
+.is-pitch-card .pc-name-last { font-size: 11px; }
+.is-pitch-card .pc-sub { font-size: 7px; }
+.is-pitch-card .pc-label { font-size: 7px; margin-top: 3px; }
+.is-pitch-card .pc-season-cell b { font-size: 10px; }
+.is-pitch-card .pc-season-cell i { font-size: 6.5px; }
+.is-pitch-card .pc-meta { display: none; }
+.is-pitch-card .pc-scout-tag { font-size: 6.5px; padding: 2px 5px; }
+.is-bench-card .pc-rating { font-size: 26px; }
+
+/* ---- Card surface texture & gloss (generated asset + CSS sheen) ----
+   Subtle generated ribbon texture under all card content + diagonal
+   gloss sweep; screen blend keeps it calm and high-gloss, never cluttered. */
+.pc-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    url('/assets/textures/card-gloss.jpg'),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.05) 0%, transparent 38%, transparent 62%, rgba(170, 205, 255, 0.04) 82%, rgba(255, 255, 255, 0.06) 100%);
+  background-size: cover, 100% 100%;
+  background-position: center 30%, center;
+  mix-blend-mode: screen;
+  opacity: 0.14;
+}
+.pc-main, .pc-nameplate, .pc-minirow, .pc-head, .pc-label, .pc-bars, .pc-seasons, .pc-meta, .pc-extras {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Card v2.1: fit ring, OVR pill over portrait, holo foil boost ---- */
+.pc-fit-ring {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+.pc-fit-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.pc-fit-ring .ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.12);
+  stroke-width: 2.5;
+}
+.pc-fit-ring .ring-val {
+  fill: none;
+  stroke: var(--sl-gold, #e2c07c);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(226, 192, 124, 0.4));
+}
+.pc-fit-ring b {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Panchang', sans-serif;
+  font-weight: 700;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--sl-ink, #f4f7fc);
+  font-variant-numeric: tabular-nums;
+}
+/* three-digit values ("100") get an extra size tier so they never squeeze */
+.pc-fit-ring.is-n3 b {
+  font-size: 7px;
+  letter-spacing: -0.05em;
+}
+.is-pitch-card .pc-fit-ring { width: 18px; height: 18px; }
+.is-pitch-card .pc-fit-ring b { font-size: 7px; }
+
+/* floating OVR pill over the portrait (PlayerCard reference design) */
+/* Pill anchored flush to the card's inner left edge (over the rail base),
+   per reference design — offsets compensate rail width + frame padding. */
+.pc-portrait > .squad-slot-ovr-btn,
+.pc-portrait > .squad-player-rating,
+.pc-ovr-pill {
+  position: absolute;
+  left: -53px;
+  bottom: 8px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 10px;
+  background: rgba(6, 10, 22, 0.72);
+  border: 1px solid var(--sl-line-strong, rgba(255, 255, 255, 0.14));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(2, 5, 14, 0.45);
+  cursor: pointer;
+}
+.pc-portrait .pc-rating { font-size: 20px; }
+.pc-portrait .pc-rating.is-range { font-size: 14px; }
+.pc-ovr-pill small {
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sl-ink-faint, #7c8ba1);
+}
+.is-pitch-card .pc-portrait > .squad-slot-ovr-btn {
+  left: -41px;
+  bottom: 4px;
+  padding: 2px 6px;
+}
+.is-pitch-card .pc-portrait .pc-rating { font-size: 14px; }
+
+/* Holo foil: stronger iridescence + slow drift for 90+ cards (HoloCard spirit) */
+.fut-card.is-holo-90 .fut-holo-foil,
+.topps-flip-card.is-holo-90 .fut-holo-foil {
+  opacity: 0.5;
+  mix-blend-mode: color-dodge;
+  background:
+    radial-gradient(circle at var(--holo-x, 50%) var(--holo-y, 35%), rgba(255, 255, 255, 0.26), transparent 42%),
+    conic-gradient(
+      from var(--holo-angle, 140deg) at var(--holo-x, 50%) var(--holo-y, 40%),
+      rgba(56, 189, 248, 0.3),
+      rgba(253, 224, 71, 0.32),
+      rgba(244, 114, 182, 0.28),
+      rgba(52, 211, 153, 0.26),
+      rgba(167, 139, 250, 0.3),
+      rgba(56, 189, 248, 0.3)
+    );
+  animation: pcHoloDrift 9s ease-in-out infinite alternate;
+}
+@keyframes pcHoloDrift {
+  from { filter: hue-rotate(0deg); }
+  to { filter: hue-rotate(26deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fut-card.is-holo-90 .fut-holo-foil,
+  .topps-flip-card.is-holo-90 .fut-holo-foil { animation: none !important; }
+}
+/* small emblems on pitch cards fill the rail gap between ring and pill */
+.is-pitch-card .pc-crest { width: 18px; height: 18px; }
+.is-pitch-card .pc-flagwrap { width: 18px; }
+/* ---- Fit unit: percent label above the circular gauge (no inner numeral) ---- */
+.pc-fit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+.pc-fit > b {
+  font-family: 'Panchang', sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--sl-ink, #f4f7fc);
+  font-variant-numeric: tabular-nums;
+}
+.is-pitch-card .pc-fit > b { font-size: 8.5px; }
+.is-pitch-card .pc-fit .pc-fit-ring { width: 18px; height: 18px; }

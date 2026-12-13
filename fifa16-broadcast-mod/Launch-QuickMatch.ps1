@@ -28,7 +28,7 @@ param(
     [int]$Difficulty = 3,
     [int]$Stadium = 0,
     [string]$Locale = "eng,us",
-    [string]$FifaDir = "D:\OnlineCareer\FIFA 16",
+    [string]$FifaDir = "D:\SuperLeague\FIFA 16",
     [switch]$NavSkip,
     [switch]$NoLaunch,
     [switch]$Restore
