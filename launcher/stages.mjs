@@ -12,13 +12,18 @@ export const STAGE_LABELS = {
   ready: 'Bereit',
 };
 
+// Any HTTP answer means "a webapp server occupies the port" — even when an
+// older build without /api/version responds with 404/405. Only connection
+// failures count as "not running".
 function probeWebapp(webappUrl, fetchImpl, timeoutMs = 2500) {
   const fetchFn = fetchImpl || globalThis.fetch;
   return fetchFn(`${webappUrl.replace(/\/+$/, '')}/api/version`, {
     signal: AbortSignal.timeout(timeoutMs),
   }).then(
-    (res) => (res.ok ? res.json().then((body) => ({ ok: true, body })) : { ok: false, status: res.status }),
-    (error) => ({ ok: false, error: String(error?.message || error) }),
+    (res) => res.json()
+      .then((body) => ({ ok: res.ok, responded: true, status: res.status, body: res.ok ? body : null }))
+      .catch(() => ({ ok: res.ok, responded: true, status: res.status, body: null })),
+    (error) => ({ ok: false, responded: false, error: String(error?.message || error) }),
   );
 }
 
@@ -83,8 +88,13 @@ export function createStageRunner(ctx = {}) {
 
   async function runServerStage() {
     const probe = await probeWebapp(webappUrl, fetchImpl);
-    if (probe.ok) {
-      return { ok: true, started: false, line: 'Server läuft bereits.', body: probe.body };
+    if (probe.responded) {
+      return {
+        ok: true,
+        started: false,
+        line: probe.ok ? 'Server läuft bereits.' : 'Server läuft bereits (ältere Server-Version).',
+        body: probe.body,
+      };
     }
     if (!repoDir) {
       return { ok: false, line: 'Server nicht erreichbar und kein Repository konfiguriert.' };
@@ -94,6 +104,12 @@ export function createStageRunner(ctx = {}) {
     }
     const started = await spawnServer(repoDir, webappUrl);
     if (!started?.ok) {
+      // Port occupied by something that did not answer our probe: re-probe
+      // once with a plain root request before giving up.
+      const retry = await probeWebapp(webappUrl, fetchImpl, 1500);
+      if (retry.responded) {
+        return { ok: true, started: false, line: 'Server läuft bereits (fremder Prozess auf dem Port).', body: retry.body };
+      }
       return { ok: false, line: `Serverstart fehlgeschlagen: ${started?.error || 'unbekannt'}` };
     }
     const ready = await waitForServer(webappUrl, fetchImpl);

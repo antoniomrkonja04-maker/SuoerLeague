@@ -117,7 +117,12 @@ async function startWebappServerInProcess(repoDir, webappUrl) {
 
 function stopWebappServerInProcess() {
   if (httpServer) {
-    try { httpServer.close(); } catch { /* ignore */ }
+    try {
+      // Force-close keep-alive/SSE connections so the port frees immediately
+      // (plain close() waits for open connections → EADDRINUSE on restart).
+      if (typeof httpServer.closeAllConnections === 'function') httpServer.closeAllConnections();
+      httpServer.close();
+    } catch { /* ignore */ }
     httpServer = null;
     serverStartedByLauncher = false;
   }
