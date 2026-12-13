@@ -71,7 +71,7 @@ function mountSingleToppsFlipCard(root, options = {}) {
     const rotX = tiltX;
     inner.style.transform = `scale(${scale.toFixed(4)}) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
 
-    const glareBg = `radial-gradient(circle at ${glareX.toFixed(1)}% ${glareY.toFixed(1)}%, rgba(255,255,255,${(glareAlpha * 1.15).toFixed(3)}) 0%, rgba(232,255,0,${(glareAlpha * 0.35).toFixed(3)}) 28%, transparent 66%)`;
+    const glareBg = `radial-gradient(circle at ${glareX.toFixed(1)}% ${glareY.toFixed(1)}%, rgba(255,255,255,${(glareAlpha * 1.15).toFixed(3)}) 0%, rgba(226,192,124,${(glareAlpha * 0.35).toFixed(3)}) 28%, transparent 66%)`;
     if (frontGlare) frontGlare.style.background = glareBg;
     if (backGlare) backGlare.style.background = glareBg;
   }

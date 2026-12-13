@@ -14529,10 +14529,10 @@ body[data-state="app"] .app-shell {
 .magic-bento {
   --mb-surface: linear-gradient(165deg, rgba(10, 24, 58, 0.94) 0%, rgba(4, 9, 22, 0.96) 100%);
   --mb-edge: rgba(148, 184, 255, 0.18);
-  --mb-highlight: rgba(232, 255, 0, 0.14);
+  --mb-highlight: rgba(226, 192, 124, 0.14);
   --mb-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.88), 0 8px 18px -12px rgba(2, 6, 20, 0.72);
-  --mb-glow-rgb: 232, 255, 0;
-  --mb-radius: 18px;
+  --mb-glow-rgb: 226, 192, 124;
+  --mb-radius: 14px;
   --mb-spot-size: 340px;
   --mb-border-size: 255px;
   --mb-glow-alpha: 0.92;
@@ -14637,7 +14637,7 @@ body[data-state="app"] .app-shell {
     radial-gradient(
       var(--mb-border-size) circle at var(--mb-x, -1000px) var(--mb-y, -1000px),
       rgba(var(--mb-glow-rgb), calc(var(--mb-glow-alpha) * var(--mb-near, 0))),
-      rgba(37, 99, 235, calc(0.45 * var(--mb-near, 0))) 48%,
+      rgba(95, 135, 184, calc(0.45 * var(--mb-near, 0))) 48%,
       transparent 76%
     );
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -14660,7 +14660,7 @@ body[data-state="app"] .app-shell {
   font: 700 10px/1.2 'Satoshi', sans-serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #e8ff00;
+  color: var(--sl-gold, #e2c07c);
 }
 
 .magic-bento__title {
@@ -14762,10 +14762,10 @@ body[data-state="app"] .app-shell {
   align-items: center;
   gap: 6px;
   padding: 6px 11px;
-  border-radius: 9px;
-  border: 1px solid rgba(232, 255, 0, 0.34);
+  border-radius: 10px;
+  border: 1px solid rgba(226, 192, 124, 0.4);
   background: rgba(8, 18, 42, 0.78);
-  color: #e8ff00;
+  color: var(--sl-gold, #e2c07c);
   font: 700 11px/1 'Satoshi', sans-serif;
   cursor: pointer;
   white-space: nowrap;
@@ -14773,8 +14773,8 @@ body[data-state="app"] .app-shell {
 }
 
 .sl-widget-expand-btn:hover {
-  background: rgba(232, 255, 0, 0.16);
-  border-color: #e8ff00;
+  background: rgba(226, 192, 124, 0.14);
+  border-color: var(--sl-gold, #e2c07c);
 }
 
 /* WarpCarousel Stage */
@@ -14822,9 +14822,9 @@ body[data-state="app"] .app-shell {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  border: 1px solid rgba(232, 255, 0, 0.38);
+  border: 1px solid rgba(226, 192, 124, 0.42);
   background: rgba(3, 8, 22, 0.78);
-  color: #e8ff00;
+  color: var(--sl-gold, #e2c07c);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -14832,7 +14832,7 @@ body[data-state="app"] .app-shell {
 }
 
 .sl-warp-mini-arrow:hover {
-  background: #e8ff00;
+  background: var(--sl-gold, #e2c07c);
   color: #03060d;
 }
 
@@ -14874,7 +14874,7 @@ body[data-state="app"] .app-shell {
 }
 
 .sl-scouts-metrics strong.is-alert {
-  color: #ff4d6d;
+  color: #e05c74;
 }
 
 .sl-scouts-preview-list {
@@ -14899,9 +14899,9 @@ body[data-state="app"] .app-shell {
 .sl-fog-pill {
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgba(232, 255, 0, 0.14);
-  border: 1px solid rgba(232, 255, 0, 0.42);
-  color: #e8ff00;
+  background: rgba(226, 192, 124, 0.12);
+  border: 1px solid rgba(226, 192, 124, 0.42);
+  color: var(--sl-gold, #e2c07c);
   font: 700 11px/1 'Satoshi', sans-serif;
   white-space: nowrap;
 }
@@ -14954,14 +14954,14 @@ body[data-state="app"] .app-shell {
 }
 
 .sl-need-row:hover {
-  border-color: #e8ff00;
+  border-color: var(--sl-gold, #e2c07c);
   transform: translateX(2px);
 }
 
-.sl-need-row.is-critical strong { color: #ff4d6d; }
-.sl-need-row.is-high strong { color: #ff8a4c; }
-.sl-need-row.is-medium strong { color: #e8ff00; }
-.sl-need-row.is-optimal strong { color: #4ade80; }
+.sl-need-row.is-critical strong { color: #e05c74; }
+.sl-need-row.is-high strong { color: #d98a5f; }
+.sl-need-row.is-medium strong { color: var(--sl-gold, #e2c07c); }
+.sl-need-row.is-optimal strong { color: var(--sl-steel, #8fb0d4); }
 
 .sl-radar-preview {
   display: flex;
@@ -14985,16 +14985,17 @@ body[data-state="app"] .app-shell {
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(37, 99, 235, 0.32);
-  color: #93c5fd;
+  background: var(--sl-steel-soft, rgba(143, 176, 212, 0.14));
+  color: var(--sl-steel, #8fb0d4);
   margin-left: 4px;
 }
 
 .sl-radar-row em {
   font-style: normal;
-  color: #e8ff00;
+  color: var(--sl-gold, #e2c07c);
   font-weight: 600;
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Youth & Negotiations Bento Sub-Layouts */
@@ -15408,16 +15409,16 @@ body[data-state="app"] .app-shell {
 .sp-heat-node:hover .sp-heat-core,
 .sp-heat-node:focus-visible .sp-heat-core,
 .sp-heat-node.is-selected .sp-heat-core {
-  border-color: #e8ff00;
+  border-color: var(--sl-gold, #e2c07c);
   background: radial-gradient(
     circle at 38% 30%,
-    color-mix(in srgb, var(--heat-color) 62%, rgba(232, 255, 0, 0.25)) 0%,
+    color-mix(in srgb, var(--heat-color) 62%, rgba(226, 192, 124, 0.25)) 0%,
     color-mix(in srgb, var(--heat-color) 32%, rgba(8, 22, 54, 0.72)) 78%,
     rgba(4, 10, 26, 0.55) 100%
   );
   box-shadow:
-    0 0 0 3px rgba(232, 255, 0, 0.42),
-    0 0 38px color-mix(in srgb, var(--heat-color) 82%, transparent),
+    0 0 0 2px rgba(226, 192, 124, 0.4),
+    0 0 34px color-mix(in srgb, var(--heat-color) 70%, transparent),
     0 14px 28px rgba(0, 0, 0, 0.65);
 }
 
@@ -15501,8 +15502,8 @@ body[data-state="app"] .app-shell {
   width: 170px;
   height: 8px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #08a47a 0%, #16d68a 24%, #d8ff12 50%, #ffa416 74%, #ff1844 100%);
-  box-shadow: 0 0 12px rgba(232, 255, 0, 0.24);
+  background: linear-gradient(90deg, #28405f 0%, #5f87b8 24%, #e2c07c 55%, #d98a5f 78%, #d64454 100%);
+  box-shadow: 0 0 12px rgba(226, 192, 124, 0.2);
 }
 
 .sp-leg-stops {
@@ -15520,7 +15521,7 @@ body[data-state="app"] .app-shell {
 .sp-pitch-interaction-hint {
   font-size: 12px;
   font-weight: 600;
-  color: #e8ff00;
+  color: var(--sl-gold, #e2c07c);
 }
 
 /* ============================================================================

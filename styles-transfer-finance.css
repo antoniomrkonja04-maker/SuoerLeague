@@ -1,7 +1,7 @@
 /* ============================================================================
    TRANSFERHUB & FINANCE WIDGET OVERHAUL
    Superdesign.dev Dark-Glass + Motion Primitives + ReactBits Spotlight Craft
-   Identity: Obsidian (#030816) · Deep Cobalt (#0b2252) · Neon Volt (#e8ff00)
+   Identity: Obsidian (#030816) · Deep Cobalt (#0b2252) · Neon Volt (#e2c07c)
    ============================================================================ */
 
 :root {
@@ -9,11 +9,11 @@
   --tf-surface-soft: rgba(7, 16, 38, 0.72);
   --tf-hairline: rgba(148, 184, 255, 0.12);
   --tf-hairline-strong: rgba(148, 184, 255, 0.22);
-  --tf-cobalt: #2563eb;
-  --tf-cobalt-bright: #38bdf8;
-  --tf-volt: #e8ff00;
-  --tf-volt-mid: #c4e600;
-  --tf-amber: #f59e0b;
+  --tf-cobalt: #5f87b8;
+  --tf-cobalt-bright: #8fb0d4;
+  --tf-volt: #e2c07c;
+  --tf-volt-mid: #cfa963;
+  --tf-amber: #d9a441;
   --tf-text-primary: #f8fafc;
   --tf-text-secondary: #94a3b8;
   --tf-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -28,7 +28,7 @@
 .tf-hub-page .neg-list-column,
 .tf-hub-page .sl-scouts-preview-list {
   scrollbar-width: thin;
-  scrollbar-color: rgba(56, 189, 248, 0.34) rgba(3, 8, 22, 0.65);
+  scrollbar-color: rgba(143, 176, 212, 0.34) rgba(3, 8, 22, 0.65);
 }
 
 .tf-scroll-surface::-webkit-scrollbar,
@@ -51,13 +51,13 @@
 .tf-finance-page .standings-scroll::-webkit-scrollbar-thumb,
 .tf-hub-page .neg-list-column::-webkit-scrollbar-thumb,
 .tf-hub-page .sl-scouts-preview-list::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(56, 189, 248, 0.42), rgba(37, 99, 235, 0.55));
+  background: linear-gradient(180deg, rgba(143, 176, 212, 0.42), rgba(95, 135, 184, 0.55));
   border-radius: 999px;
 }
 
 .tf-scroll-surface::-webkit-scrollbar-thumb:hover,
 .tf-finance-page .standings-scroll::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, rgba(232, 255, 0, 0.65), rgba(56, 189, 248, 0.72));
+  background: linear-gradient(180deg, rgba(226, 192, 124, 0.65), rgba(143, 176, 212, 0.72));
 }
 
 /* ============================================================================
@@ -127,10 +127,10 @@
 
 .tf-kpi-tile:hover {
   transform: translateY(-2px);
-  border-color: rgba(232, 255, 0, 0.36);
+  border-color: rgba(226, 192, 124, 0.36);
   box-shadow:
     0 22px 44px -16px rgba(0, 0, 0, 0.78),
-    0 0 24px -10px rgba(56, 189, 248, 0.24),
+    0 0 24px -10px rgba(143, 176, 212, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
@@ -142,8 +142,8 @@
   opacity: 0;
   background: radial-gradient(
     240px circle at var(--spot-x, 50%) var(--spot-y, 20%),
-    rgba(232, 255, 0, 0.15) 0%,
-    rgba(56, 189, 248, 0.12) 38%,
+    rgba(226, 192, 124, 0.15) 0%,
+    rgba(143, 176, 212, 0.12) 38%,
     transparent 72%
   );
   transition: opacity 220ms ease;
@@ -176,7 +176,7 @@
 }
 
 .tf-kpi-tile.is-cyan::after {
-  background: linear-gradient(90deg, transparent, #22d3ee, transparent);
+  background: linear-gradient(90deg, transparent, #7fa3c9, transparent);
 }
 
 .tf-kpi-tile.is-amber::after {
@@ -215,21 +215,21 @@
 }
 
 .tf-kpi-pill.is-cobalt {
-  color: #bae6fd;
-  border-color: rgba(56, 189, 248, 0.36);
-  background: rgba(37, 99, 235, 0.22);
+  color: #bfd3e8;
+  border-color: rgba(143, 176, 212, 0.36);
+  background: rgba(95, 135, 184, 0.22);
 }
 
 .tf-kpi-pill.is-volt {
-  color: #f4ff81;
-  border-color: rgba(232, 255, 0, 0.36);
-  background: rgba(232, 255, 0, 0.12);
+  color: #ecd9ac;
+  border-color: rgba(226, 192, 124, 0.36);
+  background: rgba(226, 192, 124, 0.12);
 }
 
 .tf-kpi-pill.is-amber {
-  color: #fde68a;
-  border-color: rgba(245, 158, 11, 0.42);
-  background: rgba(245, 158, 11, 0.16);
+  color: #ecd9ac;
+  border-color: rgba(217, 164, 65, 0.42);
+  background: rgba(217, 164, 65, 0.16);
 }
 
 .tf-kpi-value {
@@ -314,7 +314,7 @@
   font-variant-numeric: tabular-nums;
   color: #f8fafc;
   background: rgba(11, 34, 82, 0.72);
-  border: 1px solid rgba(232, 255, 0, 0.32);
+  border: 1px solid rgba(226, 192, 124, 0.32);
 }
 
 .tf-split-bar-wrap {
@@ -373,12 +373,12 @@
 
 .tf-split-dot.is-cobalt {
   background: var(--tf-cobalt-bright);
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+  box-shadow: 0 0 10px rgba(143, 176, 212, 0.7);
 }
 
 .tf-split-dot.is-volt {
   background: var(--tf-volt);
-  box-shadow: 0 0 10px rgba(232, 255, 0, 0.75);
+  box-shadow: 0 0 10px rgba(226, 192, 124, 0.75);
 }
 
 .tf-split-bar-track {
@@ -403,14 +403,14 @@
 
 .tf-split-seg.is-transfer {
   border-radius: 999px 0 0 999px;
-  background: linear-gradient(90deg, #1d4ed8 0%, #38bdf8 100%);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  background: linear-gradient(90deg, #1d4ed8 0%, #8fb0d4 100%);
+  box-shadow: 0 0 14px rgba(143, 176, 212, 0.35);
 }
 
 .tf-split-seg.is-wage {
   border-radius: 0 999px 999px 0;
-  background: linear-gradient(90deg, #b8e600 0%, #e8ff00 100%);
-  box-shadow: 0 0 14px rgba(232, 255, 0, 0.32);
+  background: linear-gradient(90deg, #b8e600 0%, #e2c07c 100%);
+  box-shadow: 0 0 14px rgba(226, 192, 124, 0.32);
 }
 
 .tf-split-thumb {
@@ -423,9 +423,9 @@
   background: #ffffff;
   border: 3px solid #030816;
   box-shadow:
-    0 0 0 2px rgba(232, 255, 0, 0.85),
-    0 0 16px rgba(232, 255, 0, 0.65),
-    0 0 26px rgba(56, 189, 248, 0.45);
+    0 0 0 2px rgba(226, 192, 124, 0.85),
+    0 0 16px rgba(226, 192, 124, 0.65),
+    0 0 26px rgba(143, 176, 212, 0.45);
   transition: left 260ms var(--tf-ease-spring);
   pointer-events: none;
 }
@@ -568,7 +568,7 @@
 
 .tf-signature-mini {
   background: rgba(8, 18, 42, 0.78);
-  border: 1px solid rgba(56, 189, 248, 0.32);
+  border: 1px solid rgba(143, 176, 212, 0.32);
   border-radius: 8px;
   display: block;
 }
@@ -743,9 +743,9 @@
 }
 
 .tf-seg-pills .sd-seg-pill.is-active {
-  background: linear-gradient(135deg, #e8ff00 0%, #c8e600 100%);
+  background: linear-gradient(135deg, #e2c07c 0%, #c8e600 100%);
   color: #030816;
-  box-shadow: 0 6px 18px rgba(232, 255, 0, 0.28);
+  box-shadow: 0 6px 18px rgba(226, 192, 124, 0.28);
 }
 
 /* Uncluttered Card Action Stack: Primary Row + Inquiry & Office Strip */
@@ -795,20 +795,20 @@
 
 .tf-mini-action-btn:hover {
   background: rgba(29, 78, 216, 0.28);
-  border-color: rgba(56, 189, 248, 0.52);
+  border-color: rgba(143, 176, 212, 0.52);
   color: #ffffff;
   transform: translateY(-1px);
 }
 
 .tf-mini-action-btn.is-office {
-  border-color: rgba(232, 255, 0, 0.34);
-  background: rgba(232, 255, 0, 0.09);
-  color: #f4ff81;
+  border-color: rgba(226, 192, 124, 0.34);
+  background: rgba(226, 192, 124, 0.09);
+  color: #ecd9ac;
 }
 
 .tf-mini-action-btn.is-office:hover {
-  background: rgba(232, 255, 0, 0.2);
-  border-color: rgba(232, 255, 0, 0.68);
+  background: rgba(226, 192, 124, 0.2);
+  border-color: rgba(226, 192, 124, 0.68);
   color: #ffffff;
 }
 

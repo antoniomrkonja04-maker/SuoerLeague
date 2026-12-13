@@ -8,36 +8,36 @@ export const SUPER_LEAGUE_WARP_MESHES = {
     '#04112c', '#061a42', '#0a255c', '#081b44', '#05112c', '#030816',
     '#05173b', '#0b2c70', '#1242a6', '#1652cc', '#0d2e75', '#040c21',
     '#041433', '#0e368a', '#1d5be0', '#2563eb', '#1842a6', '#061129',
-    '#030b1f', '#071c4a', '#1444ad', '#2563eb', '#3b82f6', '#0e2861',
-    '#03091a', '#06183b', '#0d317a', '#1954cc', '#789e18', '#c8e600',
-    '#020612', '#04122e', '#082257', '#113a8c', '#8eb800', '#e8ff00',
-    '#02050d', '#030a1c', '#051436', '#092459', '#617a0c', '#c8e000',
+    '#030b1f', '#071c4a', '#1444ad', '#2563eb', '#5f87b8', '#0e2861',
+    '#03091a', '#06183b', '#0d317a', '#1954cc', '#a8874e', '#cfa963',
+    '#020612', '#04122e', '#082257', '#113a8c', '#b89a5e', '#e2c07c',
+    '#02050d', '#030a1c', '#051436', '#092459', '#8a6f3e', '#d9b878',
   ],
   obsidianVolt: [
     '#02050d', '#040c1f', '#07183a', '#0a2252', '#051129', '#020610',
     '#030a1a', '#071a3f', '#0f3073', '#1544a3', '#0b214d', '#030816',
     '#040e24', '#0b2761', '#1444ad', '#1d5be0', '#1e429f', '#050f26',
-    '#030917', '#091f4d', '#113b94', '#1a4fd1', '#779e0c', '#d8f500',
-    '#020611', '#07183b', '#0c2c6e', '#265c14', '#b8db00', '#e8ff00',
-    '#02040a', '#040e24', '#092252', '#174010', '#8fb300', '#d4f200',
-    '#010308', '#020817', '#051330', '#0a214a', '#4a5e08', '#9eb800',
+    '#030917', '#091f4d', '#113b94', '#1a4fd1', '#a8874e', '#f0d49a',
+    '#020611', '#07183b', '#0c2c6e', '#31507c', '#cfa963', '#e2c07c',
+    '#02040a', '#040e24', '#092252', '#223754', '#b89a5e', '#e9cf9d',
+    '#010308', '#020817', '#051330', '#0a214a', '#6b5530', '#a8874e',
   ],
   midnightCyan: [
     '#030a1c', '#051636', '#09275c', '#0d3680', '#08204d', '#030c1f',
     '#04122e', '#0a2d6e', '#1246a6', '#1c5ed4', '#113b8c', '#051430',
     '#030d24', '#0b327a', '#1754c2', '#2673eb', '#1b50b8', '#071b40',
-    '#02091a', '#082459', '#1346a8', '#2268e0', '#38bdf8', '#154699',
-    '#020714', '#061a42', '#0f3685', '#1b55bf', '#60a5fa', '#bae6fd',
-    '#01050f', '#04122e', '#092459', '#123e91', '#3b82f6', '#93c5fd',
-    '#01030a', '#020a1c', '#051738', '#09265c', '#1d4ed8', '#60a5fa',
+    '#02091a', '#082459', '#1346a8', '#2268e0', '#8fb0d4', '#154699',
+    '#020714', '#061a42', '#0f3685', '#1b55bf', '#7fa3c9', '#bfd3e8',
+    '#01050f', '#04122e', '#092459', '#123e91', '#5f87b8', '#a9c4de',
+    '#01030a', '#020a1c', '#051738', '#09265c', '#1d4ed8', '#7fa3c9',
   ],
   neonPitch: [
     '#030917', '#05122b', '#08204a', '#0b2b63', '#071c40', '#020712',
     '#040e24', '#092352', '#103b85', '#154db0', '#0f3373', '#040d21',
-    '#041129', '#0b2a63', '#1549a6', '#1e5fd4', '#2c6e26', '#69990d',
-    '#030c1f', '#08204d', '#123c8a', '#246624', '#9ec700', '#e8ff00',
-    '#020817', '#06183b', '#0e3070', '#3b7a16', '#b8e000', '#f4ff52',
-    '#020510', '#041029', '#08204d', '#1c4d14', '#7ca100', '#c7e600',
+    '#041129', '#0b2a63', '#1549a6', '#1e5fd4', '#3d5a80', '#7fa3c9',
+    '#030c1f', '#08204d', '#123c8a', '#35517a', '#b89a5e', '#e2c07c',
+    '#020817', '#06183b', '#0e3070', '#4a6b94', '#d9b878', '#ecd9ac',
+    '#020510', '#041029', '#08204d', '#28405f', '#8a6f3e', '#cfa963',
     '#01030a', '#02091a', '#04122e', '#09224d', '#3e5408', '#89a800',
   ],
 };
@@ -284,10 +284,10 @@ function paintCard(cv, card, family) {
   ctx.textBaseline = 'alphabetic';
 
   const white = [244, 248, 255];
-  const accent = parseColor(card.accent || '#e8ff00');
+  const accent = parseColor(card.accent || '#e2c07c');
 
   // Subtle top highlight rim inside card
-  ctx.strokeStyle = 'rgba(232, 255, 0, 0.22)';
+  ctx.strokeStyle = 'rgba(226, 192, 124, 0.22)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.roundRect(1, 1, CW - 2, CH - 2, CR);
@@ -318,7 +318,7 @@ function paintCard(cv, card, family) {
   const detail = card.detail || 'none';
   const centre = detail === 'wave' ? 118 : detail === 'cross' ? 114 : 128;
   const x0 = Math.max(16, centre - (vw + uw) / 2 + (detail === 'cross' ? uw / 2 : 0));
-  const n0 = parseColor((card.numeral && card.numeral[0]) || '#e8ff00');
+  const n0 = parseColor((card.numeral && card.numeral[0]) || '#e2c07c');
   const n1 = parseColor((card.numeral && card.numeral[1]) || '#ffffff');
   const grad = ctx.createLinearGradient(x0, 0, x0 + Math.max(20, vw), 0);
   grad.addColorStop(0, rgba(n0, 1));
@@ -357,7 +357,7 @@ function paintCard(cv, card, family) {
     ctx.save();
     ctx.shadowColor = rgba(accent, 0.95);
     ctx.shadowBlur = 10 * k;
-    ctx.fillStyle = '#e8ff00';
+    ctx.fillStyle = '#e2c07c';
     ctx.beginPath();
     ctx.arc(kx, y, 5, 0, Math.PI * 2);
     ctx.fill();
@@ -390,11 +390,11 @@ function paintCard(cv, card, family) {
       ctx.font = fontStr(600, 9.5, family);
       const tw = ctx.measureText(lab[0]).width;
       const px = 236 - tw - 12;
-      ctx.fillStyle = 'rgba(232, 255, 0, 0.16)';
+      ctx.fillStyle = 'rgba(226, 192, 124, 0.16)';
       ctx.beginPath();
       ctx.roundRect(px, 24, tw + 12, 18, 5);
       ctx.fill();
-      ctx.fillStyle = '#e8ff00';
+      ctx.fillStyle = '#e2c07c';
       ctx.fillText(lab[0], px + 6, 36.5);
     }
   }
@@ -698,7 +698,7 @@ function drawFallback(ctx, w, h, unit, poses, canvases, bg, glows) {
     const a = Math.min(1, amp) * 0.45;
     if (a < 0.01) continue;
     const rx = r * 1.35 * unit;
-    const col = glows[p.layer] || [232, 255, 0];
+    const col = glows[p.layer] || [226, 192, 124];
     const rgb = `${col[0]}, ${col[1]}, ${col[2]}`;
     for (const yy of [h / 2 - (gH - 11) * unit, h / 2 + (gH - 12) * unit]) {
       ctx.save();

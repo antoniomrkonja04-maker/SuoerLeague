@@ -136,16 +136,16 @@ export function renderTransferMarketPhaseBanner(league) {
     + (league?.mailItems || []).filter((m) => m.isLeaked && ['pending_response', 'pending'].includes(String(m.status || '').toLowerCase())).length;
 
   const borderColor = isDeadline
-    ? 'rgba(239, 68, 68, 0.72)'
+    ? 'rgba(214, 68, 84, 0.6)'
     : isOpen
-      ? 'rgba(56, 189, 248, 0.4)'
+      ? 'rgba(143, 176, 212, 0.4)'
       : 'rgba(148, 163, 184, 0.35)';
   const bgStyle = isDeadline
-    ? 'linear-gradient(135deg, rgba(153, 27, 27, 0.78) 0%, rgba(15, 23, 42, 0.94) 65%, rgba(127, 29, 29, 0.65) 100%)'
+    ? 'linear-gradient(135deg, rgba(120, 32, 42, 0.6) 0%, rgba(15, 23, 42, 0.94) 65%, rgba(96, 26, 34, 0.5) 100%)'
     : isOpen
-      ? 'linear-gradient(135deg, rgba(15, 23, 42, 0.92) 0%, rgba(30, 58, 138, 0.42) 100%)'
+      ? 'linear-gradient(180deg, rgba(16, 24, 44, 0.72), rgba(9, 14, 28, 0.80))'
       : 'rgba(15, 23, 42, 0.85)';
-  const shadowStyle = isDeadline ? 'box-shadow: 0 0 28px rgba(239, 68, 68, 0.32);' : '';
+  const shadowStyle = isDeadline ? 'box-shadow: 0 0 24px rgba(214, 68, 84, 0.22);' : '';
 
   return `
     <section
@@ -155,7 +155,7 @@ export function renderTransferMarketPhaseBanner(league) {
       style="margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; border: 1px solid ${borderColor}; background: ${bgStyle}; ${shadowStyle} display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
       <div style="display:flex;flex-direction:column;gap:4px;">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;background:${isDeadline ? 'rgba(239,68,68,0.28)' : 'rgba(56,189,248,0.18)'};color:${isDeadline ? '#fecaca' : '#bae6fd'};border:1px solid ${isDeadline ? 'rgba(248,113,113,0.6)' : 'rgba(56,189,248,0.4)'};">
+          <span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;background:${isDeadline ? 'rgba(214,68,84,0.22)' : 'rgba(143,176,212,0.16)'};color:${isDeadline ? '#f3c7cd' : '#bfd3e8'};border:1px solid ${isDeadline ? 'rgba(214,68,84,0.5)' : 'rgba(143,176,212,0.4)'};">
             ${isDeadline ? `${icon('flame', { size: 12 })} <span>DEADLINE DAY LIVE</span>` : isOpen ? `${icon('calendar', { size: 12 })} <span>REGULÄRES TRANSFERFENSTER</span>` : `${icon('lock', { size: 12 })} <span>FENSTER GESCHLOSSEN</span>`}
           </span>
           <strong style="font-size:15px;color:#f8fafc;">${esc(phase.label)}</strong>
@@ -172,8 +172,8 @@ export function renderTransferMarketPhaseBanner(league) {
         <span style="padding:5px 10px;border-radius:8px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.28);">
           ${isDeadline ? 'Hijacking im Fokus leichter' : 'Hijacking erst nach News-Leak'}
         </span>
-        ${pendingCount > 0 ? `<span style="padding:5px 10px;border-radius:8px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);color:#fde68a;"><b>${pendingCount}</b> wartend</span>` : ''}
-        ${leakedCount > 0 ? `<span style="padding:5px 10px;border-radius:8px;background:rgba(239,68,68,0.18);border:1px solid rgba(248,113,113,0.45);color:#fecaca;"><b>${leakedCount}</b> Leaks aktiv</span>` : ''}
+        ${pendingCount > 0 ? `<span style="padding:5px 10px;border-radius:8px;background:rgba(217,164,65,0.14);border:1px solid rgba(217,164,65,0.4);color:#ecd9ac;"><b>${pendingCount}</b> wartend</span>` : ''}
+        ${leakedCount > 0 ? `<span style="padding:5px 10px;border-radius:8px;background:rgba(214,68,84,0.16);border:1px solid rgba(214,68,84,0.42);color:#f3c7cd;"><b>${leakedCount}</b> Leaks aktiv</span>` : ''}
       </div>
     </section>
   `;
@@ -190,9 +190,9 @@ function buildBudgetWarpCards(finance) {
       detail: 'slider',
       sliderPct: Math.min(100, Math.max(8, splitPct)),
       labels: ['Gehalt', 'Transfer'],
-      numeral: ['#e8ff00', '#ffffff'],
-      accent: '#e8ff00',
-      glow: '#1d4ed8',
+      numeral: ['#f0d49a', '#fdf6e8'],
+      accent: '#e2c07c',
+      glow: '#5f87b8',
       mesh: SUPER_LEAGUE_WARP_MESHES.cobaltNeon,
     },
     {
@@ -201,9 +201,9 @@ function buildBudgetWarpCards(finance) {
       unit: 'Mio/J',
       footer: 'Für neue Spieler & Scouts',
       detail: 'ring',
-      numeral: ['#93c5fd', '#ffffff'],
-      accent: '#e8ff00',
-      glow: '#2563eb',
+      numeral: ['#bfd3e8', '#ffffff'],
+      accent: '#e2c07c',
+      glow: '#5f87b8',
       mesh: SUPER_LEAGUE_WARP_MESHES.obsidianVolt,
     },
     {
@@ -212,9 +212,9 @@ function buildBudgetWarpCards(finance) {
       unit: 'Mio/J',
       footer: 'Aktuelle Fixkosten pro Saison',
       detail: 'wave',
-      numeral: ['#60a5fa', '#e0f2fe'],
-      accent: '#60a5fa',
-      glow: '#1e40af',
+      numeral: ['#8fb0d4', '#e0f2fe'],
+      accent: '#8fb0d4',
+      glow: '#3d5a80',
       mesh: SUPER_LEAGUE_WARP_MESHES.midnightCyan,
     },
     {
@@ -224,9 +224,9 @@ function buildBudgetWarpCards(finance) {
       footer: `Gesamtpool: ${fmtMoney(finance?.totalDisposablePool ?? 170, 1)} Mio. €`,
       detail: 'cross',
       labels: ['SUPER LEAGUE'],
-      numeral: ['#e8ff00', '#d4f200'],
-      accent: '#e8ff00',
-      glow: '#c8e600',
+      numeral: ['#f0d49a', '#e9cf9d'],
+      accent: '#e2c07c',
+      glow: '#cfa963',
       mesh: SUPER_LEAGUE_WARP_MESHES.neonPitch,
     },
   ];
@@ -737,11 +737,11 @@ function renderClubRelationsFullscreen({ league, activeManagerTeamId }) {
   const teamById = new Map((league?.teams ?? []).map((t) => [t.id, t]));
 
   const toneForTier = (tier) => {
-    if (tier === 'Ausgezeichnet') return '#4ade80';
-    if (tier === 'Gut') return '#38bdf8';
+    if (tier === 'Ausgezeichnet') return '#8fb0d4';
+    if (tier === 'Gut') return '#7fa3c9';
     if (tier === 'Neutral') return '#cbd5e1';
-    if (tier === 'Angespannt') return '#fbbf24';
-    return '#f87171';
+    if (tier === 'Angespannt') return '#d9a441';
+    return '#e05c74';
   };
 
   return `
@@ -778,12 +778,12 @@ function renderClubRelationsFullscreen({ league, activeManagerTeamId }) {
               <div style="margin:10px 0 6px;">
                 <div style="display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-bottom:4px;">
                   <span>Face-to-Face Büro (${rel.score}/${FACE_TO_FACE_THRESHOLD})</span>
-                  <strong style="color:${(rel.canFaceToFace || isHuman) ? '#4ade80' : '#fbbf24'};">
+                  <strong style="color:${(rel.canFaceToFace || isHuman) ? '#8fb0d4' : '#d9a441'};">
                     ${isHuman ? 'H2H Einladung aktiv' : rel.canFaceToFace ? 'Freigeschaltet' : `Noch +${missingPts} Punkte`}
                   </strong>
                 </div>
                 <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden;">
-                  <div style="height:100%;width:${isHuman ? 100 : pctToF2F}%;background:${(rel.canFaceToFace || isHuman) ? '#38bdf8' : '#f59e0b'};border-radius:999px;"></div>
+                  <div style="height:100%;width:${isHuman ? 100 : pctToF2F}%;background:${(rel.canFaceToFace || isHuman) ? '#7fa3c9' : '#d9a441'};border-radius:999px;"></div>
                 </div>
               </div>
               ${recentHistory.length ? `
@@ -791,7 +791,7 @@ function renderClubRelationsFullscreen({ league, activeManagerTeamId }) {
                   ${recentHistory.map((h) => `
                     <div style="display:flex;justify-content:space-between;gap:8px;">
                       <span>${esc(h.reason || 'Beziehungs-Update')}</span>
-                      <strong style="color:${h.delta >= 0 ? '#4ade80' : '#f87171'};white-space:nowrap;">${h.delta >= 0 ? `+${h.delta}` : h.delta}</strong>
+                      <strong style="color:${h.delta >= 0 ? '#8fb0d4' : '#e05c74'};white-space:nowrap;">${h.delta >= 0 ? `+${h.delta}` : h.delta}</strong>
                     </div>
                   `).join('')}
                 </div>
@@ -1547,7 +1547,7 @@ function renderNegotiationsFullscreen({
                   ${activeDoc.isLeaked ? 'NEWS DURCHGESICKERT · HIJACK-GEFAHR' : 'Geheim'}
                 </span>
                 ${Number.isFinite(activeDoc.patienceRemaining) ? `
-                  <span data-patience-meter="${activeDoc.patienceRemaining}/${activeDoc.maxPatience || 4}" style="padding:3px 9px;border-radius:999px;background:rgba(56,189,248,0.16);color:#bae6fd;border:1px solid rgba(56,189,248,0.35);">
+                  <span data-patience-meter="${activeDoc.patienceRemaining}/${activeDoc.maxPatience || 4}" style="padding:3px 9px;border-radius:999px;background:rgba(143,176,212,0.14);color:#bfd3e8;border:1px solid rgba(143,176,212,0.35);">
                     Geduld: ${activeDoc.patienceRemaining}/${activeDoc.maxPatience || 4}
                   </span>
                 ` : ''}
@@ -1751,7 +1751,7 @@ function renderMarketCollectorDeck({
     .slice(0, 24);
 
   const emptyRecommendationsHtml = `
-    <div class="empty-note scout-rec-empty-cta" data-testid="transferhub-empty-recommendations" style="grid-column: 1 / -1; padding: 28px 20px; text-align: center; border-radius: 14px; border: 1px dashed rgba(56,189,248,0.35); background: rgba(15,23,42,0.72);">
+    <div class="empty-note scout-rec-empty-cta" data-testid="transferhub-empty-recommendations" style="grid-column: 1 / -1; padding: 28px 20px; text-align: center; border-radius: 14px; border: 1px dashed rgba(143,176,212,0.35); background: rgba(15,23,42,0.72);">
       <h3 style="margin: 0 0 6px; font-size: 16px; color: #f8fafc;">Keine Scouting-Empfehlungen</h3>
       <p style="margin: 0 auto 14px; max-width: 480px; font-size: 13px; color: #cbd5e1;">
         ${activeMissionsCount > 0 ? `${activeMissionsCount} aktive Aufträge — erste Spieler ab 35% Fortschritt.` : 'Starte einen Scouting-Auftrag auf der Europa-Karte.'}
@@ -1851,10 +1851,10 @@ function renderMarketCollectorDeck({
       <div class="tf-card-action-stack">
         <div class="tf-card-rel-strip" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#cbd5e1;margin-bottom:4px;">
           <span>Beziehung: <b>${clubRel.score}/100</b> (${esc(clubRel.tier)})</span>
-          <span style="color:${f2fGate.allowed ? '#4ade80' : '#fbbf24'};">${f2fGate.mode === 'human-vs-human' ? 'H2H Büro frei' : (f2fGate.allowed ? 'Büro frei' : `Büro ab ${FACE_TO_FACE_THRESHOLD}/100`)}</span>
+          <span style="color:${f2fGate.allowed ? '#8fb0d4' : '#d9a441'};">${f2fGate.mode === 'human-vs-human' ? 'H2H Büro frei' : (f2fGate.allowed ? 'Büro frei' : `Büro ab ${FACE_TO_FACE_THRESHOLD}/100`)}</span>
         </div>
         ${inquiryBadges.length ? `
-          <div class="tf-card-inquiries-persisted" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;font-size:10px;color:#bae6fd;">
+          <div class="tf-card-inquiries-persisted" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;font-size:10px;color:#bfd3e8;">
             ${inquiryBadges.map((txt) => `<span style="padding:2px 6px;border-radius:6px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.28);">${esc(txt)}</span>`).join('')}
           </div>
         ` : ''}
