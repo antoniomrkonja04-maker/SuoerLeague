@@ -12,6 +12,7 @@ files:
   - "!fifa16-broadcast-mod/**"
   # Webapp statics served from inside the asar (self-contained EXE):
   - launcher/dist-bundle/**/*
+  - launcher/ui/**/*
   - index.html
   - "styles*.css"
   - src/**

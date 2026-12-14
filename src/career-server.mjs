@@ -36,6 +36,26 @@ import {
   queuePendingAction,
   setPlayerReadyState,
 } from './multiplayer-sync-core.mjs';
+import {
+  CAREER_PHASES,
+  advanceToSettings,
+  advanceToTeamSelect,
+  claimTeamInCareer,
+  createCareerInLobby,
+  inferCareerPhase,
+  registerParticipantInLobby,
+  startPreseasonAcquisition,
+  updateCareerSettings,
+} from './career-phase-core.mjs';
+import {
+  evaluatePreseasonBiddingDay,
+  finishPreseasonBiddingToSeason,
+  submitPreseasonBid,
+  togglePreseasonReady,
+  withdrawPreseasonBid,
+} from './bidding-core.mjs';
+import { normalizeLeagueConfig } from './league-core.mjs';
+import { seedTeams } from './teams.mjs';
 
 const CAREER_SERVER_STARTED_AT = new Date().toISOString();
 
@@ -663,7 +683,58 @@ export function createCareerServer({
     } catch {
       return { triggered: false };
     }
-    const gs = current?.state?.league?.gameSession;
+    const league = current?.state?.league;
+    if (!league) {
+      return { triggered: false };
+    }
+
+    if (league.careerPhase === CAREER_PHASES.PRESEASON_BIDDING) {
+      const pb = league.preseasonBidding;
+      if (!pb || pb.completed || !Number.isFinite(Number(pb.phaseEndTime))) {
+        return { triggered: false };
+      }
+      if (now() < Number(pb.phaseEndTime)) {
+        return { triggered: false };
+      }
+      const res = await runAtomicLeagueMutation((state, { playerPool }) => {
+        const latest = state?.league;
+        const latestPb = latest?.preseasonBidding;
+        if (
+          !latest
+          || latest.careerPhase !== CAREER_PHASES.PRESEASON_BIDDING
+          || !latestPb
+          || latestPb.completed
+          || !Number.isFinite(Number(latestPb.phaseEndTime))
+          || now() < Number(latestPb.phaseEndTime)
+        ) {
+          return { skip: true, body: { triggered: false } };
+        }
+        const evalRes = evaluatePreseasonBiddingDay(latest, {
+          playerPool,
+          now: now(),
+          triggeredBy: 'TIMER',
+        });
+        if (!evalRes.ok) {
+          return { error: evalRes.error };
+        }
+        return {
+          nextState: { ...state, league: evalRes.league },
+          syncResultsAutosave: false,
+          eventReason: 'bidding_day_timer',
+          extra: {
+            triggered: true,
+            bidding: {
+              evaluated: true,
+              triggeredBy: 'TIMER',
+              recap: evalRes.recap,
+            },
+          },
+        };
+      });
+      return { triggered: Boolean(res?.body?.triggered), response: res };
+    }
+
+    const gs = league.gameSession;
     if (!gs || gs.isSimulating || !Number.isFinite(Number(gs.phaseEndTime))) {
       return { triggered: false };
     }
@@ -1349,9 +1420,12 @@ export function createCareerServer({
           accounts: (isLocal || isHost) ? accountsList : undefined,
           isLocalHostClient: isLocal,
           leagueInfo: {
-            hasLeague: teams.length > 0,
+            hasLeague: Boolean(league && (teams.length > 0 || league.careerPhase === CAREER_PHASES.LOBBY_JOIN || league.careerPhase === CAREER_PHASES.TEAM_SELECT)),
             leagueName: league?.name || '',
             season: league?.season || '',
+            careerPhase: league ? inferCareerPhase(league, current?.state?.players || []) : CAREER_PHASES.LOBBY_JOIN,
+            config: league?.config || null,
+            lobbyParticipants: Array.isArray(league?.lobbyParticipants) ? league.lobbyParticipants : [],
             joinLocked: Boolean(league?.onlineLobby?.joinLocked),
             humanCount,
             claimedCount,
@@ -1420,6 +1494,490 @@ export function createCareerServer({
         { 'set-cookie': buildSessionCookie('', request, { clear: true }) },
       );
     }
+    if (pathname === '/api/career/create' && request.method === 'POST') {
+      try {
+        const { account, isLocal } = await resolveRequestAuth(request);
+        if ((account && account.role !== 'host') || (!account && !isLocal)) {
+          return sendJson(response, 403, {
+            ok: false,
+            error: 'Nur der Liga-Host darf eine neue Karriere erstellen.',
+            unauthorized: true,
+          });
+        }
+        const body = await readJson(request);
+        const operation = syncQueue.then(async () => {
+          const current = await readStateSafe();
+          const existingPlayers = Array.isArray(body.players)
+            ? body.players
+            : (Array.isArray(current?.state?.players) ? current.state.players : []);
+          const existingLog = Array.isArray(current?.state?.log) ? current.state.log : [];
+          const hostAccount = account || {
+            id: 'local-host',
+            username: String(body.hostName || body.adminName || 'Admin').trim() || 'Admin',
+            role: 'host',
+          };
+          const inviteCode = body.generateRandom || body.generateInviteCode
+            ? generateInviteCode()
+            : (body.inviteCode ?? body.roomCode ?? 'SUPER-LEAGUE-26');
+          const rawConfig = (body.config && typeof body.config === 'object') ? body.config : body;
+          const league = createCareerInLobby({
+            name: body.name,
+            season: body.season,
+            config: rawConfig,
+            inviteCode,
+            hostAccount,
+            allTeams: Array.isArray(body.allTeams) && body.allTeams.length ? body.allTeams : seedTeams,
+            initialPhase: body.initialPhase || CAREER_PHASES.LOBBY_JOIN,
+            wonderkidIntakeCount: body.wonderkidIntakeCount ?? 16,
+            now: now(),
+          });
+          const nextState = {
+            ...(current?.state && typeof current.state === 'object' ? current.state : {}),
+            league,
+            players: existingPlayers,
+            log: existingLog,
+          };
+          const written = await store.write(nextState, current?.revision ?? 0);
+          if (written.conflict) {
+            return { status: 409, body: { ok: false, error: 'revision_conflict', ...written.current } };
+          }
+          await authStore.reconcileTeamsWithLeague(written.state?.league || null);
+          broadcastSseEvent('state', {
+            revision: written.revision,
+            reason: 'career_create',
+            timestamp: now(),
+          });
+          return {
+            status: 200,
+            body: {
+              ok: true,
+              revision: written.revision,
+              state: written.state,
+              league: written.state.league,
+              careerPhase: written.state.league.careerPhase,
+              inviteCode: written.state.league.onlineLobby?.networkRoomName || '',
+            },
+          };
+        });
+        syncQueue = operation.catch(() => {});
+        const result = await operation;
+        return sendJson(response, result.status, result.body);
+      } catch (err) {
+        return sendJson(response, err.status ?? 400, { ok: false, error: err.message });
+      }
+    }
+    if (pathname === '/api/career/advance-phase' && request.method === 'POST') {
+      try {
+        const { account, isLocal } = await resolveRequestAuth(request);
+        if ((account && account.role !== 'host') || (!account && !isLocal)) {
+          return sendJson(response, 403, {
+            ok: false,
+            error: 'Nur der Liga-Host darf die Karrierephase weiterschalten.',
+            unauthorized: true,
+          });
+        }
+        const body = await readJson(request);
+        const target = String(body.to || '').trim().toUpperCase();
+        const result = await runAtomicLeagueMutation((state) => {
+          if (target === CAREER_PHASES.TEAM_SELECT) {
+            const res = advanceToTeamSelect(state.league);
+            if (!res.ok) return { error: res.error, status: 400 };
+            return {
+              nextState: { ...state, league: res.league },
+              syncResultsAutosave: false,
+              eventReason: 'phase_team_select',
+              extra: {
+                ok: true,
+                careerPhase: res.league.careerPhase,
+                league: res.league,
+              },
+            };
+          }
+          if (target === CAREER_PHASES.SETTINGS) {
+            const res = advanceToSettings(state.league);
+            if (!res.ok) return { error: res.error, status: 400 };
+            return {
+              nextState: { ...state, league: res.league },
+              syncResultsAutosave: false,
+              eventReason: 'phase_settings',
+              extra: {
+                ok: true,
+                careerPhase: res.league.careerPhase,
+                league: res.league,
+              },
+            };
+          }
+          if (
+            target === 'PRESEASON'
+            || target === CAREER_PHASES.PRESEASON_DRAFT
+            || target === CAREER_PHASES.PRESEASON_BIDDING
+          ) {
+            const res = startPreseasonAcquisition(state.league, { now: now() });
+            if (!res.ok) return { error: res.error, status: 400 };
+            return {
+              nextState: { ...state, league: res.league },
+              syncResultsAutosave: false,
+              reconcileAccounts: true,
+              eventReason: 'phase_preseason',
+              extra: {
+                ok: true,
+                careerPhase: res.league.careerPhase,
+                league: res.league,
+              },
+            };
+          }
+          return { error: 'Ungültiges Phasenziel (erwartet TEAM_SELECT, SETTINGS oder PRESEASON).', status: 400 };
+        });
+        if (result.status !== 200) {
+          return sendJson(response, result.status, { ok: false, ...(result.body || {}) });
+        }
+        return sendJson(response, 200, result.body);
+      } catch (err) {
+        return sendJson(response, err.status ?? 400, { ok: false, error: err.message });
+      }
+    }
+    if (pathname === '/api/career/update-settings' && request.method === 'POST') {
+      try {
+        const { account, isLocal } = await resolveRequestAuth(request);
+        if ((account && account.role !== 'host') || (!account && !isLocal)) {
+          return sendJson(response, 403, {
+            ok: false,
+            error: 'Nur der Liga-Host darf die Liga-Einstellungen anpassen.',
+            unauthorized: true,
+          });
+        }
+        const body = await readJson(request);
+        const result = await runAtomicLeagueMutation((state) => {
+          const rawConfig = (body.config && typeof body.config === 'object') ? body.config : body;
+          const res = updateCareerSettings(state.league, {
+            name: body.name,
+            season: body.season,
+            inviteCode: body.inviteCode ?? body.roomCode,
+            wonderkidIntakeCount: body.wonderkidIntakeCount,
+            config: rawConfig,
+          });
+          if (!res.ok) return { error: res.error, status: 400 };
+          return {
+            nextState: { ...state, league: res.league },
+            syncResultsAutosave: false,
+            eventReason: 'career_settings',
+            extra: {
+              ok: true,
+              careerPhase: res.league.careerPhase,
+              config: res.league.config,
+              league: res.league,
+            },
+          };
+        });
+        if (result.status !== 200) {
+          return sendJson(response, result.status, { ok: false, ...(result.body || {}) });
+        }
+        return sendJson(response, 200, result.body);
+      } catch (err) {
+        return sendJson(response, err.status ?? 400, { ok: false, error: err.message });
+      }
+    }
+    if (pathname === '/api/career/select-team' && request.method === 'POST') {
+      try {
+        const { token, account, isLocal } = await resolveRequestAuth(request);
+        const body = await readJson(request);
+        let effectiveAccount = account;
+        if (!effectiveAccount) {
+          if (!isLocal) {
+            return sendJson(response, 401, { ok: false, error: 'Bitte melde dich zuerst an.' });
+          }
+          const [authSummary, currentState] = await Promise.all([
+            authStore.getSummary(),
+            readStateSafe(),
+          ]);
+          const hasLocalHostParticipant = (currentState?.state?.league?.lobbyParticipants ?? [])
+            .some((p) => p && p.accountId === 'local-host');
+          if (authSummary.hasAnyAccounts && !hasLocalHostParticipant) {
+            return sendJson(response, 401, { ok: false, error: 'Bitte melde dich zuerst an.' });
+          }
+          effectiveAccount = {
+            id: 'local-host',
+            username: String(body.managerName || 'Admin').trim() || 'Admin',
+            role: 'host',
+          };
+        }
+        const teamId = typeof body.teamId === 'string' ? body.teamId.trim() : '';
+        if (!teamId) {
+          return sendJson(response, 400, { ok: false, error: 'Bitte wähle einen Verein aus.' });
+        }
+        const isHost = effectiveAccount.role === 'host';
+        const providedCode = body.code !== undefined ? sanitizeRoomCode(body.code || '') : '';
+        const branding = {};
+        if (body.clubName !== undefined) branding.clubName = body.clubName;
+        if (body.name !== undefined) branding.name = body.name;
+        if (body.shortName !== undefined) branding.shortName = body.shortName;
+        if (body.code !== undefined && body.teamShortName === undefined) {
+          // Avoid treating invite `code` as club shortName unless explicitly requested
+        }
+        if (body.teamCode !== undefined) branding.code = body.teamCode;
+        if (body.primaryColor !== undefined) branding.primaryColor = body.primaryColor;
+        if (body.secondaryColor !== undefined) branding.secondaryColor = body.secondaryColor;
+        if (body.customCrestUrl !== undefined) branding.customCrestUrl = body.customCrestUrl;
+        if (body.customCrestDataUrl !== undefined) branding.customCrestDataUrl = body.customCrestDataUrl;
+        if (body.clearCrest === true) branding.clearCrest = true;
+
+        const result = await runAtomicLeagueMutation((state) => {
+          const expectedCode = sanitizeRoomCode(state.league.onlineLobby?.networkRoomName || 'SUPER-LEAGUE-26');
+          const alreadyParticipant = (state.league.lobbyParticipants || []).some(
+            (p) => p && ((effectiveAccount.id && p.accountId === effectiveAccount.id)
+              || String(p.username || '').toLowerCase() === String(effectiveAccount.username || '').toLowerCase()),
+          );
+          const alreadyOwned = (state.league.teams || []).some((t) => t && t.ownerAccountId === effectiveAccount.id);
+          if (state.league.onlineLobby?.joinLocked && !isHost && !alreadyOwned && !alreadyParticipant) {
+            return { error: 'Der Host hat neue Beitritte momentan gesperrt.', status: 403 };
+          }
+          if (!isHost && !alreadyParticipant && !alreadyOwned) {
+            if (!providedCode || !safeCompareStrings(providedCode, expectedCode)) {
+              return { error: 'Bitte gib zuerst einen gültigen Einladungs-Code ein.', status: 403 };
+            }
+          }
+          const res = claimTeamInCareer(state.league, effectiveAccount, teamId, branding);
+          if (!res.ok) {
+            return { error: res.error, status: res.conflict ? 409 : 400 };
+          }
+          return {
+            nextState: { ...state, league: res.league },
+            syncResultsAutosave: false,
+            reconcileAccounts: Boolean(account),
+            eventReason: 'select_team',
+            extra: {
+              ok: true,
+              team: res.team,
+              careerPhase: res.league.careerPhase,
+            },
+          };
+        });
+        if (result.status !== 200) {
+          return sendJson(response, result.status, { ok: false, ...(result.body || {}) });
+        }
+        const updatedAccount = token ? await authStore.getSessionAccount(token) : effectiveAccount;
+        return sendJson(response, 200, {
+          ...result.body,
+          ok: true,
+          account: updatedAccount || { ...effectiveAccount, teamId },
+        });
+      } catch (err) {
+        return sendJson(response, err.status ?? 400, { ok: false, error: err.message });
+      }
+    }
+    if (pathname === '/api/bidding/offer' && request.method === 'POST') {
+      try {
+        const body = await readJson(request);
+        const { account, isLocal } = await resolveRequestAuth(request);
+        if (!account && !isLocal) {
+          const authSummary = await authStore.getSummary();
+          if (authSummary.hasAnyAccounts) {
+            return sendJson(response, 401, { ok: false, error: 'Bitte melde dich zuerst an.', unauthorized: true });
+          }
+        }
+        const playerId = typeof body.playerId === 'string' ? body.playerId.trim() : '';
+        const offerPayload = (body.offer && typeof body.offer === 'object') ? body.offer : body;
+        const result = await runAtomicLeagueMutation((state, { playerPool }) => {
+          let targetTeamId = typeof body.teamId === 'string' ? body.teamId.trim() : '';
+          if (account && account.role !== 'host') {
+            const owned = getClaimedTeamForAccount(state.league.teams, account);
+            if (!owned || (targetTeamId && targetTeamId !== owned.id)) {
+              return {
+                error: 'Du kannst nur Gebote für deinen eigenen Verein abgeben.',
+                unauthorized: true,
+                status: 403,
+              };
+            }
+            targetTeamId = owned.id;
+          } else if (!targetTeamId) {
+            const owned = account ? getClaimedTeamForAccount(state.league.teams, account) : null;
+            targetTeamId = owned?.id || state.league.adminTeamId || '';
+          }
+          const res = submitPreseasonBid(state.league, targetTeamId, playerId, offerPayload, {
+            playerPool,
+            now: now(),
+          });
+          if (!res.ok) {
+            return { error: res.error, status: 400 };
+          }
+          return {
+            nextState: { ...state, league: res.league },
+            syncResultsAutosave: false,
+            eventReason: 'bidding_offer',
+            extra: {
+              ok: true,
+              bid: res.bid,
+              demand: res.demand,
+              availableBudget: res.availableBudget,
+            },
+          };
+        });
+        if (result.status !== 200) {
+          return sendJson(response, result.status, { ok: false, ...(result.body || {}) });
+        }
+        return sendJson(response, 200, result.body);
+      } catch (err) {
+        return sendJson(response, err.status ?? 400, { ok: false, error: err.message });
+      }
+    }
+    if (pathname === '/api/bidding/withdraw' && request.method === 'POST') {
+      try {
+        const body = await readJson(request);
+        const { account, isLocal } = await resolveRequestAuth(request);
+        if (!account && !isLocal) {
+          const authSummary = await authStore.getSummary();
+          if (authSummary.hasAnyAccounts) {
+            return sendJson(response, 401, { ok: false, error: 'Bitte melde dich zuerst an.', unauthorized: true });
+          }
+        }
+        const playerId = typeof body.playerId === 'string' ? body.playerId.trim() : '';
+        const result = await runAtomicLeagueMutation((state) => {
+          let targetTeamId = typeof body.teamId === 'string' ? body.teamId.trim() : '';
+          if (account && account.role !== 'host') {
+            const owned = getClaimedTeamForAccount(state.league.teams, account);
+            if (!owned || (targetTeamId && targetTeamId !== owned.id)) {
+              return {
+                error: 'Du kannst nur eigene Gebote zurückziehen.',
+                unauthorized: true,
+                status: 403,
+              };
+            }
+            targetTeamId = owned.id;
+          } else if (!targetTeamId) {
+            const owned = account ? getClaimedTeamForAccount(state.league.teams, account) : null;
+            targetTeamId = owned?.id || state.league.adminTeamId || '';
+          }
+          const res = withdrawPreseasonBid(state.league, targetTeamId, playerId);
+          if (!res.ok) {
+            return { error: res.error, status: 400 };
+          }
+          return {
+            nextState: { ...state, league: res.league },
+            syncResultsAutosave: false,
+            eventReason: 'bidding_withdraw',
+            extra: {
+              ok: true,
+              availableBudget: res.availableBudget,
+            },
+          };
+        });
+        if (result.status !== 200) {
+          return sendJson(response, result.status, { ok: false, ...(result.body || {}) });
+        }
+        return sendJson(response, 200, result.body);
+      } catch (err) {
+        return sendJson(response, err.status ?? 400, { ok: false, error: err.message });
+      }
+    }
+    if (pathname === '/api/bidding/ready' && request.method === 'POST') {
+      try {
+        const body = await readJson(request);
+        const { account, isLocal } = await resolveRequestAuth(request);
+        if (!account && !isLocal) {
+          const authSummary = await authStore.getSummary();
+          if (authSummary.hasAnyAccounts) {
+            return sendJson(response, 401, { ok: false, error: 'Bitte melde dich zuerst an.', unauthorized: true });
+          }
+        }
+        const ready = body.ready !== false;
+        const result = await runAtomicLeagueMutation((state, { playerPool }) => {
+          let targetTeamId = typeof body.teamId === 'string' ? body.teamId.trim() : '';
+          if (account && account.role !== 'host') {
+            const owned = getClaimedTeamForAccount(state.league.teams, account);
+            if (!owned || (targetTeamId && targetTeamId !== owned.id)) {
+              return {
+                error: 'Du kannst nur den Bereit-Status deines eigenen Vereins ändern.',
+                unauthorized: true,
+                status: 403,
+              };
+            }
+            targetTeamId = owned.id;
+          } else if (!targetTeamId) {
+            const owned = account ? getClaimedTeamForAccount(state.league.teams, account) : null;
+            targetTeamId = owned?.id || state.league.adminTeamId || '';
+          }
+          const res = togglePreseasonReady(state.league, targetTeamId, ready);
+          if (!res.ok) {
+            return { error: res.error, status: 400 };
+          }
+          let nextLeague = res.league;
+          let evaluated = false;
+          let recap = null;
+          if (res.allHumanReady) {
+            const evalRes = evaluatePreseasonBiddingDay(nextLeague, {
+              playerPool,
+              now: now(),
+              triggeredBy: 'ALL_READY',
+            });
+            if (!evalRes.ok) {
+              return { error: evalRes.error, status: 400 };
+            }
+            nextLeague = evalRes.league;
+            evaluated = true;
+            recap = evalRes.recap;
+          }
+          return {
+            nextState: { ...state, league: nextLeague },
+            syncResultsAutosave: false,
+            eventReason: evaluated ? 'bidding_all_ready' : 'bidding_ready_toggle',
+            extra: {
+              ok: true,
+              readyTeamIds: res.readyTeamIds,
+              allHumanReady: res.allHumanReady,
+              evaluated,
+              recap,
+            },
+          };
+        });
+        if (result.status !== 200) {
+          return sendJson(response, result.status, { ok: false, ...(result.body || {}) });
+        }
+        return sendJson(response, 200, result.body);
+      } catch (err) {
+        return sendJson(response, err.status ?? 400, { ok: false, error: err.message });
+      }
+    }
+    if (pathname === '/api/bidding/finish-preseason' && request.method === 'POST') {
+      try {
+        const { account, isLocal } = await resolveRequestAuth(request);
+        if ((account && account.role !== 'host') || (!account && !isLocal)) {
+          return sendJson(response, 403, {
+            ok: false,
+            error: 'Nur der Liga-Host darf das Pre-Season Bidding beenden und die Saison starten.',
+            unauthorized: true,
+          });
+        }
+        const result = await runAtomicLeagueMutation((state, { playerPool }) => {
+          if (state.league.careerPhase && state.league.careerPhase !== CAREER_PHASES.PRESEASON_BIDDING) {
+            return { error: 'Pre-Season Bidding ist in dieser Karrierephase nicht aktiv.', status: 400 };
+          }
+          const res = finishPreseasonBiddingToSeason(state.league, {
+            playerPool,
+            now: now(),
+          });
+          if (!res.ok) {
+            return { error: res.error, status: 400 };
+          }
+          return {
+            nextState: { ...state, league: res.league },
+            syncResultsAutosave: true,
+            syncFifa16Db: true,
+            eventReason: 'bidding_finish_preseason',
+            extra: {
+              ok: true,
+              careerPhase: res.league.careerPhase,
+              autoFilledCount: res.autoFilledCount,
+            },
+          };
+        });
+        if (result.status !== 200) {
+          return sendJson(response, result.status, { ok: false, ...(result.body || {}) });
+        }
+        return sendJson(response, 200, result.body);
+      } catch (err) {
+        return sendJson(response, err.status ?? 400, { ok: false, error: err.message });
+      }
+    }
     if (pathname === '/api/auth/verify-code' && request.method === 'POST') {
       try {
         const token = extractAuthToken(request);
@@ -1428,24 +1986,82 @@ export function createCareerServer({
           return sendJson(response, 401, { ok: false, error: 'Bitte melde dich zuerst an oder erstelle ein Manager-Konto.' });
         }
         const body = await readJson(request);
-        const current = await readStateSafe();
-        const league = current?.state?.league || null;
-        if (!league || !Array.isArray(league.teams) || !league.teams.length) {
+        let current = await readStateSafe();
+        let league = current?.state?.league || null;
+        const players = Array.isArray(current?.state?.players) ? current.state.players : [];
+        const initialPhase = league ? inferCareerPhase(league, players) : null;
+        const isPhaseLobbyOrSelect = initialPhase === CAREER_PHASES.LOBBY_JOIN || initialPhase === CAREER_PHASES.TEAM_SELECT;
+        if (!league || (!isPhaseLobbyOrSelect && (!Array.isArray(league.teams) || !league.teams.length))) {
           return sendJson(response, 404, { ok: false, error: 'Der Host hat noch keine Liga erstellt.' });
         }
-        const reconciled = await authStore.reconcileTeamsWithLeague(league);
+        let reconciled = await authStore.reconcileTeamsWithLeague(league);
         const expectedCode = sanitizeRoomCode(league.onlineLobby?.networkRoomName || 'SUPER-LEAGUE-26');
         const providedCode = sanitizeRoomCode(body.code || '');
         const isHost = account.role === 'host';
-        if (league.onlineLobby?.joinLocked && !isHost && !league.teams.some((t) => t && t.ownerAccountId === account.id)) {
+        const alreadyInTeams = (league.teams || []).some((t) => t && t.ownerAccountId === account.id);
+        const alreadyInParticipants = (league.lobbyParticipants || []).some(
+          (p) => p && ((account.id && p.accountId === account.id)
+            || String(p.username || '').toLowerCase() === String(account.username || '').toLowerCase()),
+        );
+        if (league.onlineLobby?.joinLocked && !isHost && !alreadyInTeams && !alreadyInParticipants) {
           return sendJson(response, 403, { ok: false, error: 'Der Host hat neue Beitritte momentan gesperrt.' });
         }
         if (!isHost && !safeCompareStrings(providedCode, expectedCode)) {
           return sendJson(response, 403, { ok: false, error: 'Ungültiger Einladungs-Code! Bitte prüfe den Code vom Liga-Host.' });
         }
+
+        let phase = initialPhase;
+        if (isPhaseLobbyOrSelect && !alreadyInParticipants) {
+          const regMut = await runAtomicLeagueMutation((state) => {
+            const latestPhase = inferCareerPhase(state.league, state.players || []);
+            if (latestPhase !== CAREER_PHASES.LOBBY_JOIN && latestPhase !== CAREER_PHASES.TEAM_SELECT) {
+              return { skip: true, body: { league: state.league } };
+            }
+            const latestCode = sanitizeRoomCode(state.league.onlineLobby?.networkRoomName || 'SUPER-LEAGUE-26');
+            const latestAlreadyTeams = (state.league.teams || []).some((t) => t && t.ownerAccountId === account.id);
+            const latestAlreadyPart = (state.league.lobbyParticipants || []).some(
+              (p) => p && ((account.id && p.accountId === account.id)
+                || String(p.username || '').toLowerCase() === String(account.username || '').toLowerCase()),
+            );
+            if (state.league.onlineLobby?.joinLocked && !isHost && !latestAlreadyTeams && !latestAlreadyPart) {
+              return { error: 'Der Host hat neue Beitritte momentan gesperrt.', status: 403 };
+            }
+            if (!isHost && !safeCompareStrings(providedCode, latestCode)) {
+              return { error: 'Ungültiger Einladungs-Code! Bitte prüfe den Code vom Liga-Host.', status: 403 };
+            }
+            const regRes = registerParticipantInLobby(state.league, account, { now: now() });
+            if (!regRes.ok) {
+              return { error: regRes.error, status: 400 };
+            }
+            return {
+              nextState: { ...state, league: regRes.league },
+              syncResultsAutosave: false,
+              eventReason: 'lobby_join',
+              extra: { ok: true },
+            };
+          });
+          if (regMut.status !== 200) {
+            return sendJson(response, regMut.status, { ok: false, ...(regMut.body || {}) });
+          }
+          if (regMut.body?.state?.league) {
+            league = regMut.body.state.league;
+            phase = inferCareerPhase(league, regMut.body.state.players || []);
+            reconciled = await authStore.reconcileTeamsWithLeague(league);
+          }
+        }
+
         const customCrests = league.customCrests && typeof league.customCrests === 'object' ? league.customCrests : {};
-        const teams = league.teams.map((t) => {
-          const status = isTeamTakenForAccount(t, account, league, reconciled.accounts);
+        const usePool = phase === CAREER_PHASES.LOBBY_JOIN || phase === CAREER_PHASES.TEAM_SELECT;
+        const sourceTeams = usePool
+          ? (Array.isArray(league.teamPool) && league.teamPool.length ? league.teamPool : seedTeams)
+          : league.teams;
+        const claimedById = new Map((league.teams || []).filter((t) => t && t.id).map((t) => [t.id, t]));
+
+        const teams = sourceTeams.map((entry) => {
+          const t = claimedById.get(entry.id) || entry;
+          const status = usePool && !claimedById.has(entry.id)
+            ? { taken: false, isMine: false }
+            : isTeamTakenForAccount(t, account, league, reconciled.accounts);
           return {
             id: t.id,
             name: t.name,
@@ -1462,14 +2078,27 @@ export function createCareerServer({
             isMine: status.isMine,
           };
         });
+
+        const cfg = normalizeLeagueConfig(league.config || {});
+        const humanCount = countHumanTeams(league.teams);
+        const freeTeamsCount = usePool
+          ? Math.max(0, cfg.teamCount - humanCount)
+          : countFreeTeams(league.teams);
+        const claimableTeamsCount = usePool
+          ? (freeTeamsCount > 0 ? teams.filter((t) => !t.taken).length : 0)
+          : teams.filter((t) => !t.taken).length;
+
         return sendJson(response, 200, {
           ok: true,
           code: expectedCode,
+          careerPhase: phase,
+          config: cfg,
+          lobbyParticipants: Array.isArray(league.lobbyParticipants) ? league.lobbyParticipants : [],
           leagueName: league.name || 'Super League',
           season: league.season || '2026/27',
-          freeTeamsCount: countFreeTeams(league.teams),
-          claimableTeamsCount: teams.filter((t) => !t.taken).length,
-          humanCount: countHumanTeams(league.teams),
+          freeTeamsCount,
+          claimableTeamsCount,
+          humanCount,
           teams,
         });
       } catch (err) {
@@ -1494,13 +2123,62 @@ export function createCareerServer({
         const result = await runAtomicLeagueMutation(async (state) => {
           const reconciled = await authStore.reconcileTeamsWithLeague(state.league);
           const expectedCode = sanitizeRoomCode(state.league.onlineLobby?.networkRoomName || 'SUPER-LEAGUE-26');
+          const phase = inferCareerPhase(state.league, state.players || []);
           const alreadyOwned = (state.league.teams || []).find((t) => t && t.ownerAccountId === account.id);
-          if (state.league.onlineLobby?.joinLocked && !isHost && !alreadyOwned) {
+          const alreadyParticipant = (state.league.lobbyParticipants || []).some(
+            (p) => p && ((account.id && p.accountId === account.id)
+              || String(p.username || '').toLowerCase() === String(account.username || '').toLowerCase()),
+          );
+          if (state.league.onlineLobby?.joinLocked && !isHost && !alreadyOwned && !alreadyParticipant) {
             return { error: 'Der Host hat neue Beitritte momentan gesperrt.', status: 403 };
           }
           if (!isHost && !safeCompareStrings(providedCode, expectedCode)) {
             return { error: 'Ungültiger Einladungs-Code! Bitte prüfe den Code vom Liga-Host.', status: 403 };
           }
+
+          if (phase === CAREER_PHASES.LOBBY_JOIN) {
+            return {
+              error: 'Die Teamwahl wurde vom Host noch nicht gestartet (aktuell: LOBBY_JOIN).',
+              status: 409,
+            };
+          }
+
+          if (phase === CAREER_PHASES.TEAM_SELECT) {
+            const branding = {};
+            if (body.clubName !== undefined) branding.clubName = body.clubName;
+            if (body.name !== undefined) branding.name = body.name;
+            if (body.shortName !== undefined) branding.shortName = body.shortName;
+            if (body.primaryColor !== undefined) branding.primaryColor = body.primaryColor;
+            if (body.secondaryColor !== undefined) branding.secondaryColor = body.secondaryColor;
+            if (body.customCrestUrl !== undefined) branding.customCrestUrl = body.customCrestUrl;
+            if (body.customCrestDataUrl !== undefined) branding.customCrestDataUrl = body.customCrestDataUrl;
+            if (body.clearCrest === true) branding.clearCrest = true;
+
+            const pool = Array.isArray(state.league.teamPool) && state.league.teamPool.length
+              ? state.league.teamPool
+              : seedTeams;
+            if (!pool.some((t) => t && t.id === teamId)) {
+              return { error: 'Ausgewählter Verein existiert nicht im Team-Pool.', status: 404 };
+            }
+
+            const claimedRes = claimTeamInCareer(state.league, account, teamId, branding);
+            if (!claimedRes.ok) {
+              return { error: claimedRes.error, status: claimedRes.conflict ? 409 : 400 };
+            }
+            return {
+              nextState: { ...state, league: claimedRes.league },
+              syncResultsAutosave: false,
+              syncFifa16Db: false,
+              reconcileAccounts: true,
+              eventReason: 'join_league',
+              extra: {
+                ok: true,
+                team: claimedRes.team,
+                careerPhase: claimedRes.league.careerPhase,
+              },
+            };
+          }
+
           const target = (state.league.teams || []).find((t) => t && t.id === teamId);
           if (!target) {
             return { error: 'Ausgewählter Verein existiert nicht in dieser Liga.', status: 404 };
@@ -1639,7 +2317,8 @@ export function createCareerServer({
           primaryBaseUrl: isPublicInternet ? tunnelPayload.publicUrl : info.primaryBaseUrl,
           primaryJoinUrl: canSeeSecrets ? (isPublicInternet ? tunnelPayload.publicJoinUrl : info.primaryJoinUrl) : '',
           tunnel: tunnelPayload,
-          hasLeague: Boolean(league && Array.isArray(league.teams) && league.teams.length > 0),
+          hasLeague: Boolean(league && ((Array.isArray(league.teams) && league.teams.length > 0) || league.careerPhase === CAREER_PHASES.LOBBY_JOIN || league.careerPhase === CAREER_PHASES.TEAM_SELECT)),
+          careerPhase: league ? inferCareerPhase(league, current?.state?.players || []) : CAREER_PHASES.LOBBY_JOIN,
           leagueName: league?.name || '',
           season: league?.season || '',
           humanTeamsCount: humanTeams.length,

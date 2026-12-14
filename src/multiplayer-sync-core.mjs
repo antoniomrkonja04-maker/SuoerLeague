@@ -19,6 +19,14 @@ import {
   processPendingTransferResponses,
 } from './transfer-core.mjs';
 import { adjustClubRelationship } from './club-relations-core.mjs';
+import { getClubTrophyPrestigeBonus } from './trophy-hall-core.mjs';
+import {
+  evaluateContractDemand,
+  getPlayerDemandProfile,
+  normalizeBiddingRole,
+} from './bidding-core.mjs';
+import { getTeamFinanceSummary } from './mail-finance-agent.mjs';
+import { analyzeTeamPositionNeeds } from './transfer-core.mjs';
 import { simulateLowerTiersThroughDate } from './tiers-core.mjs';
 import { advanceScoutingAssignments } from './scouting-talent-core.mjs';
 import { evaluateActiveBonusClauses } from './face2face-core.mjs';
@@ -238,14 +246,15 @@ function pushInboxMessageMutable(league, msg) {
 function computeClubPrestigeScore(league, teamId) {
   const team = findTeam(league, teamId);
   if (!team) return 60;
+  const trophyBonus = getClubTrophyPrestigeBonus(league, teamId);
   if (Number.isFinite(Number(team.prestige))) {
-    return clamp(Math.round(Number(team.prestige)), 10, 100);
+    return clamp(Math.round(Number(team.prestige) + trophyBonus), 10, 100);
   }
   const str = Number.isFinite(Number(team.baseStrength))
     ? Number(team.baseStrength)
     : teamStrength(league, teamId);
   const budgetBonus = Math.min(18, Math.max(0, (Number(team.budget) || 100) / 18));
-  return clamp(Math.round((str - 58) * 2.4 + budgetBonus), 40, 100);
+  return clamp(Math.round((str - 58) * 2.4 + budgetBonus + trophyBonus), 40, 100);
 }
 
 function computePackageScore(league, candidate, maxSalary) {
@@ -743,6 +752,109 @@ export function queuePendingAction(league, action, { now = Date.now() } = {}) {
 
     next.pendingActions = next.pendingActions.filter(
       (a) => !(a.status === 'QUEUED' && a.type === 'LINEUP_UPDATE' && a.teamId === teamId),
+    );
+    next.pendingActions.push(entry);
+    return { league: next, action: entry };
+  }
+
+  if (action.type === 'FREE_AGENT_BID') {
+    if (next.careerPhase && next.careerPhase !== 'SEASON') {
+      return { league: next, error: 'Free-Agent-Angebote sind nur während der laufenden Saison möglich.' };
+    }
+
+    const buyerTeamId = String(action.buyerTeamId || action.teamId || action.actorTeamId || '').trim();
+    const playerId = String(action.playerId || '').trim();
+    const buyer = findTeam(next, buyerTeamId);
+    if (!buyer) {
+      return { league: next, error: 'Käuferverein wurde nicht gefunden.' };
+    }
+    if (!playerId) {
+      return { league: next, error: 'Bitte einen gültigen Free Agent auswählen.' };
+    }
+    if (findPick(next, playerId)) {
+      return { league: next, error: 'Dieser Spieler steht bereits bei einem Verein unter Vertrag.' };
+    }
+
+    const salary = round1(Number(action.salary));
+    const signingBonus = round1(Number(action.signingBonus ?? 0));
+    const yearsRaw = Number(action.years ?? 3);
+    const years = Number.isFinite(yearsRaw) ? clamp(Math.round(yearsRaw), 1, 5) : 3;
+    const rawRole = action.promisedRole ?? action.squadRole ?? action.role;
+    const promisedRole = rawRole !== undefined && rawRole !== ''
+      ? normalizeBiddingRole(rawRole)
+      : 'Wichtig';
+    const releaseClause = action.releaseClause !== undefined && action.releaseClause !== null && action.releaseClause !== ''
+      ? Math.round(Number(action.releaseClause))
+      : null;
+
+    if (!Number.isFinite(salary) || salary <= 0) {
+      return { league: next, error: 'Bitte ein gültiges Jahresgehalt (> 0 Mio. EUR) angeben.' };
+    }
+    if (!Number.isFinite(signingBonus) || signingBonus < 0) {
+      return { league: next, error: 'Handgeld darf nicht negativ sein.' };
+    }
+    if (!promisedRole) {
+      return {
+        league: next,
+        error: `Ungültige Kaderrolle. Erlaubt: ${PROMISED_ROLES.join(', ')}.`,
+      };
+    }
+
+    const finance = getTeamFinanceSummary(next, buyerTeamId, action.playerPool || []);
+    let reservedFaBonus = 0;
+    let reservedFaSalary = 0;
+    for (const queued of next.pendingActions ?? []) {
+      if (!queued || queued.status !== 'QUEUED' || queued.type !== 'FREE_AGENT_BID') continue;
+      if (queued.buyerTeamId !== buyerTeamId || queued.playerId === playerId) continue;
+      reservedFaBonus += Math.max(0, Number(queued.signingBonus) || 0);
+      reservedFaSalary += Math.max(0, Number(queued.salary) || 0);
+    }
+
+    const availableTransferBudget = round1(Math.max(0, finance.transferBudget - reservedFaBonus));
+    const availableWageBudget = round1(Math.max(0, finance.freeWageBudget - reservedFaSalary));
+
+    if (signingBonus > availableTransferBudget) {
+      return {
+        league: next,
+        error: `Verfügbares Transferbudget (${availableTransferBudget} Mio. EUR) reicht für Handgeld (${signingBonus} Mio. EUR) nicht aus.`,
+      };
+    }
+    if (salary > availableWageBudget) {
+      return {
+        league: next,
+        error: `Freies Gehaltsbudget (${availableWageBudget} Mio. EUR/J.) reicht für dieses Gehalt (${salary} Mio. EUR/J.) nicht aus.`,
+      };
+    }
+
+    const poolPlayer = (action.playerPool || next.freeAgents || next.customPlayers || []).find((p) => p && p.id === playerId)
+      || (next.freeAgents ?? []).find((p) => p && p.id === playerId)
+      || (next.customPlayers ?? []).find((p) => p && p.id === playerId)
+      || {};
+
+    const entry = {
+      id: action.id || `act-fa-${buyerTeamId}-${playerId}-${nowMs}-${seq}`,
+      type: 'FREE_AGENT_BID',
+      status: 'QUEUED',
+      actorTeamId: buyerTeamId,
+      buyerTeamId,
+      buyerTeamName: buyer.name,
+      playerId,
+      playerName: action.playerName || poolPlayer.name || playerId,
+      position: action.position || poolPlayer.position || 'CM',
+      rating: Number(action.rating ?? poolPlayer.rating) || 78,
+      age: action.age ?? poolPlayer.age ?? null,
+      potential: action.potential ?? poolPlayer.potential ?? null,
+      salary,
+      signingBonus,
+      years,
+      promisedRole,
+      releaseClause,
+      queuedAt: nowIso,
+      queuedDate: next.gameSession.currentDate,
+    };
+
+    next.pendingActions = next.pendingActions.filter(
+      (a) => !(a.status === 'QUEUED' && a.type === 'FREE_AGENT_BID' && a.buyerTeamId === buyerTeamId && a.playerId === playerId),
     );
     next.pendingActions.push(entry);
     return { league: next, action: entry };
@@ -2005,6 +2117,391 @@ export function processNextDaySync(
             outbid: true,
           },
         });
+      }
+    }
+
+    // 2d-fa. Season Free Agency Daily Resolution (human FREE_AGENT_BID + daily CPU offers)
+    const queuedFaActions = queuedActions.filter((a) => a.type === 'FREE_AGENT_BID');
+    const contractedIdsForFa = new Set((next.draft?.picks ?? []).map((p) => p?.playerId).filter(Boolean));
+    const uncontractedFaById = new Map();
+    for (const list of [playerPool, next.freeAgents, next.customPlayers]) {
+      if (!Array.isArray(list)) continue;
+      for (const p of list) {
+        if (!p?.id || contractedIdsForFa.has(p.id) || uncontractedFaById.has(p.id)) continue;
+        uncontractedFaById.set(p.id, p);
+      }
+    }
+    const uncontractedFaPool = [...uncontractedFaById.values()];
+    const runFreeAgencyStep = queuedFaActions.length > 0
+      || (next.careerPhase === 'SEASON' && uncontractedFaPool.length > 0)
+      || (Array.isArray(next.freeAgents) && next.freeAgents.length > 0);
+
+    if (runFreeAgencyStep) {
+      const faBidsByPlayer = new Map();
+      const pushFaCandidate = (cand) => {
+        if (!faBidsByPlayer.has(cand.playerId)) faBidsByPlayer.set(cand.playerId, []);
+        const list = faBidsByPlayer.get(cand.playerId);
+        const existingIdx = list.findIndex((x) => x.buyerTeamId === cand.buyerTeamId);
+        if (existingIdx >= 0) list[existingIdx] = cand;
+        else list.push(cand);
+      };
+
+      for (const act of queuedFaActions) {
+        if (!uncontractedFaById.has(act.playerId)) {
+          uncontractedFaById.set(act.playerId, {
+            id: act.playerId,
+            name: act.playerName || act.playerId,
+            position: act.position || 'CM',
+            rating: Number(act.rating) || 78,
+            age: act.age ?? null,
+            potential: act.potential ?? null,
+          });
+        }
+        pushFaCandidate({
+          action: act,
+          buyerTeamId: act.buyerTeamId,
+          playerId: act.playerId,
+          salary: Number(act.salary) || 1,
+          signingBonus: Number(act.signingBonus) || 0,
+          years: Number(act.years) || 3,
+          promisedRole: normalizeBiddingRole(act.promisedRole) || 'Wichtig',
+          releaseClause: act.releaseClause ?? null,
+          isHuman: true,
+        });
+      }
+
+      // Generate daily CPU Free Agent offers
+      if (uncontractedFaPool.length > 0) {
+        const contestedIds = new Set(queuedFaActions.map((a) => a.playerId));
+        const cpuTeams = (next.teams ?? []).filter((t) => t && t.managerType === 'cpu');
+        let cpuBidsPlaced = 0;
+
+        for (const cpu of cpuTeams) {
+          if (cpuBidsPlaced >= 4 && contestedIds.size === 0) break;
+          const rosterCount = (next.draft?.picks ?? []).filter((p) => p.teamId === cpu.id).length;
+          if (rosterCount >= MAX_CPU_BUYER_SQUAD_SIZE) continue;
+          const cpuFinance = getTeamFinanceSummary(next, cpu.id, playerPool);
+          if (cpuFinance.freeWageBudget < 1.0) continue;
+
+          const needs = analyzeTeamPositionNeeds(next, cpu.id, playerPool);
+          const neededPos = new Set((needs.missingPositions ?? []).slice(0, 4).map((m) => m.position));
+
+          const sortedTargets = [...uncontractedFaPool]
+            .filter((p) => {
+              const demand = getPlayerDemandProfile(next, p);
+              const bonusNeed = Math.min(demand.targetBonus, cpuFinance.transferBudget);
+              return demand.targetSalary * 0.85 <= cpuFinance.freeWageBudget && bonusNeed >= 0;
+            })
+            .sort((a, b) => {
+              const aContested = contestedIds.has(a.id) ? 1 : 0;
+              const bContested = contestedIds.has(b.id) ? 1 : 0;
+              const aNeed = neededPos.has(normalizeCanonicalPosition(a.position || 'CM')) ? 1 : 0;
+              const bNeed = neededPos.has(normalizeCanonicalPosition(b.position || 'CM')) ? 1 : 0;
+              const aScore = (Number(a.rating) || 75) + (aNeed * 6) + (aContested * 8) + (hashString(`${syncDate}:${cpu.id}:${a.id}`) % 7);
+              const bScore = (Number(b.rating) || 75) + (bNeed * 6) + (bContested * 8) + (hashString(`${syncDate}:${cpu.id}:${b.id}`) % 7);
+              return bScore - aScore;
+            });
+
+          const target = sortedTargets[0];
+          if (!target) continue;
+
+          // On non-contested days, throttle CPU teams to ~1/3 active per day so Free Agency stays gradual
+          const isContested = contestedIds.has(target.id);
+          if (!isContested && (hashString(`fa-active:${syncDate}:${cpu.id}`) % 3) !== 0 && rosterCount >= 16) {
+            continue;
+          }
+
+          const demand = getPlayerDemandProfile(next, target);
+          const h = hashString(`fa-cpu:${syncDate}:${cpu.id}:${target.id}`);
+          const salary = round1(Math.min(cpuFinance.freeWageBudget, Math.max(0.8, demand.targetSalary * (0.95 + (h % 18) / 100))));
+          const signingBonus = round1(Math.min(cpuFinance.transferBudget, Math.max(0, demand.targetBonus * (0.8 + ((h >>> 4) % 30) / 100))));
+          const cpuOffer = {
+            buyerTeamId: cpu.id,
+            playerId: target.id,
+            salary,
+            signingBonus,
+            years: demand.preferredYears,
+            promisedRole: demand.preferredRole,
+            releaseClause: null,
+            isHuman: false,
+          };
+          const evalRes = evaluateContractDemand(next, target, cpuOffer, cpu.id);
+          if (!evalRes.meetsMinimum) continue;
+
+          pushFaCandidate(cpuOffer);
+          cpuBidsPlaced += 1;
+        }
+      }
+
+      for (const [playerId, candidates] of faBidsByPlayer.entries()) {
+        const player = uncontractedFaById.get(playerId) || {
+          id: playerId,
+          name: candidates[0]?.action?.playerName || playerId,
+          position: candidates[0]?.action?.position || 'CM',
+          rating: Number(candidates[0]?.action?.rating) || 78,
+        };
+
+        if (findPick(next, playerId)) {
+          for (const c of candidates) {
+            if (c.action) {
+              c.action.status = 'FAILED';
+              c.action.processedAt = nowIso;
+            }
+          }
+          continue;
+        }
+
+        const validCandidates = [];
+        for (const cand of candidates) {
+          const buyer = findTeam(next, cand.buyerTeamId);
+          const rosterCount = (next.draft?.picks ?? []).filter((p) => p.teamId === cand.buyerTeamId).length;
+          const finance = getTeamFinanceSummary(next, cand.buyerTeamId, playerPool);
+
+          if (!buyer || rosterCount >= MAX_CPU_BUYER_SQUAD_SIZE) {
+            if (cand.action) {
+              cand.action.status = 'FAILED';
+              cand.action.processedAt = nowIso;
+            }
+            continue;
+          }
+          if (finance.transferBudget < cand.signingBonus || finance.freeWageBudget < cand.salary) {
+            if (cand.action) {
+              cand.action.status = 'FAILED';
+              cand.action.processedAt = nowIso;
+            }
+            if (humanIdSet.has(buyer.id)) {
+              pushInboxMessageMutable(next, {
+                id: `inbox-fa-budget-${buyer.id}-${playerId}-${syncDate}`,
+                category: 'CONTRACTS',
+                recipientTeamId: buyer.id,
+                senderName: 'Finanzabteilung',
+                title: `Free-Agent-Gebot gescheitert: ${player.name}`,
+                body: `Das Transfer- oder Gehaltsbudget von ${buyer.name} reicht für ${player.name} (${cand.signingBonus} Mio. Handgeld, ${cand.salary} Mio. Gehalt) nicht mehr aus.`,
+                date: syncDate,
+                createdAt: nowIso,
+                isRead: false,
+                resolved: true,
+                actions: [],
+                meta: { playerId, playerName: player.name, status: 'FAILED', reason: 'INSUFFICIENT_BUDGET' },
+              });
+            }
+            continue;
+          }
+
+          const evalRes = evaluateContractDemand(next, player, cand, buyer.id);
+          if (!evalRes.meetsMinimum) {
+            if (cand.action) {
+              cand.action.status = 'FAILED';
+              cand.action.processedAt = nowIso;
+            }
+            if (humanIdSet.has(buyer.id)) {
+              pushInboxMessageMutable(next, {
+                id: `inbox-fa-rejected-${buyer.id}-${playerId}-${syncDate}`,
+                category: 'CONTRACTS',
+                recipientTeamId: buyer.id,
+                senderName: `${player.name} · Spielerberater`,
+                title: `Free-Agent-Absage: ${player.name} lehnt Angebot ab`,
+                body: `${player.name} hat dein Angebot (${cand.salary} Mio. EUR/J., ${cand.signingBonus} Mio. Handgeld, Rolle "${cand.promisedRole}") abgelehnt: ${evalRes.feedback}`,
+                date: syncDate,
+                createdAt: nowIso,
+                isRead: false,
+                resolved: true,
+                actions: [],
+                meta: { playerId, playerName: player.name, score: evalRes.score, minThreshold: evalRes.minThreshold, status: 'REJECTED' },
+              });
+            }
+            continue;
+          }
+
+          validCandidates.push({ ...cand, evalRes });
+        }
+
+        if (!validCandidates.length) continue;
+
+        validCandidates.sort((a, b) => (
+          b.evalRes.score - a.evalRes.score
+          || (b.salary + b.signingBonus / b.years) - (a.salary + a.signingBonus / a.years)
+          || b.signingBonus - a.signingBonus
+          || a.buyerTeamId.localeCompare(b.buyerTeamId)
+        ));
+
+        const winner = validCandidates[0];
+        const losers = validCandidates.slice(1);
+        const winnerBuyer = findTeam(next, winner.buyerTeamId);
+        const winnerFinanceBefore = getTeamFinanceSummary(next, winnerBuyer.id, playerPool);
+
+        if (Number.isFinite(winnerBuyer.budget)) {
+          winnerBuyer.budget = round1(Math.max(0, winnerBuyer.budget - winner.signingBonus));
+        }
+        winnerBuyer.freeWageBudget = round1(Math.max(0, winnerFinanceBefore.freeWageBudget - winner.salary));
+
+        next.draft ??= { order: [], picks: [] };
+        next.draft.picks ??= [];
+        next.draft.picks.push({
+          playerId,
+          playerName: player.name,
+          position: player.position || 'CM',
+          rating: Number(player.rating) || 78,
+          ...(player.age ? { age: player.age } : {}),
+          ...(player.nationality ? { nationality: player.nationality } : {}),
+          teamId: winnerBuyer.id,
+          teamName: winnerBuyer.name,
+          managerName: winnerBuyer.managerName || winnerBuyer.name,
+          number: next.draft.picks.length + 1,
+          round: 0,
+          signedViaFreeAgency: true,
+          acquiredVia: 'free-agency',
+          at: nowIso,
+        });
+
+        const mv = calculatePlayerMarketValue({
+          rating: Number(player.rating) || 78,
+          position: player.position || 'CM',
+          age: player.age ?? null,
+          potential: player.potential ?? null,
+        });
+        const resolvedClause = Number.isFinite(Number(winner.releaseClause)) && Number(winner.releaseClause) > 0
+          ? Math.round(Number(winner.releaseClause))
+          : Math.round(Math.max(mv * 1.45, winner.salary * 11 + winner.signingBonus * 2));
+
+        next.contracts ??= {};
+        next.contracts[playerId] = {
+          playerId,
+          teamId: winnerBuyer.id,
+          teamName: winnerBuyer.name,
+          salary: round1(winner.salary),
+          signingBonus: round1(winner.signingBonus),
+          contractYears: winner.years,
+          yearsRemaining: winner.years,
+          contractUntil: currentYear + winner.years,
+          marketValue: mv,
+          squadRole: winner.promisedRole,
+          promisedRole: winner.promisedRole,
+          releaseClause: resolvedClause,
+          acquiredVia: 'free-agency',
+          joinedAtDate: syncDate,
+          signedAt: nowIso,
+        };
+
+        const newDyn = {
+          playerId,
+          teamId: winnerBuyer.id,
+          morale: 82,
+          gmTrust: 78,
+          promisedRole: winner.promisedRole,
+          minutesPlayed: 0,
+          appearances: 0,
+          expectedMinutesShare: ROLE_EXPECTED_SHARE[winner.promisedRole] ?? 0.55,
+          competitionAlert: false,
+          transferListed: false,
+          promisedPlaytimeUntil: null,
+          lastComplaintDate: null,
+          joinedAtDate: syncDate,
+        };
+        next.playerDynamics[playerId] = newDyn;
+        syncDynamicsToMoraleMutable(next, playerId, winnerBuyer.id, newDyn, syncDate);
+
+        next.customPlayers ??= [];
+        const syncedProfile = {
+          ...player,
+          id: playerId,
+          name: player.name,
+          position: player.position || 'CM',
+          rating: Number(player.rating) || 78,
+          club: winnerBuyer.name,
+          teamId: winnerBuyer.id,
+          promisedRole: winner.promisedRole,
+        };
+        const cpIdx = next.customPlayers.findIndex((p) => p && p.id === playerId);
+        if (cpIdx >= 0) next.customPlayers[cpIdx] = syncedProfile;
+        else next.customPlayers.push(syncedProfile);
+
+        if (Array.isArray(next.freeAgents)) {
+          next.freeAgents = next.freeAgents.filter((fa) => fa && fa.id !== playerId);
+        }
+
+        next.transfers ??= [];
+        const faTransferRecord = {
+          id: `tr-fa-${playerId}-${nowMs}`,
+          playerId,
+          playerName: player.name,
+          position: player.position || 'CM',
+          rating: Number(player.rating) || 78,
+          sellerTeamId: 'free-agency',
+          sellerTeamName: 'Free Agency (Vereinslos)',
+          buyerTeamId: winnerBuyer.id,
+          buyerTeamName: winnerBuyer.name,
+          fee: round1(winner.signingBonus),
+          salary: round1(winner.salary),
+          promisedRole: winner.promisedRole,
+          packageScore: winner.evalRes.score,
+          competingBidders: validCandidates.length,
+          source: 'free-agency-sync',
+          at: nowIso,
+          date: syncDate,
+        };
+        next.transfers.push(faTransferRecord);
+        completedTransfers.push(faTransferRecord);
+
+        if (winner.action) {
+          winner.action.status = 'PROCESSED';
+          winner.action.processedAt = nowIso;
+        }
+        if (humanIdSet.has(winnerBuyer.id)) {
+          pushInboxMessageMutable(next, {
+            id: `inbox-fa-won-${faTransferRecord.id}`,
+            category: 'CONTRACTS',
+            recipientTeamId: winnerBuyer.id,
+            senderName: 'Free Agency Büro',
+            title: `Free-Agent-Verpflichtung: ${player.name} unterschreibt!`,
+            body: `${player.name} (${player.position || 'CM'}, OVR ${player.rating || 78}) wechselt ablösefrei zu ${winnerBuyer.name}. Vertrag: ${winner.salary} Mio. EUR/J., ${winner.signingBonus} Mio. EUR Handgeld, ${winner.years} Jahre, Rolle "${winner.promisedRole}".`,
+            date: syncDate,
+            createdAt: nowIso,
+            isRead: false,
+            resolved: true,
+            actions: [],
+            meta: {
+              transferId: faTransferRecord.id,
+              playerId,
+              playerName: player.name,
+              buyerTeamId: winnerBuyer.id,
+              fee: winner.signingBonus,
+              salary: winner.salary,
+              packageScore: winner.evalRes.score,
+              status: 'COMPLETED',
+            },
+          });
+        }
+
+        for (const loser of losers) {
+          if (loser.action) {
+            loser.action.status = 'PROCESSED';
+            loser.action.processedAt = nowIso;
+          }
+          if (!humanIdSet.has(loser.buyerTeamId)) continue;
+          pushInboxMessageMutable(next, {
+            id: `inbox-fa-outbid-${loser.buyerTeamId}-${playerId}-${nowMs}`,
+            category: 'CONTRACTS',
+            recipientTeamId: loser.buyerTeamId,
+            senderName: `${player.name} · Spielerberater`,
+            title: `Free-Agent-Absage: ${player.name} entscheidet sich für ${winnerBuyer.name}`,
+            body: `${player.name} hat sich für das Gesamtpaket von ${winnerBuyer.name} entschieden (Wertung ${winner.evalRes.score} vs. dein Angebot ${loser.evalRes.score}).`,
+            date: syncDate,
+            createdAt: nowIso,
+            isRead: false,
+            resolved: true,
+            actions: [],
+            meta: {
+              playerId,
+              playerName: player.name,
+              winnerTeamId: winnerBuyer.id,
+              winnerTeamName: winnerBuyer.name,
+              winnerScore: winner.evalRes.score,
+              loserScore: loser.evalRes.score,
+              outbid: true,
+            },
+          });
+        }
       }
     }
 

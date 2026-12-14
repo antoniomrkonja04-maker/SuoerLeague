@@ -19,7 +19,9 @@ import {
   pushUnifiedTransferInboxMessage,
 } from './transfer-core.mjs';
 import { adjustClubRelationship } from './club-relations-core.mjs';
+import { renderOdometerCounter } from './react-bits-fx.mjs';
 import { getPlayerContract, getPlayerScoutingReport } from './scouting-talent-core.mjs';
+import { evaluateContractDemand } from './bidding-core.mjs';
 
 const clone = (v) => structuredClone(v);
 const fail = (league, error, extra = {}) => ({ ok: false, league, error, ...extra });
@@ -1314,28 +1316,76 @@ export function submitAgentContractOffer(league, sessionId, {
   session.offeredBonus = offeredBonus;
   session.offeredRole = offeredRole;
 
+  const demandEval = evaluateContractDemand(
+    next,
+    {
+      id: session.playerId,
+      name: session.playerName,
+      position: session.position,
+      rating: session.rating,
+    },
+    {
+      salary: offeredSalary,
+      signingBonus: offeredBonus,
+      years: offeredYears,
+      promisedRole: offeredRole,
+    },
+    session.buyerTeamId,
+  );
+  session.demandMood = demandEval.mood;
+  session.demandMoodLabel = demandEval.moodLabel;
+  session.demandScore = demandEval.score;
+  session.demandMinThreshold = demandEval.minThreshold;
+  session.trophyPrestigeBonus = demandEval.trophyPrestigeBonus;
+
   const bonusCompensation = (offeredBonus - session.demandedBonus) * 0.22;
   const effectiveSalary = offeredSalary + bonusCompensation;
 
   if (effectiveSalary >= session.minAcceptableSalary) {
     session.status = 'AWAITING_SIGNATURE';
-    session.agentFeedback = `Berater ${session.agentName}: „Wir sind uns einig! ${session.playerName} akzeptiert ${offeredSalary} Mio. EUR/Jahr fuer ${offeredYears} Jahre (${offeredRole}). Zeichne jetzt deine Unterschrift unter den Vertrag!“`;
+    const prestigeCue = demandEval.trophyPrestigeBonus > 0
+      ? ` (+${demandEval.trophyPrestigeBonus} Trophäen-Prestige)`
+      : '';
+    session.agentFeedback = `Berater ${session.agentName} [${demandEval.moodLabel}${prestigeCue}]: „Wir sind uns einig! ${session.playerName} akzeptiert ${offeredSalary} Mio. EUR/Jahr fuer ${offeredYears} Jahre (${offeredRole}). Zeichne jetzt deine Unterschrift unter den Vertrag!“`;
     session.updatedAt = now;
-    return { league: next, session, accepted: true, decision: 'accept' };
+    return {
+      league: next,
+      session,
+      accepted: true,
+      decision: 'accept',
+      mood: demandEval.mood,
+      demand: demandEval,
+    };
   }
 
   session.patience = Math.max(0, session.patience - (session.patienceDrop || 25));
   if (session.patience <= 0) {
     session.status = 'WALKED_AWAY';
-    session.agentFeedback = `Berater ${session.agentName} bricht das Gespraech ab: „Dieses Gehaltsangebot liegt zu weit unter dem Marktwert meines Klienten!“`;
-    return { league: next, session, accepted: false, walkedAway: true, decision: 'walk_away' };
+    session.agentFeedback = `Berater ${session.agentName} [${demandEval.moodLabel}] bricht das Gespraech ab: „Dieses Gehaltsangebot liegt zu weit unter dem Marktwert meines Klienten!“`;
+    return {
+      league: next,
+      session,
+      accepted: false,
+      walkedAway: true,
+      decision: 'walk_away',
+      mood: demandEval.mood,
+      demand: demandEval,
+    };
   }
 
   const nextCounterSalary = Number(Math.max(session.minAcceptableSalary, (session.demandedSalary + offeredSalary) / 2).toFixed(1));
   session.demandedSalary = nextCounterSalary;
-  session.agentFeedback = `Berater ${session.agentName} (Geduld ${session.patience}%): „Zu niedrig! Komm uns auf mindestens ${nextCounterSalary} Mio. EUR/Jahr (oder mehr Handgeld) entgegen.“`;
+  session.agentFeedback = `Berater ${session.agentName} [${demandEval.moodLabel} · Geduld ${session.patience}%]: „Zu niedrig! Komm uns auf mindestens ${nextCounterSalary} Mio. EUR/Jahr (oder mehr Handgeld) entgegen.“`;
   session.updatedAt = now;
-  return { league: next, session, accepted: false, counterSalary: nextCounterSalary, decision: 'counter' };
+  return {
+    league: next,
+    session,
+    accepted: false,
+    counterSalary: nextCounterSalary,
+    decision: 'counter',
+    mood: demandEval.mood,
+    demand: demandEval,
+  };
 }
 
 /**
@@ -2754,11 +2804,7 @@ export function renderFinanceTabView({
             <span class="tf-kpi-pill is-cobalt">${currentRatio}%</span>
           </div>
           <div class="tf-kpi-value">
-            <strong
-              data-anim-count="${previewTransfer}"
-              data-anim-decimals="1"
-              data-anim-suffix=" Mio. €"
-              data-anim-key="finance-tx-budget">${previewTransfer.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €</strong>
+            ${renderOdometerCounter(previewTransfer, { id: 'finance-tx-budget', decimals: 1, suffix: ' Mio. €', size: 'xl', tone: 'gold' })}
           </div>
           <div class="tf-kpi-foot">Sofort verfügbar für Ablösen</div>
         </article>
@@ -2770,11 +2816,7 @@ export function renderFinanceTabView({
             <span class="tf-kpi-pill is-volt">${100 - currentRatio}%</span>
           </div>
           <div class="tf-kpi-value">
-            <strong
-              data-anim-count="${previewFreeWage}"
-              data-anim-decimals="1"
-              data-anim-suffix=" Mio. €/J."
-              data-anim-key="finance-wage-budget">${previewFreeWage.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €/J.</strong>
+            ${renderOdometerCounter(previewFreeWage, { id: 'finance-wage-budget', decimals: 1, suffix: ' Mio. €/J.', size: 'xl', tone: 'emerald' })}
           </div>
           <div class="tf-kpi-foot">Etat ${previewTotalWage.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M · ${finance.rosterCount} Profis</div>
         </article>
@@ -2786,11 +2828,7 @@ export function renderFinanceTabView({
             <span class="tf-kpi-pill is-neutral">Netto</span>
           </div>
           <div class="tf-kpi-value">
-            <strong
-              data-anim-count="${availableReserve}"
-              data-anim-decimals="1"
-              data-anim-suffix=" Mio. €"
-              data-anim-key="finance-reserve">${availableReserve.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mio. €</strong>
+            ${renderOdometerCounter(availableReserve, { id: 'finance-reserve', decimals: 1, suffix: ' Mio. €', size: 'lg', tone: 'neutral' })}
           </div>
           <div class="tf-kpi-foot">Pool ${finance.totalDisposablePool.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M</div>
         </article>

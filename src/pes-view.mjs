@@ -5,7 +5,14 @@ import {
   PES_HEXAGON_AXES,
 } from './pes-core.mjs';
 import { renderPlayerPortrait } from './player-faces.mjs';
-import { getPlayerScoutingReport } from './scouting-talent-core.mjs';
+import {
+  getPlayerContract,
+  getPlayerScoutingReport,
+  isPlayerShortlisted,
+} from './scouting-talent-core.mjs';
+import { getPlayerMorale } from './player-morale-core.mjs';
+import { calculatePlayerMarketValue } from './transfer-core.mjs';
+import { icon } from './icons.mjs';
 
 function escapeHtml(value = '') {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -102,9 +109,9 @@ export function renderPesHexagonSvg(hexagon = {}, { size = 300, masked = false, 
     <svg class="pes-hexagon-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="FIFA 16 6-Achsen Hexagon-Radar">
       <defs>
         <linearGradient id="pesHexFillGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="rgba(232, 255, 0, 0.42)" />
-          <stop offset="55%" stop-color="rgba(56, 189, 248, 0.34)" />
-          <stop offset="100%" stop-color="rgba(37, 99, 235, 0.48)" />
+          <stop offset="0%" stop-color="var(--sl-gold, #e2c07c)" stop-opacity="0.44" />
+          <stop offset="55%" stop-color="rgb(var(--club-primary-rgb, 127, 163, 201))" stop-opacity="0.34" />
+          <stop offset="100%" stop-color="rgb(var(--club-secondary-rgb, 95, 135, 184))" stop-opacity="0.46" />
         </linearGradient>
       </defs>
       ${gridPolygons}
@@ -210,16 +217,16 @@ export function renderPesPlayerModal(rawPlayer, league = null, { managerTeamId =
         <strong>Super League Scouting-Status: ${escapeHtml(report.statusLabel)} · Note ${escapeHtml(report.grade)}</strong>
         <p>${escapeHtml(report.recommendation)}</p>
         ${report.isScoutingActive ? `
-          <div class="scout-modal-progress-line" style="margin-top:6px;font-size:12px;color:#bae6fd;">
+          <div class="scout-modal-progress-line pes-scout-progress-line is-active">
             <strong>${escapeHtml(report.scoutName || 'Scout')}</strong> unterwegs · Fortschritt <strong>${report.assignmentProgressPct}%</strong> · noch <strong>${report.daysRemaining} Tage</strong> (0% Entsendet · 50% Vorbericht · 100% Vollbericht)
           </div>
         ` : `
-          <div class="scout-modal-progress-line" style="margin-top:6px;font-size:12px;color:#94a3b8;">
+          <div class="scout-modal-progress-line pes-scout-progress-line">
             Zeitbasiertes Scouting (${report.estimatedDays} Tage): Tag 0 = 0% · ab 50% = Vorbericht (Spannen &amp; Note) · 100% = Vollbericht (alle FIFA-16-Einzelwerte).
           </div>
         `}
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <div class="pes-scout-banner-actions">
         ${report.isScoutingActive ? `
           <button type="button" class="button light small" disabled data-testid="scout-in-progress-btn">
             Scout unterwegs (${report.assignmentProgressPct}% · noch ${report.daysRemaining} T.)
@@ -242,6 +249,102 @@ export function renderPesPlayerModal(rawPlayer, league = null, { managerTeamId =
 
   const isHolo90 = isFullyScouted && Number(profile.rating) >= 90;
   const portraitHtml = renderPlayerPortrait(rawPlayer, { size: 78, className: 'pes-modal-portrait' });
+
+  const ownerPick = (league?.draft?.picks ?? []).find((pk) => pk.playerId === profile.id);
+  const ownerTeamId = ownerPick?.teamId || '';
+  const isOwnPlayer = Boolean(effectiveTeamId && (ownerTeamId === effectiveTeamId || report.isOwnPlayer));
+  const isFreeAgent = !ownerTeamId;
+
+  let actionHubHtml = '';
+  if (league && isOwnPlayer) {
+    const contract = getPlayerContract(league, rawPlayer);
+    const morale = getPlayerMorale(league, profile.id, effectiveTeamId);
+    const dyn = league?.playerDynamics?.[profile.id] || {};
+    const promisedRole = String(dyn.promisedRole || contract?.promisedRole || rawPlayer?.promisedRole || 'Rotation');
+    const transferListed = Boolean(
+      dyn.transferListed
+      || morale?.transferListed
+      || rawPlayer?.transferListed
+      || (Array.isArray(league?.transferList) && league.transferList.includes(profile.id)),
+    );
+    actionHubHtml = `
+      <section class="pes-modal-action-hub is-own-player" data-testid="pes-modal-action-hub">
+        <div class="pes-hub-status-strip">
+          <div class="pes-hub-stat">
+            <span>Moral</span>
+            <strong>${Math.round(Number(morale?.score ?? 75))} · ${escapeHtml(morale?.status || 'Zufrieden')}</strong>
+          </div>
+          <div class="pes-hub-stat">
+            <span>Rolle</span>
+            <strong>${escapeHtml(promisedRole)}</strong>
+          </div>
+          <div class="pes-hub-stat">
+            <span>Vertrag</span>
+            <strong>${Number(contract?.salary || 0).toFixed(1)} Mio. €/J. · bis ${escapeHtml(String(contract?.contractUntil || 2029))}</strong>
+          </div>
+        </div>
+        <div class="pes-hub-actions-row">
+          <button type="button" class="button primary small" data-action="pes-negotiate-contract" data-player-id="${escapeHtml(profile.id)}" data-team-id="${escapeHtml(effectiveTeamId)}">
+            ${icon('contract', { size: 13 })} <span>Rolle / Vertrag verhandeln</span>
+          </button>
+          <button type="button" class="button light small" data-action="pes-dressing-room-talk" data-player-id="${escapeHtml(profile.id)}" data-team-id="${escapeHtml(effectiveTeamId)}">
+            ${icon('message', { size: 13 })} <span>Spielergespräch (Kabine)</span>
+          </button>
+          <button type="button" class="button light small ${transferListed ? 'is-active' : ''}" data-action="pes-toggle-transfer-list" data-player-id="${escapeHtml(profile.id)}" data-team-id="${escapeHtml(effectiveTeamId)}">
+            ${icon('deals', { size: 13 })} <span>${transferListed ? 'Von Transferliste nehmen' : 'Auf Transferliste setzen'}</span>
+          </button>
+        </div>
+      </section>
+    `;
+  } else if (league) {
+    const shortlisted = isPlayerShortlisted(league, effectiveTeamId, profile.id);
+    const estMarketVal = calculatePlayerMarketValue({
+      rating: profile.rating,
+      position: profile.position,
+      age: profile.age,
+      potential: profile.potential,
+    });
+    const valueLabel = isFullyScouted ? `${estMarketVal.toFixed(1)} Mio. €` : 'Nach Scouting';
+    actionHubHtml = `
+      <section class="pes-modal-action-hub is-external-player" data-testid="pes-modal-action-hub">
+        <div class="pes-hub-status-strip">
+          <div class="pes-hub-stat">
+            <span>Scouting-Status</span>
+            <strong>${escapeHtml(report.statusLabel)}</strong>
+          </div>
+          <div class="pes-hub-stat">
+            <span>Marktwert-Schätzung</span>
+            <strong>${escapeHtml(valueLabel)}</strong>
+          </div>
+          <div class="pes-hub-stat">
+            <span>Verfügbarkeit</span>
+            <strong>${isFreeAgent ? 'Free Agent (Vertragslos)' : escapeHtml(profile.currentClub)}</strong>
+          </div>
+        </div>
+        <div class="pes-hub-actions-row">
+          ${report.isScoutingActive ? `
+            <button type="button" class="button light small" disabled>
+              ${icon('radar', { size: 13 })} <span>Scout unterwegs (${report.assignmentProgressPct}%)</span>
+            </button>
+          ` : isFullyScouted ? `
+            <button type="button" class="button light small" disabled>
+              ${icon('check', { size: 13 })} <span>Vollständig gescoutet</span>
+            </button>
+          ` : `
+            <button type="button" class="button light small" data-action="scout-player" data-player-id="${escapeHtml(profile.id)}">
+              ${icon('radar', { size: 13 })} <span>Scout entsenden (${report.estimatedDays}T)</span>
+            </button>
+          `}
+          <button type="button" class="button light small ${shortlisted ? 'is-active' : ''}" data-action="toggle-shortlist" data-player-id="${escapeHtml(profile.id)}">
+            ${icon('star', { size: 13 })} <span>${shortlisted ? 'Auf Shortlist' : 'Auf Shortlist setzen'}</span>
+          </button>
+          <button type="button" class="button primary small" data-action="pes-make-offer" data-player-id="${escapeHtml(profile.id)}" data-team-id="${escapeHtml(ownerTeamId)}" data-free-agent="${isFreeAgent ? '1' : '0'}">
+            ${icon('deals', { size: 13 })} <span>${isFreeAgent ? 'Vertragsangebot abgeben' : 'Transferangebot starten'}</span>
+          </button>
+        </div>
+      </section>
+    `;
+  }
 
   return `
     <div class="pes-modal-backdrop" data-action="close-pes-player">
@@ -282,6 +385,7 @@ export function renderPesPlayerModal(rawPlayer, league = null, { managerTeamId =
         </header>
 
         ${scoutingBannerHtml}
+        ${actionHubHtml}
 
         <div class="pes-modal-body">
           <aside class="pes-modal-radar-col">

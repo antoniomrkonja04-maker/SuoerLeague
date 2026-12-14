@@ -82,12 +82,12 @@ function moodBadgeTone(cohesionScore) {
 
 function ringGradientStops(cohesionScore) {
   if (cohesionScore >= 75) {
-    return { start: '#38bdf8', end: '#e8ff00' };
+    return { start: 'var(--sl-emerald, #50c88c)', end: 'var(--sl-gold, #e2c07c)' };
   }
   if (cohesionScore >= 48) {
-    return { start: '#38bdf8', end: '#f59e0b' };
+    return { start: 'var(--sl-steel, #7fa3c9)', end: 'var(--sl-gold, #e2c07c)' };
   }
-  return { start: '#f59e0b', end: '#ef4444' };
+  return { start: 'var(--sl-amber, #d9a441)', end: 'var(--sl-danger, #c25060)' };
 }
 
 function renderCohesionRing(score, moodLabel, teamId) {
@@ -189,10 +189,14 @@ function renderSocialPlayerCard(player, social, morale, dynamics, injury, teamId
             <strong title="${escapeHtml(player.name)}">${escapeHtml(player.name)}</strong>
             <span class="dynamics-ovr-chip">${escapeHtml(player.position || 'ZM')} · ${Number(player.rating) || 75}</span>
           </div>
+          <div class="dynamics-player-subline">
+            <span>${escapeHtml(social?.personality || 'Profi')}</span>
+            <span aria-hidden="true">·</span>
+            <span>${Number(social?.seasonsAtClub ?? 0)} J.</span>
+            <span aria-hidden="true">·</span>
+            <span title="Versprochene Kaderrolle">${escapeHtml(promisedRole)}</span>
+          </div>
           <div class="dynamics-player-tags">
-            <span class="dynamics-pill is-personality">${escapeHtml(social?.personality || 'Profi')}</span>
-            <span class="dynamics-pill is-subtle">${Number(social?.seasonsAtClub ?? 0)} J.</span>
-            <span class="dynamics-pill is-role" title="Versprochene Kaderrolle">${escapeHtml(promisedRole)}</span>
             <span class="dynamics-pill ${moraleBadgeTone(moraleScore)}">Moral ${moraleScore}</span>
             <span class="dynamics-pill ${moraleBadgeTone(gmTrust)}" title="GM-Vertrauen">GM-Trust ${gmTrust}</span>
             ${podBadge}

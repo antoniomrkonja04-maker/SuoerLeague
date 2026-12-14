@@ -10,6 +10,7 @@ import {
 import { ensureLeagueScoutsInitialized, getScoutSpecialtyLabel } from './scouts-core.mjs';
 import { analyzeSquadPlanningHeatmap } from './squad-planning-core.mjs';
 import { formatDateDe } from './transfer-core.mjs';
+import { renderScoutsNetworkPanel } from './transfer-hub-view.mjs';
 
 function esc(value) {
   return String(value ?? '')
@@ -208,9 +209,10 @@ export function renderScoutingDashboardView(
     selectedRegionId = 'dach',
     selectedPositionGroup = 'ALL',
     selectedSlotId = '',
-    subTab = 'map', // 'map' | 'heatmap'
+    subTab = 'map', // 'map' | 'heatmap' | 'scouts'
     durationDays = 21,
     scoutId = '',
+    scoutFilter = 'all',
   } = {},
 ) {
   if (!league) return '';
@@ -222,7 +224,9 @@ export function renderScoutingDashboardView(
 
   const safeRegionId = EUROPE_SCOUTING_REGIONS.some((r) => r.id === selectedRegionId) ? selectedRegionId : 'dach';
   const safePositionGroup = normalizeScoutingPositionGroup(selectedPositionGroup);
-  const safeSubTab = subTab === 'heatmap' ? 'heatmap' : 'map';
+  const safeSubTab = subTab === 'heatmap'
+    ? 'heatmap'
+    : (subTab === 'scouts' || subTab === 'network' ? 'scouts' : 'map');
   const clampedDuration = Math.max(14, Math.min(42, Number(durationDays) || 21));
 
   const ownScouts = (ensuredScouts.scouts || []).filter((s) => s.clubId === teamId);
@@ -309,6 +313,16 @@ export function renderScoutingDashboardView(
               data-subtab="heatmap">
               ${icon('layoutGrid', { size: 14 })} <span>45° Heatmap</span>
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${safeSubTab === 'scouts' ? 'true' : 'false'}"
+              class="scout-seg-tab ${safeSubTab === 'scouts' ? 'is-active' : ''}"
+              data-action="set-scouting-subtab"
+              data-subtab="scouts"
+              data-testid="scouting-tab-scouts">
+              ${icon('userPlus', { size: 14 })} <span>Scouts &amp; Netzwerk</span>
+            </button>
           </nav>
 
           <div class="scout-hero-cadence-note">
@@ -317,7 +331,11 @@ export function renderScoutingDashboardView(
         </div>
       </header>
 
-      ${safeSubTab === 'map' ? `
+      ${safeSubTab === 'scouts' ? `
+        <section class="scout-network-section" data-testid="scouting-network-panel">
+          ${renderScoutsNetworkPanel({ league: workingLeague, activeManagerTeamId: teamId, scoutFilter })}
+        </section>
+      ` : safeSubTab === 'map' ? `
         <div class="scout-workspace-grid">
           ${renderEuropeInteractiveMap({ regionsStats, selectedRegionId: safeRegionId })}
 
@@ -466,7 +484,7 @@ export function renderScoutingDashboardView(
 
                     <div class="scout-mission-footer">
                       <span class="scout-days-badge">Noch ${a.daysRemaining} Tage</span>
-                      <div style="display:flex;gap:6px;align-items:center;">
+                      <div class="scout-mission-actions">
                         ${isPlayerMission && a.playerId ? `
                           <button type="button" class="button light small" data-action="open-pes-player" data-player-id="${esc(a.playerId)}">
                             ${icon('eye', { size: 12 })} <span>Profil</span>

@@ -1,4 +1,34 @@
-import { assignManagersToTeams, autoDraftAllPicks, canManagerAutoDraft, canManagerPick, canManagerSimulateCpu, chooseBalancedCpuPick, getDraftTargetPicks, MAX_DRAFT_POOL, mergeRosterPools, parseRosterCsv, shuffle, simulateCpuPicksUntilHumanTurn } from './league-core.mjs';
+import { assignManagersToTeams, autoDraftAllPicks, canManagerAutoDraft, canManagerPick, canManagerSimulateCpu, chooseBalancedCpuPick, getDraftTargetPicks, MAX_DRAFT_POOL, mergeRosterPools, normalizeLeagueConfig, parseRosterCsv, shuffle, simulateCpuPicksUntilHumanTurn } from './league-core.mjs';
+import {
+  advanceToSettings,
+  advanceToTeamSelect,
+  CAREER_PHASES,
+  claimTeamInCareer,
+  createCareerInLobby,
+  getAllowedViewsForPhase,
+  inferCareerPhase,
+  isSetupWizardPhase,
+  startPreseasonAcquisition,
+  updateCareerSettings,
+} from './career-phase-core.mjs';
+import { renderFullscreenSetupWizard } from './setup-wizard-view.mjs';
+import { mountReactBitsFx, updateOdometerCounter } from './react-bits-fx.mjs';
+import {
+  evaluateContractDemand,
+  evaluatePreseasonBiddingDay,
+  finishPreseasonBiddingToSeason,
+  getBiddingAvailableBudget,
+  submitPreseasonBid,
+  togglePreseasonReady,
+  withdrawPreseasonBid,
+} from './bidding-core.mjs';
+import {
+  formatCountdownMs,
+  renderCareerWaitingLobby,
+  renderDemandEvaluationBox,
+  renderFreeAgencyView,
+  renderPreseasonBiddingView,
+} from './bidding-view.mjs';
 import { mountDraftWalkoutOverlay } from './draft-walkout-animation.mjs';
 import { capUnqualifiedOverallRatings, reconcileLegacyRatingsToFc27 } from './player-ratings.mjs';
 import { initStadiumTitleMotion, triggerTitleEntranceSpring } from './title-motion.mjs';
@@ -247,10 +277,12 @@ import {
   inquireClubAboutPlayer,
   inquirePlayerInterest,
 } from './club-relations-core.mjs';
-import { evaluateAllTeamsMorale, resolvePlayerMoraleTalk } from './player-morale-core.mjs';
+import { evaluateAllTeamsMorale, getTeamMoraleOverview, resolvePlayerMoraleTalk } from './player-morale-core.mjs';
 import {
   createMentoringGroup,
   enrollLanguageCourse,
+  getTeamCohesionSummary,
+  getTeamTacticalMatchMultiplier,
   removeMentoringGroup,
   tickSocialGroups,
 } from './social-groups-core.mjs';
@@ -289,10 +321,12 @@ const DASHBOARD_VIEWS = {
   overview: 'Übersicht',
   setup: 'Liga-Setup',
   draft: 'Snake Draft',
+  bidding: 'Pre-Season Bidding',
   calendar: 'Saisonkalender',
   mail: 'Postfach & Angebote',
   scouting: 'Scouting',
   transfers: 'TransferHub & Scouting',
+  'free-agency': 'Free Agency',
   dynamics: 'Kabine & Kerngruppen',
   finances: 'Finanzen & Gehalt',
   news: 'NewsHub',
@@ -304,10 +338,6 @@ const DASHBOARD_VIEWS = {
   trophies: 'Trophäensaal',
   lobby: 'Online-Lobby',
   log: 'Admin-Protokoll',
-};
-const PHONE_APPS = {
-  home: 'Verhandlungs-Zentrale',
-  transfers: 'Schnell-Verhandlungen (Spieler)',
 };
 const DEFAULT_SIGNATURE_PATH = 'M8 39 C22 38 19 15 27 17 C32 18 22 44 30 41 C39 37 39 22 44 22 C48 22 41 41 48 39 C59 34 58 24 64 25 C69 26 63 39 70 37 C81 32 86 18 91 19 C97 21 87 39 96 37 C105 35 106 26 112 28 C117 30 110 40 119 38 C131 35 133 28 140 29 C149 30 150 38 170 34';
 
@@ -342,6 +372,14 @@ let draftSyncTimer = null;
 let pollSharedStateInFlight = false;
 let titleJoinModalOpen = Boolean(initialJoinRoomCode);
 let setupBuilderOpen = false;
+let setupWizardOpen = false;
+let setupWizardStep = 'MODE_SELECT';
+let setupWizardPendingTeamId = '';
+let setupWizardEditingBranding = false;
+let setupWizardBrandingDraft = null;
+let setupWizardCustomCrestUrl = '';
+let setupWizardBusy = false;
+let setupWizardError = '';
 const AUTH_TOKEN_KEY = `${SESSION_KEY}-auth-token`;
 let onlineNetworkInfo = null;
 let onlineNetworkLoading = false;
@@ -373,12 +411,26 @@ let joinWizardSecondaryColor = '#0B1733';
 let joinWizardCustomCrestUrl = '';
 let joinWizardError = '';
 let joinWizardBusy = false;
-let phoneOpen = false;
-let activePhoneApp = 'transfers';
-let phoneViewMode = 'front'; // 'front' | 'back'
-let phoneWideMode = false;
-let phoneFullscreen = false;
-let phoneTransferTab = 'room'; // 'room' | 'clubs' | 'deals'
+let setupConfigTeamCount = 30;
+let setupConfigTierCount = 3;
+let setupConfigBudget = 300;
+let setupConfigMode = 'bidding';
+let setupConfigWonderkids = 16;
+let setupSelectTeamId = '';
+let setupSelectClubName = '';
+let setupSelectClubCode = '';
+let setupSelectPrimaryColor = '#2563EB';
+let setupSelectSecondaryColor = '#0B1733';
+let setupSelectCustomCrestUrl = '';
+let biddingFilter = 'all';
+let biddingSearchQuery = '';
+let biddingSelectedPlayerId = '';
+let biddingOfferDraft = null;
+let faFilter = 'all';
+let faSearchQuery = '';
+let faSelectedPlayerId = '';
+let faOfferDraft = null;
+let lastCareerPhase = '';
 let txHubTab = 'scouting'; // 'scouting' | 'mail' | 'freeagency' | 'contracts' | 'market'
 let txExpandedWidget = ''; // '' | 'budget' | 'scouts' | 'squad-planning' | 'youth-planning' | 'negotiations'
 let txSelectedSlotId = '';
@@ -423,8 +475,6 @@ let preselectedNegotiationPlayerId = '';
 let selectedKnockoutMatchId = '';
 let cachedCleanTrophyDataUrl = '';
 let cachedCleanEslLogoDataUrl = '';
-let phoneVibrating = false;
-let vibrationTimer;
 let lastVibratedCallKey = '';
 let toastTimer;
 let callIslandTimer;
@@ -510,8 +560,23 @@ function normalizeSuperLeagueBranding() {
     ensureLeagueSyncSession(true);
   }
 }
+function hasRemoteAccessToApp() {
+  if (isHostClient()) return true;
+  if (!authState.authenticated || !authState.account) return false;
+  if (authState.claimedTeam) return true;
+  const phase = state.league ? inferCareerPhase(state.league, getRealDraftPool()) : CAREER_PHASES.LOBBY_JOIN;
+  if (phase === CAREER_PHASES.LOBBY_JOIN || phase === CAREER_PHASES.TEAM_SELECT) {
+    const accId = authState.account.id || '';
+    const userLower = String(authState.account.username || '').toLowerCase();
+    const inParticipants = (state.league?.lobbyParticipants || []).some(
+      (p) => p && ((accId && p.accountId === accId) || (userLower && String(p.username || '').toLowerCase() === userLower)),
+    );
+    return Boolean(inParticipants || joinWizardVerifiedCode);
+  }
+  return false;
+}
 function enterSuperLeague(targetView = '') {
-  if (!isHostClient() && (!authState.authenticated || !authState.claimedTeam)) {
+  if (!hasRemoteAccessToApp()) {
     titleScreenOpen = true;
     titleJoinModalOpen = true;
     joinWizardStep = authState.authenticated ? 2 : 1;
@@ -522,7 +587,6 @@ function enterSuperLeague(targetView = '') {
   }
   titleScreenOpen = false;
   titleJoinModalOpen = false;
-  phoneOpen = false;
   document.body.dataset.state = 'app';
   if (targetView && targetView in DASHBOARD_VIEWS) {
     currentView = targetView;
@@ -632,7 +696,7 @@ async function fetchAuthMe({ autoOpenForRemote = false } = {}) {
       }
     }
 
-    if (autoOpenForRemote && !isHostClient() && (!authState.authenticated || !authState.claimedTeam) && !skipTitleByQuery) {
+    if (autoOpenForRemote && !hasRemoteAccessToApp() && !skipTitleByQuery) {
       titleScreenOpen = true;
       titleJoinModalOpen = true;
       joinWizardStep = authState.authenticated ? 2 : 1;
@@ -900,7 +964,7 @@ function syncActiveClubMenuTheme() {
 function renderTitleScreen(force = false) {
   const titleRoot = document.querySelector('#title-screen-root');
   if (!titleRoot) return;
-  document.body.dataset.state = titleScreenOpen ? 'title' : 'app';
+  document.body.dataset.state = titleScreenOpen ? 'title' : (setupWizardOpen ? 'setup-wizard' : 'app');
   if (!titleScreenOpen) {
     lastTitleScreenSig = '';
     unmountAllCrystalStarballs();
@@ -908,7 +972,13 @@ function renderTitleScreen(force = false) {
     return;
   }
   const league = activeLeague();
-  const hasSavedLeague = Boolean(league && Array.isArray(league.teams) && league.teams.length > 0);
+  const hasSavedLeague = Boolean(
+    authState.leagueInfo?.hasLeague
+    || (league && (
+      (Array.isArray(league.teams) && league.teams.length > 0)
+      || isSetupWizardPhase(league.careerPhase)
+    )),
+  );
   const currentMgr = activeManager();
   const sig = [
     titleJoinModalOpen,
@@ -967,27 +1037,44 @@ function renderTitleScreen(force = false) {
         </h1>
 
         <nav class="sl-title-actions" aria-label="Super League Startoptionen">
-          <button type="button" class="liquid-glass-btn is-primary" style="--opt-idx:0" data-action="title-continue-league">
-            <div class="sl-btn-copy">
-              <span class="sl-cta-main">${isRemoteGuest ? 'ONLINE-KONTO &amp; BEITRITT' : 'LIGA FORTSETZEN'}</span>
-              ${continueSub ? `<small class="sl-cta-sub">${continueSub}</small>` : ''}
-            </div>
-            <span class="sl-btn-badge" aria-hidden="true">${isRemoteGuest ? 'STARTEN' : 'ÖFFNEN'} <b class="sl-btn-arrow">→</b></span>
-          </button>
+          ${hasSavedLeague ? `
+            <button type="button" class="liquid-glass-btn is-primary" style="--opt-idx:0" data-action="title-continue-league">
+              <div class="sl-btn-copy">
+                <span class="sl-cta-main">${isRemoteGuest ? 'ONLINE-KONTO &amp; BEITRITT' : 'LIGA FORTSETZEN'}</span>
+                ${continueSub ? `<small class="sl-cta-sub">${continueSub}</small>` : ''}
+              </div>
+              <span class="sl-btn-badge" aria-hidden="true">${isRemoteGuest ? 'STARTEN' : 'ÖFFNEN'} <b class="sl-btn-arrow">→</b></span>
+            </button>
 
-          <div class="sl-liquid-btn-row">
-            ${canStartNewLeague ? `
-              <button type="button" class="liquid-glass-btn is-secondary" style="--opt-idx:1" data-action="title-new-league">
-                <span class="sl-cta-main">NEUE LIGA STARTEN</span>
+            <div class="sl-liquid-btn-row">
+              ${canStartNewLeague ? `
+                <button type="button" class="liquid-glass-btn is-secondary" style="--opt-idx:1" data-action="title-new-league">
+                  <span class="sl-cta-main">NEUE LIGA STARTEN</span>
+                  <span class="sl-btn-arrow-circle" aria-hidden="true">→</span>
+                </button>
+              ` : ''}
+
+              <button type="button" class="liquid-glass-btn is-secondary ${titleJoinModalOpen ? 'is-active' : ''}" style="--opt-idx:2" data-action="title-join-league">
+                <span class="sl-cta-main">LIGA BEITRETEN</span>
                 <span class="sl-btn-arrow-circle" aria-hidden="true">→</span>
+              </button>
+            </div>
+          ` : `
+            ${canStartNewLeague ? `
+              <button type="button" class="liquid-glass-btn is-primary" style="--opt-idx:0" data-action="title-new-league">
+                <div class="sl-btn-copy">
+                  <span class="sl-cta-main">LIGA ERSTELLEN</span>
+                  <small class="sl-cta-sub">Modus wählen · Spieler einladen · Teams &amp; Regeln konfigurieren</small>
+                </div>
+                <span class="sl-btn-badge" aria-hidden="true">STARTEN <b class="sl-btn-arrow">→</b></span>
               </button>
             ` : ''}
 
-            <button type="button" class="liquid-glass-btn is-secondary ${titleJoinModalOpen ? 'is-active' : ''}" style="--opt-idx:2" data-action="title-join-league">
-              <span class="sl-cta-main">${authState.authenticated ? 'KONTO &amp; CODE-BEITRITT' : 'KONTO ERSTELLEN / CODE'}</span>
+            <button type="button" class="liquid-glass-btn ${canStartNewLeague ? 'is-secondary' : 'is-primary'} ${titleJoinModalOpen ? 'is-active' : ''}" style="--opt-idx:1" data-action="title-join-league">
+              <span class="sl-cta-main">LIGA BEITRETEN</span>
               <span class="sl-btn-arrow-circle" aria-hidden="true">→</span>
             </button>
-          </div>
+          `}
         </nav>
         ${joinPanelHtml}
       </main>
@@ -1028,24 +1115,6 @@ function setSyncLabel(label) {
   el.title = fullLabel;
   el.setAttribute('aria-label', fullLabel);
 }
-function triggerPhoneVibration(reason = '') {
-  phoneVibrating = true;
-  try {
-    if (globalThis.navigator?.userActivation?.hasBeenActive) {
-      globalThis.navigator?.vibrate?.([180, 90, 180, 90, 240]);
-    }
-  } catch { /* ignore unsupported vibrate */ }
-  clearTimeout(vibrationTimer);
-  const phoneShell = document.querySelector('#phone-shell-root');
-  phoneShell?.classList.add('is-vibrating');
-  document.querySelector('[data-action="open-phone"]')?.classList.add('is-vibrating');
-  if (reason) toast(reason);
-  vibrationTimer = setTimeout(() => {
-    phoneVibrating = false;
-    document.querySelector('#phone-shell-root')?.classList.remove('is-vibrating');
-    document.querySelector('[data-action="open-phone"]')?.classList.remove('is-vibrating');
-  }, 2600);
-}
 function checkIncomingVibration() {
   const manager = activeManager();
   if (!manager || !state.league) return;
@@ -1065,11 +1134,94 @@ function checkIncomingVibration() {
   if (alertKey !== lastVibratedCallKey) {
     lastVibratedCallKey = alertKey;
     const callerName = incoming ? `${incoming.callerManagerName} (${incoming.callerTeamName})` : 'Neues Transferangebot';
-    triggerPhoneVibration(`Eingehender Anruf: ${callerName}`);
+    toast(`Eingehender Anruf: ${callerName}`);
+  }
+}
+function getEffectiveCareerPhase(league = activeLeague()) {
+  if (!league || setupBuilderOpen) return null;
+  return inferCareerPhase(league, getRealDraftPool());
+}
+function getEffectiveAllowedViews(league = activeLeague()) {
+  if (!league || setupBuilderOpen) {
+    return new Set(['setup', 'lobby']);
+  }
+  return getAllowedViewsForPhase(league, getRealDraftPool());
+}
+function resolveDefaultViewForPhase(phase) {
+  if (!phase) return 'setup';
+  if (phase === CAREER_PHASES.LOBBY_JOIN) return isHostClient() ? 'setup' : 'lobby';
+  if (phase === CAREER_PHASES.TEAM_SELECT) return 'setup';
+  if (phase === CAREER_PHASES.PRESEASON_DRAFT) return 'draft';
+  if (phase === CAREER_PHASES.PRESEASON_BIDDING) return 'bidding';
+  return 'overview';
+}
+function syncSidebarPhaseVisibility() {
+  const league = activeLeague();
+  const allowed = getEffectiveAllowedViews(league);
+  document.querySelectorAll('.primary-nav .nav-item[data-view]').forEach((btn) => {
+    const viewKey = btn.dataset.view || '';
+    const isAllowed = allowed.has(viewKey);
+    btn.hidden = !isAllowed;
+    btn.disabled = !isAllowed;
+    if (isAllowed) {
+      btn.removeAttribute('aria-hidden');
+    } else {
+      btn.setAttribute('aria-hidden', 'true');
+    }
+    if (viewKey === 'setup') {
+      const labelEl = btn.querySelector('.nav-label');
+      const countEl = btn.querySelector('.nav-count');
+      const phase = getEffectiveCareerPhase(league);
+      if (labelEl) {
+        labelEl.textContent = phase === CAREER_PHASES.TEAM_SELECT ? 'Teamwahl' : 'Liga-Setup';
+      }
+      if (countEl) {
+        const cfg = normalizeLeagueConfig(league?.config || {});
+        countEl.textContent = String(league?.teams?.length || cfg.teamCount || 30);
+      }
+    }
+    if (viewKey === 'tiers') {
+      const countEl = btn.querySelector('.nav-count');
+      if (countEl) {
+        const cfg = normalizeLeagueConfig(league?.config || {});
+        countEl.textContent = String(cfg.tierCount || 3);
+      }
+    }
+  });
+  document.querySelectorAll('.primary-nav .nav-group').forEach((group) => {
+    const items = [...group.querySelectorAll('.nav-item[data-view]')];
+    group.hidden = items.length > 0 && items.every((el) => el.hidden);
+  });
+}
+function syncViewWithCareerPhase(previousPhase = '') {
+  const nextPhase = getEffectiveCareerPhase();
+  if (!nextPhase) return;
+  const allowed = getEffectiveAllowedViews();
+  if (previousPhase && previousPhase !== nextPhase) {
+    if (previousPhase === CAREER_PHASES.LOBBY_JOIN && nextPhase === CAREER_PHASES.TEAM_SELECT && currentView === 'lobby') {
+      currentView = 'setup';
+      history.replaceState(null, '', '#setup');
+      return;
+    }
+    if (previousPhase === CAREER_PHASES.TEAM_SELECT && (nextPhase === CAREER_PHASES.PRESEASON_BIDDING || nextPhase === CAREER_PHASES.PRESEASON_DRAFT)) {
+      currentView = resolveDefaultViewForPhase(nextPhase);
+      history.replaceState(null, '', `#${currentView}`);
+      return;
+    }
+    if (nextPhase === CAREER_PHASES.SEASON && !allowed.has(currentView)) {
+      currentView = 'overview';
+      history.replaceState(null, '', '#overview');
+      return;
+    }
+  }
+  if (!allowed.has(currentView)) {
+    currentView = resolveDefaultViewForPhase(nextPhase);
+    history.replaceState(null, '', `#${currentView}`);
   }
 }
 async function applySharedState(next) {
   const previous = state;
+  const prevPhase = previous?.league ? inferCareerPhase(previous.league, getRealDraftPool()) : '';
   applyingSharedState = true;
   state = next && typeof next === 'object' ? next : { players: [], league: null, log: [] };
   state.players ??= []; state.log ??= [];
@@ -1077,6 +1229,7 @@ async function applySharedState(next) {
   writeLocalStorageState(localStorage, KEY, state);
   refreshManagerSelector();
   checkIncomingVibration();
+  syncViewWithCareerPhase(prevPhase);
   const stayInLiveDraft = Boolean(
     currentView === 'draft'
     && !titleScreenOpen
@@ -1226,7 +1379,7 @@ async function heartbeatPresence() {
     const nextOnline = (await response.json()).managerIds ?? [];
     if (nextOnline.slice().sort().join('|') !== onlineManagerIds.slice().sort().join('|')) {
       onlineManagerIds = nextOnline;
-      if (phoneOpen) renderPhoneShell();
+      if (currentView === 'lobby') render();
     }
   } catch { /* polling updates the connection label */ }
 }
@@ -1351,43 +1504,31 @@ function logAction(action, detail) {
   state.log.unshift({ action, detail, at: new Date().toISOString(), actor: activeManager()?.managerName || state.league?.adminName || 'Admin' });
   state.log = state.log.slice(0, 200);
 }
-function openPhoneApp(appName = 'transfers') {
-  phoneOpen = false;
-  phoneFullscreen = false;
-  if (appName === 'calendar' || appName === 'news') {
-    setView(appName);
-    return;
-  }
-  txExpandedWidget = 'negotiations';
-  txNegSubTab = 'player-transfer';
-  setView('transfers');
-}
 function setView(view) {
-  if (view === 'draft') {
-    if (!state.league) {
-      toast('Schritt 1: Wähle zuerst die 30 Mannschaften im Liga-Setup aus!');
-      currentView = 'setup';
-      history.replaceState(null, '', '#setup');
-      render();
-      return;
+  const requested = DASHBOARD_VIEWS[view] ? view : 'overview';
+  const phase = getEffectiveCareerPhase();
+  const allowed = getEffectiveAllowedViews();
+  let nextView = requested;
+
+  if (!allowed.has(nextView)) {
+    const fallback = resolveDefaultViewForPhase(phase);
+    if (nextView === 'draft' && phase === CAREER_PHASES.SEASON) {
+      toast('Der Snake Draft ist bereits abgeschlossen — der Draft-Tab ist gesperrt.');
+    } else if (!state.league || setupBuilderOpen) {
+      toast('Erstelle zuerst eure Karriere im Liga-Setup.');
+    } else {
+      toast(`"${DASHBOARD_VIEWS[nextView] || nextView}" ist in der aktuellen Karrierephase (${phase}) nicht verfügbar.`);
     }
-    if (isDraftComplete(state.league, getRealDraftPool())) {
-      toast('Der Snake Draft ist bereits vollständig abgeschlossen — der Draft-Tab ist gesperrt.');
-      currentView = 'calendar';
-      history.replaceState(null, '', '#calendar');
-      render();
-      return;
-    }
+    nextView = fallback;
   }
-  if (view !== 'calendar' && isSimulatingCalendarLive) {
+
+  if (nextView !== 'calendar' && isSimulatingCalendarLive) {
     stopLiveCalendarSimulation();
   }
-  phoneOpen = false;
-  phoneFullscreen = false;
   adminSyncMenuOpen = false;
-  currentView = DASHBOARD_VIEWS[view] ? view : 'overview';
+  currentView = nextView;
   history.replaceState(null, '', `#${currentView}`);
-  if (currentView === 'setup') {
+  if (currentView === 'setup' || currentView === 'lobby') {
     fetchOnlineNetworkInfo({ silent: true });
   }
   render();
@@ -1708,6 +1849,7 @@ function renderOverview() {
     '<section class="widget-card is-matchday',
     '<section style="min-height:0;" class="widget-card is-matchday',
   );
+  const cohesionStripHtml = renderTeamMoraleCohesionBadge(league, managerTeam.id);
 
   return `
     ${pageHeader(
@@ -1722,6 +1864,7 @@ function renderOverview() {
         <button class="button light small" data-action="open-negotiations-room">Verhandlungen</button>
       </div>`
     )}
+    ${cohesionStripHtml}
     <div class="dashboard-widgets-grid magic-bento sl-overview-bento" data-magic-bento="1" data-spotlight-radius="320">
       <div class="magic-bento__cell sl-overview-matchday-cell" style="grid-column:1 / -1;"><div class="magic-bento__card sl-overview-bento-card" style="min-height:0;"><span class="magic-bento__light" aria-hidden="true"></span><div class="magic-bento__content">${compactMatchdayHtml}</div><span class="magic-bento__rim" aria-hidden="true"></span><span class="magic-bento__border" aria-hidden="true"></span></div></div>
       <div class="magic-bento__cell"><div class="magic-bento__card sl-overview-bento-card"><span class="magic-bento__light" aria-hidden="true"></span><div class="magic-bento__content">${newsWidgetHtml}</div><span class="magic-bento__rim" aria-hidden="true"></span><span class="magic-bento__border" aria-hidden="true"></span></div></div>
@@ -2120,230 +2263,318 @@ function renderActiveClubBrandingPanel(league) {
   `;
 }
 
+function renderTeamMoraleCohesionBadge(league, teamId) {
+  if (!league || !teamId) return '';
+  try {
+    const morale = getTeamMoraleOverview(league, teamId, state.players || []);
+    const cohesion = getTeamCohesionSummary(league, teamId, state.players || []);
+    const tactical = getTeamTacticalMatchMultiplier(league, teamId);
+    const unhappyCount = (morale.unhappyPlayers || []).length;
+    const cohesionScore = Math.round(Number(cohesion?.cohesionScore ?? 58));
+    const moraleScore = Math.round(Number(morale?.averageScore ?? 74));
+    const multVal = Number(tactical?.multiplier ?? 1).toFixed(2);
+    return `
+      <section class="bidding-header-strip" data-testid="kabine-cohesion-strip" style="margin-bottom:14px;padding:10px 16px;">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;">
+          <span class="sl-kicker">KABINE &amp; MORAL</span>
+          <span>Zusammenhalt: <strong>${cohesionScore}/100</strong></span>
+          <span>Moral: <strong>${moraleScore}</strong> (${escapeHtml(morale?.status?.label || 'Zufrieden')})</span>
+          <span>Taktik-Faktor: <strong>x${multVal}</strong></span>
+          ${unhappyCount > 0 ? `<span class="bidding-mood-badge is-below">${unhappyCount} unzufriedene Spieler</span>` : '<span class="bidding-mood-badge is-attraction">Kabine stabil</span>'}
+        </div>
+        <button type="button" class="button light small" data-view="dynamics" data-testid="kabine-cohesion-link">
+          ${icon('users', { size: 13 })} <span>Kabine &amp; Kerngruppen</span>
+        </button>
+      </section>
+    `;
+  } catch {
+    return '';
+  }
+}
+
 function renderSetup() {
   const league = activeLeague();
   const realPool = getRealDraftPool();
-  const targetPicks = getDraftTargetPicks(league?.teams?.length || 30, realPool.length);
+  const phase = league && !setupBuilderOpen ? inferCareerPhase(league, realPool) : null;
+  const isHost = Boolean(
+    isHostClient()
+    || (league && isLeagueHost(league, activeManager()?.id || '')),
+  );
+
   if (league && !setupBuilderOpen) {
-    const draftDone = isDraftComplete(league, realPool);
-    return `${pageHeader('LIGA-SETUP · ONLINE & PROZESS-STATUS', draftDone ? 'Setup & Snake Draft abgeschlossen.' : 'Schritt 1 abgeschlossen — Jetzt folgt der Snake Draft.', 'Verwalte hier eure Online-Einladungslinks, eigene Club-Logos und den Saison-Status.', '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button primary" data-action="open-setup-builder">+ Neue Liga / Manager konfigurieren</button><button class="button light" data-action="reset-local">Liga zurücksetzen</button></div>')}
-      <div class="stepper">
-        <div class="step active"><span class="step-num">OK</span> 1. Mannschaften, Logos &amp; Online-Setup</div>
-        <div class="step-line"></div>
-        <div class="step ${draftDone ? 'active' : 'active'}"><span class="step-num">${draftDone ? 'OK' : '2'}</span> 2. Snake Draft (${draftDone ? 'Abgeschlossen & gesperrt' : 'Jetzt offen'})</div>
-        <div class="step-line"></div>
-        <div class="step ${draftDone ? 'active' : ''}"><span class="step-num">3</span> 3. Command Center Saison &amp; Scouting</div>
-      </div>
+    const cfg = normalizeLeagueConfig(league.config || {});
+    const humanTeams = (league.teams ?? []).filter((t) => t?.managerType === 'human');
+    const participants = Array.isArray(league.lobbyParticipants) ? league.lobbyParticipants : [];
+
+    if (phase === CAREER_PHASES.LOBBY_JOIN) {
+      return `
+        ${pageHeader(
+          'LIGA-SETUP · SCHRITT 2 VON 3',
+          'Schritt 2: Spieler-Beitritt (Online-Lobby).',
+          `Teile den Einladungs-Code mit deinen Mitspielern. Danach geht es weiter zur Teamwahl (${cfg.teamCount} Teams · ${cfg.tierCount} ${cfg.tierCount === 1 ? 'Liga' : 'Ligen'} · ${cfg.startingBudget} Mio. € · ${cfg.acquisitionMode === 'bidding' ? 'Daily Bidding' : 'Snake Draft'}).`,
+          isHost ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="button primary" data-action="advance-career-phase" data-to="TEAM_SELECT" data-testid="setup-advance-team-select">Weiter zur Teamwahl</button><button type="button" class="button light" data-action="open-setup-builder">Konfiguration ändern</button><button type="button" class="button light" data-action="reset-local">Zurücksetzen</button></div>' : '',
+        )}
+        <div class="stepper">
+          <div class="step"><span class="step-num">OK</span> 1. Host-Konfiguration</div>
+          <div class="step-line"></div>
+          <div class="step active"><span class="step-num">2</span> 2. Spieler-Beitritt (${participants.length} in Lobby)</div>
+          <div class="step-line"></div>
+          <div class="step"><span class="step-num">3</span> 3. Teamwahl &amp; Branding</div>
+        </div>
+        ${renderOnlineInvitePanel(league, { isBuilder: false })}
+        ${renderCareerWaitingLobby({ league, authState, networkInfo: onlineNetworkInfo, activeManagerTeamId: activeManager()?.id || '' })}
+      `;
+    }
+
+    if (phase === CAREER_PHASES.TEAM_SELECT) {
+      const pool = Array.isArray(league.teamPool) && league.teamPool.length ? league.teamPool : seedTeams;
+      const claimedById = new Map((league.teams ?? []).filter((t) => t && t.id).map((t) => [t.id, t]));
+      const myAccId = authState.account?.id || '';
+      const myUsername = String(authState.account?.username || '').toLowerCase();
+      const myClaimed = (league.teams ?? []).find((t) => (
+        (myAccId && t.ownerAccountId === myAccId)
+        || (myUsername && String(t.ownerUsername || t.managerName || '').toLowerCase() === myUsername)
+        || (!isLockedOnlineMember() && t.id === activeManager()?.id)
+      )) || null;
+
+      if (!setupSelectTeamId || (!pool.some((t) => t.id === setupSelectTeamId))) {
+        const firstFree = pool.find((t) => !claimedById.has(t.id));
+        const fallbackTarget = myClaimed || firstFree || pool[0];
+        if (fallbackTarget) {
+          setupSelectTeamId = fallbackTarget.id;
+          const defaults = getDefaultClubColors(fallbackTarget.id, fallbackTarget);
+          setupSelectClubName = fallbackTarget.name || '';
+          setupSelectClubCode = defaults.code;
+          setupSelectPrimaryColor = defaults.primary;
+          setupSelectSecondaryColor = defaults.secondary;
+          setupSelectCustomCrestUrl = fallbackTarget.customCrestUrl || league.customCrests?.[fallbackTarget.id] || '';
+        }
+      }
+
+      const selectedBase = claimedById.get(setupSelectTeamId) || pool.find((t) => t.id === setupSelectTeamId) || pool[0];
+      const previewTeam = selectedBase
+        ? {
+          ...selectedBase,
+          name: setupSelectClubName || selectedBase.name,
+          code: setupSelectClubCode || selectedBase.code,
+          primaryColor: setupSelectPrimaryColor,
+          secondaryColor: setupSelectSecondaryColor,
+          ...(setupSelectCustomCrestUrl ? { customCrestUrl: setupSelectCustomCrestUrl } : {}),
+        }
+        : null;
+      const previewLeague = setupSelectCustomCrestUrl && selectedBase
+        ? { ...league, customCrests: { ...(league.customCrests || {}), [selectedBase.id]: setupSelectCustomCrestUrl } }
+        : league;
+
+      const slotsLeft = Math.max(0, cfg.teamCount - humanTeams.length);
+      const teamCardsHtml = pool.map((club) => {
+        const claimed = claimedById.get(club.id);
+        const isMine = Boolean(myClaimed && myClaimed.id === club.id);
+        const isTakenByOther = Boolean(claimed && !isMine);
+        const isFocused = setupSelectTeamId === club.id;
+        return `
+          <button
+            type="button"
+            class="bidding-card ${isFocused ? 'is-selected' : ''}"
+            data-action="pick-career-team-slot"
+            data-team-id="${escapeHtml(club.id)}"
+            ${isTakenByOther ? 'disabled' : ''}
+            style="text-align:left;padding:12px 14px;cursor:${isTakenByOther ? 'not-allowed' : 'pointer'};${isFocused ? 'border-color:var(--unslop-active-border);background:var(--unslop-glass-bg-elevated);' : ''}"
+          >
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                ${renderClubCrest(claimed || club, { league, size: 32 })}
+                <div>
+                  <strong style="display:block;font-size:13.5px;">${escapeHtml(claimed?.name || club.name)}</strong>
+                  <small style="color:var(--sl-ink-faint, #94a3b8);">${escapeHtml(club.league || 'Super League')}</small>
+                </div>
+              </div>
+              <span class="bidding-mood-badge ${isMine ? 'is-attraction' : isTakenByOther ? 'is-below' : 'is-negotiable'}">
+                ${isMine ? 'Dein Club' : isTakenByOther ? `@${escapeHtml(claimed.ownerUsername || claimed.managerName || 'Belegt')}` : 'Frei'}
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        ${pageHeader(
+          'LIGA-SETUP · SCHRITT 3 VON 3',
+          'Schritt 3: Verein wählen & Club-Branding.',
+          `Wähle deinen Club aus dem 30er-Pool (${humanTeams.length}/${cfg.teamCount} Slots belegt · ${slotsLeft} Plätze werden mit CPU-Teams aufgefüllt).`,
+          isHost ? '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="button primary" data-action="advance-career-phase" data-to="PRESEASON" data-testid="setup-start-preseason-btn">Pre-Season starten</button><button type="button" class="button light" data-action="reset-local">Zurücksetzen</button></div>' : '',
+        )}
+        <div class="stepper">
+          <div class="step"><span class="step-num">OK</span> 1. Host-Konfiguration</div>
+          <div class="step-line"></div>
+          <div class="step"><span class="step-num">OK</span> 2. Spieler-Beitritt</div>
+          <div class="step-line"></div>
+          <div class="step active"><span class="step-num">3</span> 3. Teamwahl &amp; Pre-Season Start</div>
+        </div>
+        <div class="bidding-grid" data-testid="team-select-step">
+          <section class="bidding-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div>
+                <h2 style="margin:0;">Verfügbare Vereine (Pool: ${pool.length})</h2>
+                <small style="color:var(--sl-ink-faint, #94a3b8);">Bis zu ${cfg.teamCount} Plätze total · Modus: ${cfg.acquisitionMode === 'bidding' ? 'Pre-Season Bidding' : 'Snake Draft'} (${cfg.startingBudget} Mio. €)</small>
+              </div>
+              <span class="bidding-mood-badge">${humanTeams.length} / ${cfg.teamCount} gewählt</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:520px;overflow:auto;padding-right:4px;">
+              ${teamCardsHtml}
+            </div>
+          </section>
+
+          <section class="bidding-card">
+            <h2 style="margin:0;">Dein Club &amp; Branding</h2>
+            <form id="career-team-claim-form" data-team-id="${escapeHtml(setupSelectTeamId)}" style="display:grid;gap:12px;">
+              <div style="display:flex;align-items:center;gap:12px;">
+                ${previewTeam ? renderClubCrest(previewTeam, { league: previewLeague, size: 54 }) : ''}
+                <div>
+                  <strong>${escapeHtml(setupSelectClubName || selectedBase?.name || 'Club wählen')}</strong>
+                  <div style="display:flex;gap:6px;margin-top:6px;">
+                    <input type="file" id="career-select-logo-file" accept="image/png,image/jpeg,image/webp" hidden>
+                    <button type="button" class="button light small" data-action="pick-career-select-logo">Logo hochladen</button>
+                    ${setupSelectCustomCrestUrl ? '<button type="button" class="button light small" data-action="reset-career-select-logo">Standard</button>' : ''}
+                  </div>
+                </div>
+              </div>
+              <label class="field">
+                <span>Vereinsname</span>
+                <input id="career-select-club-name" name="clubName" type="text" value="${escapeHtml(setupSelectClubName)}" minlength="2" maxlength="45" required>
+              </label>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+                <label class="field">
+                  <span>Kürzel</span>
+                  <input id="career-select-club-code" name="shortName" type="text" value="${escapeHtml(setupSelectClubCode)}" minlength="2" maxlength="5" style="text-transform:uppercase">
+                </label>
+                <label class="field">
+                  <span>Farbe 1</span>
+                  <input id="career-select-primary" name="primaryColor" type="color" value="${escapeHtml(setupSelectPrimaryColor)}">
+                </label>
+                <label class="field">
+                  <span>Farbe 2</span>
+                  <input id="career-select-secondary" name="secondaryColor" type="color" value="${escapeHtml(setupSelectSecondaryColor)}">
+                </label>
+              </div>
+              <button type="submit" class="button primary" data-testid="career-claim-team-btn">
+                ${myClaimed && myClaimed.id === setupSelectTeamId ? 'Club-Branding speichern' : 'Diesen Verein übernehmen'}
+              </button>
+            </form>
+          </section>
+        </div>
+      `;
+    }
+
+    const targetPicks = getDraftTargetPicks(league.teams?.length || cfg.teamCount, realPool.length);
+    const isBiddingPhase = phase === CAREER_PHASES.PRESEASON_BIDDING;
+    const isDraftPhase = phase === CAREER_PHASES.PRESEASON_DRAFT;
+    return `${pageHeader(
+      'LIGA-SETUP · AKTIVE KARRIERE',
+      phase === CAREER_PHASES.SEASON ? 'Karriere & Saison aktiv.' : (isBiddingPhase ? 'Pre-Season Bidding läuft.' : 'Snake Draft läuft.'),
+      'Verwalte hier eure Online-Einladungslinks, Club-Logos und den Saison-Status.',
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button primary" data-action="open-setup-builder">+ Neue Liga konfigurieren</button><button class="button light" data-action="reset-local">Liga zurücksetzen</button></div>',
+    )}
       ${renderOnlineInvitePanel(league, { isBuilder: false })}
       ${renderActiveClubBrandingPanel(league)}
       <section class="panel empty-wide">
-        <div class="empty-icon" style="margin:0 auto 12px">${draftDone ? 'OK' : '02'}</div>
         <h2>${escapeHtml(league.name)} (${escapeHtml(league.season)})</h2>
-        <p>${league.teams.length} Vereine (${league.teams.filter((team) => team.managerType === 'human').length} menschliche Manager, ${league.teams.filter((team) => team.managerType === 'cpu').length} CPU) · ${draftDone ? `Alle ${targetPicks} Draft-Picks abgeschlossen (Snake Draft Tab ist jetzt ausgeblendet) · ${(state.players ?? []).filter((p) => p.isGeneratedTalent).length} Zufalls-Talente im Scouting-Pool.` : `${league.draft.picks.length} / ${targetPicks} Spieler gedraftet. Starte jetzt Schritt 2 (Snake Draft)!`}</p>
+        <p>${league.teams.length} Vereine (${humanTeams.length} menschliche Manager, ${league.teams.filter((t) => t.managerType === 'cpu').length} CPU) · ${cfg.tierCount} ${cfg.tierCount === 1 ? 'Liga' : 'Ligen'} · ${isBiddingPhase ? `Pre-Season Bidding Tag ${league.preseasonBidding?.day || 1}` : isDraftPhase ? `${league.draft?.picks?.length || 0} / ${targetPicks} Draft-Picks` : 'Saison läuft'}</p>
         <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
-          ${!draftDone
-            ? `<button class="button primary" data-view="draft">Weiter zu Schritt 2: Snake Draft öffnen</button>${state.players.length && canManagerAutoDraft(activeManager(), league.adminName) ? '<button class="button light" data-action="auto-draft-all">Auto-Draft (Alle 30er-Kader sofort fertigstellen)</button>' : ''}`
-            : '<button class="button primary" data-view="calendar">Zum Saisonkalender</button><button class="button light" data-view="transfers">Zum TransferHub &amp; Scouting</button><button class="button light" data-view="news">Zum NewsHub</button>'}
-          <button class="button light" data-action="open-setup-builder">+ Manager &amp; Liga neu aufsetzen</button>
-          <button class="button light" data-action="reset-local">Liga zurücksetzen</button>
+          ${isBiddingPhase ? '<button class="button primary" data-view="bidding">Zum Pre-Season Bidding</button>' : ''}
+          ${isDraftPhase ? `<button class="button primary" data-view="draft">Zum Snake Draft</button>${state.players.length && canManagerAutoDraft(activeManager(), league.adminName) ? '<button class="button light" data-action="auto-draft-all">Auto-Draft abschließen</button>' : ''}` : ''}
+          ${phase === CAREER_PHASES.SEASON ? '<button class="button primary" data-view="calendar">Zum Saisonkalender</button><button class="button light" data-view="free-agency">Zur Free Agency</button>' : ''}
         </div>
       </section>`;
   }
 
-  const leaguesList = ['all', ...new Set(seedTeams.map((t) => t.league))];
-  const leagueFilterPills = leaguesList.map((lg) => `
-    <button type="button" class="pes-mode-pill ${setupLeagueFilter === lg ? 'is-active' : ''}" data-action="set-setup-league-filter" data-league="${escapeHtml(lg)}">
-      ${lg === 'all' ? 'Alle Ligen (30)' : escapeHtml(lg)}
-    </button>
-  `).join('');
-
-  const previewSetupLeague = {
-    customCrests: Object.fromEntries(
-      Object.entries(setupClubBranding)
-        .filter(([, entry]) => entry?.customCrestUrl)
-        .map(([tid, entry]) => [tid, entry.customCrestUrl]),
-    ),
-  };
-
-  const teamsHtml = seedTeams.map((team) => {
-    const hiddenByFilter = setupLeagueFilter !== 'all' && team.league !== setupLeagueFilter;
-    const assignedMgr = setupManagers.find((m) => m.teamId === team.id && m.name.trim());
-    const brandOverride = setupClubBranding[team.id] || null;
-    const displayTeam = brandOverride
-      ? {
-        ...team,
-        name: brandOverride.name || team.name,
-        code: brandOverride.code || team.code,
-        primaryColor: brandOverride.primaryColor || team.primaryColor,
-        secondaryColor: brandOverride.secondaryColor || team.secondaryColor,
-        ...(brandOverride.customCrestUrl ? { customCrestUrl: brandOverride.customCrestUrl } : {}),
-      }
-      : team;
-    return `<div class="team-option" ${hiddenByFilter ? 'style="display:none"' : ''}><input type="checkbox" id="${team.id}" data-team-id="${team.id}" checked><label for="${team.id}"><span class="crest is-crest-wrap">${renderClubCrest(displayTeam, { league: previewSetupLeague, size: 26 })}</span><span><span class="club-name">${escapeHtml(displayTeam.name)}</span><span class="league-name">${escapeHtml(team.league)}</span>${assignedMgr ? `<span class="team-human-tag">${icon('squad', { size: 10 })} ${escapeHtml(assignedMgr.name)}</span>` : ''}</span><span class="checkmark">${icon('check', { size: 12 })}</span></label></div>`;
-  }).join('');
-
-  const managerCardsHtml = setupManagers.map((mgr, index) => {
-    const isHost = index === 0;
-    const baseTeam = seedTeams.find((t) => t.id === mgr.teamId) || seedTeams[0];
-    const override = setupClubBranding[mgr.teamId] || {};
-    const defaults = getDefaultClubColors(mgr.teamId, baseTeam);
-    const displayClubName = override.name ?? baseTeam?.name ?? '';
-    const displayCode = override.code ?? defaults.code;
-    const displayPrimary = override.primaryColor || defaults.primary;
-    const displaySecondary = override.secondaryColor || defaults.secondary;
-    const previewTeamObj = {
-      ...(baseTeam || { id: mgr.teamId, name: displayClubName }),
-      name: displayClubName || baseTeam?.name || '',
-      code: displayCode,
-      primaryColor: displayPrimary,
-      secondaryColor: displaySecondary,
-      ...(override.customCrestUrl ? { customCrestUrl: override.customCrestUrl } : {}),
-    };
-
-    const teamOptionsHtml = seedTeams.map((team) => {
-      const isSelected = team.id === mgr.teamId;
-      const otherManager = setupManagers.find((m, i) => i !== index && m.teamId === team.id && (m.name || '').trim());
-      const otherLabel = otherManager ? ` · [Belegt: ${escapeHtml(otherManager.name)}]` : '';
-      return `<option value="${team.id}" ${isSelected ? 'selected' : ''}>${escapeHtml(team.name)} (${escapeHtml(team.league)})${otherLabel}</option>`;
-    }).join('');
-
-    return `
-      <div class="setup-manager-card ${isHost ? 'is-host' : ''}" data-manager-index="${index}">
-        <div class="setup-manager-main-row">
-          <div class="setup-manager-badge">
-            ${isHost ? 'HOST / ADMIN' : `MITSPIELER #${index + 1}`}
-          </div>
-          <div class="setup-manager-field">
-            <span>Manager-Name</span>
-            <input type="text" data-setup-manager-name="${index}" value="${escapeHtml(mgr.name)}" placeholder="z. B. Antonio" maxlength="35" required>
-          </div>
-          <div class="setup-manager-field">
-            <span>Zugewiesener Verein</span>
-            <select data-setup-manager-team="${index}">
-              ${teamOptionsHtml}
-            </select>
-          </div>
-          <div>
-            ${!isHost ? `
-              <button type="button" class="setup-manager-del-btn" data-action="remove-setup-manager" data-index="${index}" title="Manager entfernen" aria-label="Manager entfernen">
-                ${icon('trash', { size: 15 })}
-              </button>
-            ` : `
-              <span style="font-size:10px;font-weight:700;color:#fde047;letter-spacing:0.04em;padding:4px 8px;">LIGA-LEITER</span>
-            `}
-          </div>
-        </div>
-
-        <div class="setup-manager-branding-row">
-          <div class="setup-branding-crest-mini">
-            ${renderClubCrest(previewTeamObj, { league: previewSetupLeague, size: 36 })}
-            <input type="file" accept="image/png,image/jpeg,image/webp" data-setup-branding-logo="${escapeHtml(mgr.teamId)}" hidden>
-            <button type="button" class="button light small" data-action="pick-setup-branding-logo" data-team-id="${escapeHtml(mgr.teamId)}">${override.customCrestUrl ? 'Logo ändern' : 'Eigenes Logo'}</button>
-            ${override.customCrestUrl ? `<button type="button" class="button light small" data-action="reset-setup-branding-logo" data-team-id="${escapeHtml(mgr.teamId)}">Reset</button>` : ''}
-          </div>
-          <div class="setup-manager-field">
-            <span>Club-Name (optional)</span>
-            <input type="text" data-setup-brand-name="${escapeHtml(mgr.teamId)}" value="${escapeHtml(displayClubName)}" maxlength="45" placeholder="${escapeHtml(baseTeam?.name || 'Vereinsname')}">
-          </div>
-          <div class="setup-manager-field setup-brand-code-field">
-            <span>Kürzel</span>
-            <input type="text" data-setup-brand-code="${escapeHtml(mgr.teamId)}" value="${escapeHtml(displayCode)}" maxlength="5" style="text-transform:uppercase">
-          </div>
-          <div class="setup-brand-colors">
-            <label title="Primärfarbe">
-              <span>Farbe 1</span>
-              <input type="color" data-setup-brand-primary="${escapeHtml(mgr.teamId)}" value="${escapeHtml(displayPrimary)}">
-            </label>
-            <label title="Sekundärfarbe">
-              <span>Farbe 2</span>
-              <input type="color" data-setup-brand-secondary="${escapeHtml(mgr.teamId)}" value="${escapeHtml(displaySecondary)}">
-            </label>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  return `${pageHeader('LIGA-SETUP · SCHRITT 01 VON 02', 'Schritt 1: Online-Setup, Clubs & Eigene Logos.', 'Konfiguriere eure Online-Liga, lade eigene Club-Logos hoch und stelle eure 30 Vereine zusammen. Direkt danach geht es in Schritt 2 (Snake Draft).', '')}
+  const teamCountOptions = [8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30];
+  const expectedRounds = Math.max(14, (setupConfigTeamCount - 1) * 2);
+  return `${pageHeader('LIGA-SETUP · SCHRITT 1 VON 3', 'Schritt 1: Karriere konfigurieren.', 'Lege Teamanzahl (8–30), Ligen-Pyramide (1–3 Tiers), Startbudget und Transfer-Modus fest und eröffne die Online-Lobby.', '')}
     <div class="stepper">
-      <div class="step active"><span class="step-num">1</span> Schritt 1: Online-Setup, Logos &amp; 30 Clubs</div>
+      <div class="step active"><span class="step-num">1</span> 1. Host-Konfiguration</div>
       <div class="step-line"></div>
-      <div class="step"><span class="step-num">2</span> Schritt 2: Snake Draft (danach gesperrt)</div>
+      <div class="step"><span class="step-num">2</span> 2. Spieler-Beitritt (Lobby)</div>
       <div class="step-line"></div>
-      <div class="step"><span class="step-num">3</span> Schritt 3: Saison, Scouting &amp; Free Agency</div>
+      <div class="step"><span class="step-num">3</span> 3. Teamwahl &amp; Pre-Season</div>
     </div>
     ${renderOnlineInvitePanel(null, { isBuilder: true })}
-    <form id="setup-form"><div class="setup-layout"><div class="setup-main">
-      <section class="panel form-panel">
-        <h2>1A · Super League Rahmen, Manager &amp; Eigene Club-Logos</h2>
-        <p class="sub">Bestimme Liganame, Startbudget, Online-Raumcode und passe direkt Verein, Farben und eigenes Club-Logo für jeden menschlichen Mitspieler an.</p>
-        <div class="field-grid">
-          <div class="field"><label for="league-name">Liganame</label><input id="league-name" name="leagueName" value="Super League" maxlength="60" required></div>
-          <div class="field"><label for="season">Start-Saison</label><input id="season" name="season" value="2026/27" maxlength="12" required></div>
-          <div class="field"><label for="starting-budget">Startbudget pro Verein</label><select id="starting-budget" name="startingBudget"><option value="150" selected>150 Mio. € (Standard Super League)</option><option value="200">200 Mio. € (Blockbuster Markt)</option><option value="100">100 Mio. € (Hardcore Management)</option></select></div>
-          <div class="field"><label for="wonderkid-intake">Zufallsgenerierte Talente &amp; Wunderkinder</label><select id="wonderkid-intake" name="wonderkidCount"><option value="16" selected>16 Zufalls-Talente (16–20 J.) für Scouting &amp; Free Agency</option><option value="24">24 Zufalls-Talente (Großer Jugend-Jahrgang)</option><option value="8">8 Zufalls-Talente (Exklusiver Jahrgang)</option></select></div>
-        </div>
-
-        <div class="setup-managers-section">
-          <div class="setup-managers-top">
-            <div>
-              <strong style="font-size:13px;color:#f8fafc;">Menschliche Manager, Team-Zuweisung &amp; Club-Branding (${setupManagers.length})</strong>
-              <p class="sub" style="margin:2px 0 0">Füge Mitspieler hinzu, vergib Namen, Verein und lade direkt eigene Wappen (PNG/JPG/WebP) hoch.</p>
+    <form id="setup-form" data-testid="host-config-form">
+      <div class="setup-layout">
+        <div class="setup-main">
+          <section class="panel form-panel">
+            <h2>1A · Liga-Regeln, Budget &amp; Akquisitionsmodus</h2>
+            <p class="sub">Wähle zwischen kompetitivem 300M Daily Bidding und klassischem Snake Draft. Teamwahl &amp; Club-Branding folgen in Schritt 3 nach dem Spieler-Beitritt.</p>
+            <div class="field-grid">
+              <div class="field">
+                <label for="league-name">Liganame</label>
+                <input id="league-name" name="leagueName" value="Super League" maxlength="60" required>
+              </div>
+              <div class="field">
+                <label for="season">Start-Saison</label>
+                <input id="season" name="season" value="2026/27" maxlength="12" required>
+              </div>
+              <div class="field">
+                <label for="setup-team-count">Anzahl Vereine (gerade, 8–30)</label>
+                <select id="setup-team-count" name="teamCount">
+                  ${teamCountOptions.map((n) => `<option value="${n}" ${setupConfigTeamCount === n ? 'selected' : ''}>${n} Vereine (${(n - 1) * 2} Spieltage)</option>`).join('')}
+                </select>
+              </div>
+              <div class="field">
+                <label for="setup-tier-count">Ligen-Pyramide (Tiers)</label>
+                <select id="setup-tier-count" name="tierCount">
+                  <option value="1" ${setupConfigTierCount === 1 ? 'selected' : ''}>1 Liga (Nur Tier 1 · Kein Abstieg)</option>
+                  <option value="2" ${setupConfigTierCount === 2 ? 'selected' : ''}>2 Ligen (Tier 1 + Tier 2 CPU)</option>
+                  <option value="3" ${setupConfigTierCount === 3 ? 'selected' : ''}>3 Ligen (Tier 1 + Tier 2 + Tier 3 CPU)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="setup-acquisition-mode">Kader-Modus (Pre-Season)</label>
+                <select id="setup-acquisition-mode" name="acquisitionMode">
+                  <option value="bidding" ${setupConfigMode === 'bidding' ? 'selected' : ''}>Daily Contract Bidding (Empfohlen · ~300 Mio. €)</option>
+                  <option value="snake_draft" ${setupConfigMode === 'snake_draft' ? 'selected' : ''}>Snake Draft (Rundenbasiert)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="starting-budget">Startbudget pro Verein (80–500 Mio. €)</label>
+                <input id="starting-budget" name="startingBudget" type="number" min="80" max="500" step="10" value="${setupConfigBudget}" required>
+              </div>
+              <div class="field">
+                <label for="wonderkid-intake">Zufallsgenerierte Talente &amp; Wunderkinder</label>
+                <select id="wonderkid-intake" name="wonderkidCount">
+                  <option value="16" ${setupConfigWonderkids === 16 ? 'selected' : ''}>16 Zufalls-Talente (16–20 J.)</option>
+                  <option value="24" ${setupConfigWonderkids === 24 ? 'selected' : ''}>24 Zufalls-Talente (Großer Jahrgang)</option>
+                  <option value="8" ${setupConfigWonderkids === 8 ? 'selected' : ''}>8 Zufalls-Talente (Exklusiv)</option>
+                </select>
+              </div>
             </div>
-            <button type="button" class="button primary small" data-action="add-setup-manager" style="display:inline-flex;align-items:center;gap:6px;">
-              ${icon('plus', { size: 14 })} <span>Manager hinzufügen</span>
-            </button>
-          </div>
+          </section>
 
-          <div class="setup-manager-list">
-            ${managerCardsHtml}
-          </div>
+          <section class="panel form-panel">
+            <h2>1B · Spielerdatenbank (1.800 reale Profis + Wunderkinder)</h2>
+            <p class="sub">Der Pool bildet die Basis für Bidding, Snake Draft, Scouting und die ganzjährige Season Free Agency.</p>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap">
+              <button type="button" class="button light small" data-action="import-csv">CSV ersetzen</button>
+              <button type="button" class="button light small" data-action="import-csv-append">Spieler hinzufügen</button>
+              <span id="csv-status" class="field small">${state.players.length ? `${state.players.length} Spieler inkl. Talente bereit` : 'Standardpool wird geladen'}</span>
+              <button type="button" class="inline-link" data-action="download-template">CSV-Vorlage</button>
+            </div>
+          </section>
         </div>
-      </section>
-      <section class="panel form-panel">
-        <div class="teams-toolbar">
-          <div>
-            <h2>1B · 30 Mannschaften auswählen &amp; anpassen</h2>
-            <p class="sub" style="margin:4px 0 0">Wähle eure 30 Vereine oder ersetze beliebige Clubs durch eigene Vereine.</p>
-          </div>
-          <span class="teams-count"><b id="selected-count">30</b> / 30 gewählt</span>
-        </div>
-        <div class="pes-mode-pills" style="margin-bottom:12px">${leagueFilterPills}</div>
-        <div class="team-grid">${teamsHtml}</div>
-        <div class="custom-row">
-          <div class="field"><label for="custom-team-name">Eigenes Team erstellen</label><input id="custom-team-name" maxlength="45" placeholder="z. B. Vienna United"></div>
-          <div class="field"><label for="replace-team">Club im Pool ersetzen</label><select id="replace-team">${seedTeams.map((team) => `<option value="${team.id}">${escapeHtml(team.name)} (${escapeHtml(team.league)})</option>`).join('')}</select></div>
-          <button type="button" class="button light small" data-action="add-custom-team" style="align-self:end">＋ Verein ersetzen</button>
-        </div>
-      </section>
-      <section class="panel form-panel">
-        <h2>1C · Spielerdatenbank (1.800 reale Profis + Zufalls-Wunderkinder)</h2>
-        <p class="sub">Der lizenzierte 2026/27-Pool bildet die Basis für den Snake Draft (900 Picks · 30 pro Team), die Free Agency und das Super League Scouting-System.</p>
-        <div class="note-card">
-          <h3>Super League Scouting, Verträge &amp; Free Agency inklusive</h3>
-          <p>Nach dem Draft sind die restlichen <strong>900 realen Spieler plus alle zufallsgenerierten Wunderkinder</strong> in der Free Agency verfügbar. Spieler anderer Vereine müssen gescoutet werden, um ihre vollen FIFA 16 Werte aufzudecken.</p>
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap">
-          <button type="button" class="button light small" data-action="import-csv">CSV ersetzen</button>
-          <button type="button" class="button light small" data-action="import-csv-append">Spieler hinzufügen</button>
-          <span id="csv-status" class="field small">${state.players.length ? `${state.players.length} Spieler inkl. Talente bereit` : 'Standardpool wird geladen'}</span>
-          <button type="button" class="inline-link" data-action="download-template">CSV-Vorlage</button>
-        </div>
-      </section>
+
+        <aside class="panel setup-summary">
+          <div class="summary-head"><div class="summary-badge">1→2</div><div><strong>Karriere-Start</strong><span>SCHRITT 1 · HOST CONFIG</span></div></div>
+          <div class="summary-row"><span>Liga-Größe</span><b id="summary-teams">${setupConfigTeamCount} Vereine (${expectedRounds} ST)</b></div>
+          <div class="summary-row"><span>Ligen-Stufen</span><b>${setupConfigTierCount} ${setupConfigTierCount === 1 ? 'Liga' : 'Tiers'}</b></div>
+          <div class="summary-row"><span>Startbudget</span><b>${setupConfigBudget} Mio. €</b></div>
+          <div class="summary-row"><span>Pre-Season Modus</span><b>${setupConfigMode === 'bidding' ? 'Daily Bidding' : 'Snake Draft'}</b></div>
+          <div class="summary-row"><span>Online-Raumcode</span><b>${escapeHtml(setupRoomCode || 'SUPER-LEAGUE-26')}</b></div>
+          <div class="summary-callout"><b>Ablauf:</b> Nach dem Erstellen öffnet sich Schritt 2 (Join-Lobby). Du kannst allein starten oder auf Online-Freunde warten.</div>
+          <button class="button primary" type="submit" data-testid="create-career-btn" style="width:100%;justify-content:center">Karriere-Lobby öffnen (Schritt 2)</button>
+          <button class="button light" type="button" data-action="start-league-autodraft" style="width:100%;justify-content:center;margin-top:8px">Schnellstart: Sofort-Auto-Draft</button>
+        </aside>
       </div>
-      <aside class="panel setup-summary">
-        <div class="summary-head"><div class="summary-badge">1→2</div><div><strong>Setup-Ablauf</strong><span>SCHRITT 1 · ONLINE &amp; CLUBS</span></div></div>
-        <div class="summary-row"><span>1. Clubs ausgewählt</span><b id="summary-teams">30 / 30</b></div>
-        <div class="summary-row"><span>Menschliche Manager</span><b id="summary-humans">${setupManagers.length}</b></div>
-        <div class="summary-row"><span>Eigene Club-Logos</span><b>${Object.values(setupClubBranding).filter((b) => b?.customCrestUrl).length}</b></div>
-        <div class="summary-row"><span>CPU-Manager</span><b id="summary-cpu">${Math.max(0, 30 - setupManagers.length)}</b></div>
-        <div class="summary-row"><span>Spieler &amp; Wunderkinder</span><b id="summary-players">${state.players.length || 1816}</b></div>
-        <div class="summary-row"><span>Online-Raumcode</span><b>${escapeHtml(setupRoomCode || 'SUPER-LEAGUE-26')}</b></div>
-        <div class="summary-row"><span>2. Nächster Schritt</span><b>Snake Draft (30/Team)</b></div>
-        <div class="summary-callout"><b>Ablauf-Garantie:</b> Eigene Club-Logos, Vereinsnamen und Farben werden sofort gespeichert und nach dem Draft automatisch in deine FIFA 16 Kader-Datenbank übertragen.</div>
-        <button class="button primary" type="submit" style="width:100%;justify-content:center">Schritt 1 bestätigen &amp; zum Draft</button>
-        <button class="button light" type="button" data-action="start-league-autodraft" style="width:100%;justify-content:center;margin-top:8px">Teams bestätigen &amp; Sofort-Auto-Draft</button>
-      </aside></div></form>`;
+    </form>`;
 }
 
 function renderDraft() {
@@ -2478,7 +2709,7 @@ function renderSquad() {
       </div>
     </section>
   ` : '';
-  return `${pageHeader('KADERMANAGEMENT · STARTELF, RÜCKENNUMMERN & TAKTIK', 'Squad Hub.', `Stelle deine Startelf (${squad.formation}), Taktik und Rückennummern (1–99) ein.`, '')}${teamSelector}${pesInspectBanner}${renderSquadView({ team, roster, squad, slots: SQUAD_SLOTS, canEdit, selectedPlayerId: selectedSquadPlayerId, shirtNumbers, league })}`;
+  return `${pageHeader('KADERMANAGEMENT · STARTELF, RÜCKENNUMMERN & TAKTIK', 'Squad Hub.', `Stelle deine Startelf (${squad.formation}), Taktik und Rückennummern (1–99) ein.`, '')}${renderTeamMoraleCohesionBadge(league, team.id)}${teamSelector}${pesInspectBanner}${renderSquadView({ team, roster, squad, slots: SQUAD_SLOTS, canEdit, selectedPlayerId: selectedSquadPlayerId, shirtNumbers, league })}`;
 }
 
 function renderCalendar() {
@@ -3021,6 +3252,15 @@ function renderDesktopTransfers() {
 function renderLobby() {
   const league = activeLeague();
   const manager = activeManager();
+  const phase = league ? inferCareerPhase(league, getRealDraftPool()) : CAREER_PHASES.LOBBY_JOIN;
+  if (!league || phase !== CAREER_PHASES.SEASON) {
+    return renderCareerWaitingLobby({
+      league,
+      authState,
+      networkInfo: onlineNetworkInfo,
+      activeManagerTeamId: manager?.id || '',
+    });
+  }
   return renderMatchLobbyView({
     league,
     players: state.players,
@@ -3032,481 +3272,41 @@ function renderLobby() {
   });
 }
 
-function renderTransfers() {
-  let league = activeLeague();
-  const manager = activeManager();
-  if (!league || !manager) return `<div class="phone-empty-app"><strong>Kein aktiver Manager</strong><p>Erstelle zuerst eine Liga im Setup, um im TransferHub zu verhandeln.</p><button class="button primary small" data-action="close-phone-and-setup">Liga-Setup</button></div>`;
-  if ((league.draft?.picks?.length || 0) > 0 && !(league.pendingDeals ?? []).length) {
-    state.league = ensureHijackableDeals(league, state.players).league;
-    league = state.league;
-  }
-  const windowOpen = isTransferWindowOpen(league.currentDate);
-  const calls = league.calls ?? [];
-  const mine = calls.filter((call) => [call.callerTeamId, call.targetTeamId].includes(manager.id) && ['ringing', 'negotiating'].includes(call.status)).reverse();
-  const openHijackDeals = (league.pendingDeals ?? []).filter((d) => d.sellerTeamId !== manager.id && d.buyerTeamId !== manager.id);
-  const myNeeds = analyzeTeamPositionNeeds(league, manager.id, state.players);
-  const needSummary = myNeeds.missingPositions.slice(0, 3).map((n) => `${n.position} (${n.count}/${n.target})`).join(' · ') || 'Alle Positionen voll besetzt';
-
-  const tabsHtml = `
-    <div class="ios-segmented" role="tablist" aria-label="TransferHub Navigation">
-      <button type="button" class="ios-seg-btn ${phoneTransferTab === 'room' ? 'is-active' : ''}" data-action="set-phone-transfer-tab" data-tab="room">
-        ${icon('handshake', { size: 13 })} <span>Raum${mine.length ? ` (${mine.length})` : ''}</span>
-      </button>
-      <button type="button" class="ios-seg-btn ${phoneTransferTab === 'hijacks' ? 'is-active' : ''}" data-action="set-phone-transfer-tab" data-tab="hijacks">
-        ${icon('hijack', { size: 13 })} <span>Hijack (${openHijackDeals.length})</span>
-      </button>
-      <button type="button" class="ios-seg-btn ${phoneTransferTab === 'clubs' ? 'is-active' : ''}" data-action="set-phone-transfer-tab" data-tab="clubs">
-        ${icon('clubs', { size: 13 })} <span>Vereine (${league.teams.length - 1})</span>
-      </button>
-      <button type="button" class="ios-seg-btn ${phoneTransferTab === 'deals' ? 'is-active' : ''}" data-action="set-phone-transfer-tab" data-tab="deals">
-        ${icon('deals', { size: 13 })} <span>Deals (${(league.transfers ?? []).length})</span>
-      </button>
-    </div>
-  `;
-
-  if (phoneTransferTab === 'hijacks') {
-    const hijackRows = openHijackDeals.map((deal) => {
-      const hijackFee = Number(deal.hijackFee || deal.minHijackFee || Math.round((deal.currentFee || 20) * 1.12));
-      return `
-        <div class="ios-list-row">
-          <div class="ios-list-main">
-            <strong>${escapeHtml(deal.playerName)} (${escapeHtml(deal.position || 'CM')} · OVR ${Number(deal.rating) || 80})</strong>
-            <small>${escapeHtml(deal.sellerTeamName)} → ${escapeHtml(deal.buyerTeamName)} · ${escapeHtml(deal.stageLabel || `Runde ${deal.round}/3`)}</small>
-            <small class="ios-reason-note">Aktuelles Gebot: ${Number(deal.currentFee).toLocaleString('de-DE')} Mio. € · Hijack ab ${hijackFee} Mio. €</small>
-          </div>
-          <button type="button" class="ios-pill-btn" data-action="hijack-transfer-deal" data-deal-id="${escapeHtml(deal.id)}" data-hijack-fee="${hijackFee}">Hijacken (${hijackFee}M)</button>
-        </div>
-      `;
-    }).join('');
-
-    return `
-      <div class="ios-app-container">
-        ${tabsHtml}
-        <div class="ios-card">
-          <div class="ios-card-head">
-            <div>
-              <strong>Transfer-Hijack-Radar</strong>
-              <small>Laufende 3-Runden-Deals anderer Vereine kapern</small>
-            </div>
-            <button type="button" class="ios-pill-btn" data-action="refresh-hijack-deals">Aktualisieren</button>
-          </div>
-          <div class="ios-list-group">
-            ${hijackRows || '<div class="ios-empty-note">Aktuell keine offenen Rivalen-Deals. Klicke auf Aktualisieren.</div>'}
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  if (phoneTransferTab === 'clubs') {
-    const otherClubs = league.teams
-      .filter((team) => team.id !== manager.id)
-      .sort((a, b) => (b.managerType === 'human' ? 1 : 0) - (a.managerType === 'human' ? 1 : 0) || a.name.localeCompare(b.name));
-    const contacts = otherClubs.map((team) => {
-      const teamNeeds = analyzeTeamPositionNeeds(league, team.id, state.players);
-      const topMissing = teamNeeds.missingPositions[0];
-      const needLabel = topMissing ? `Sucht ${topMissing.position} (${topMissing.count}/${topMissing.target})` : 'Kader komplett';
-      const isHuman = team.managerType === 'human';
-      const statusText = onlineManagerIds.includes(team.id) ? 'LIVE ONLINE' : (isHuman ? 'MITSPIELER' : 'CPU-VEREIN');
-      return `
-        <div class="ios-list-row">
-          <div class="ios-avatar">${escapeHtml(initials(team.name))}</div>
-          <div class="ios-list-main">
-            <strong>${escapeHtml(team.name)}</strong>
-            <small>${escapeHtml(team.managerName || team.name)} · ${statusText} · ${Number(team.budget ?? 150).toLocaleString('de-DE')} Mio. € · ${escapeHtml(needLabel)}</small>
-          </div>
-          <div style="display:flex;gap:6px;flex-shrink:0">
-            <button type="button" class="ios-pill-btn" data-action="call-manager" data-team-id="${escapeHtml(team.id)}">Anruf</button>
-            <button type="button" class="ios-pill-btn" data-action="mail-offer-club" data-team-id="${escapeHtml(team.id)}">Mail</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    return `
-      <div class="ios-app-container">
-        ${tabsHtml}
-        <div class="ios-card">
-          <div class="ios-card-head">
-            <div>
-              <strong>Direktleitung &amp; Vereinsliste (${otherClubs.length})</strong>
-              <small>Schnelle Live-Anrufe direkt im Handy oder schriftliche Transferangebote über das Postfach senden.</small>
-            </div>
-            <button type="button" class="ios-pill-btn" data-action="close-phone-and-open-mail">Postfach</button>
-          </div>
-          <div class="ios-list-group">
-            ${contacts}
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  if (phoneTransferTab === 'deals') {
-    const recentTransfers = (league.transfers ?? []).slice(-15).reverse().map((tr) => {
-      const trRating = Number(tr.rating || state.players.find((p) => p.id === tr.playerId)?.rating) || 80;
-      return `
-      <div class="ios-list-row">
-        <div class="ios-list-main">
-          <strong>${escapeHtml(tr.playerName)} · ${escapeHtml(tr.position || 'PRO')} · <button type="button" class="pes-inline-ovr-btn" data-action="open-pes-player" data-player-id="${escapeHtml(tr.playerId)}" title="Auf OVR klicken für detaillierte FIFA 16 Werte">OVR ${trRating}</button></strong>
-          <small>${escapeHtml(tr.sellerTeamName)} → ${escapeHtml(tr.buyerTeamName)} · <b>${Number(tr.fee).toLocaleString('de-DE')} Mio. €</b></small>
-          ${tr.reason ? `<small class="ios-reason-note">${escapeHtml(tr.reason)}</small>` : ''}
-        </div>
-        <div style="display:flex;gap:6px">
-          <button type="button" class="ios-pill-btn" data-action="open-pes-player" data-player-id="${escapeHtml(tr.playerId)}">Hexagon</button>
-          <button type="button" class="ios-pill-btn" data-action="replay-transfer-signature" data-call-id="${escapeHtml(tr.callId)}">Signatur</button>
-        </div>
-      </div>
-    `;
-    }).join('');
-
-    return `
-      <div class="ios-app-container">
-        ${tabsHtml}
-        <div class="ios-card">
-          <div class="ios-card-head">
-            <div>
-              <strong>Abgeschlossene Transfers</strong>
-              <small>${(league.transfers ?? []).length} Deals insgesamt</small>
-            </div>
-            <button type="button" class="ios-pill-btn" data-action="trigger-cpu-market">Markt-Sim</button>
-          </div>
-          <div class="ios-list-group">
-            ${recentTransfers || '<div class="ios-empty-note">Noch keine abgeschlossenen Transfers.</div>'}
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  // Default Tab: 'room' (Active Negotiation Room & Club Budget Summary)
-  const rooms = mine.map((call) => {
-    const otherId = manager.id === call.callerTeamId ? call.targetTeamId : call.callerTeamId;
-    const other = league.teams.find((team) => team.id === otherId);
-    const last = call.offers?.at(-1);
-    const isIncomingRinging = call.status === 'ringing' && call.targetTeamId === manager.id;
-    const playerOptions = (league.draft?.picks ?? [])
-      .filter((pick) => [call.callerTeamId, call.targetTeamId].includes(pick.teamId))
-      .map((pick) => {
-        const playerObj = state.players.find((p) => p.id === pick.playerId);
-        const pos = pick.position || playerObj?.position || 'CM';
-        const rating = pick.rating || playerObj?.rating || 80;
-        const mktVal = calculatePlayerMarketValue({ rating, position: pos });
-        const selectedAttr = preselectedNegotiationPlayerId && pick.playerId === preselectedNegotiationPlayerId ? 'selected' : '';
-        return `<option value="${escapeHtml(pick.playerId)}" ${selectedAttr}>${escapeHtml(pick.playerName)} (${escapeHtml(pos)} · OVR ${rating} · ~${mktVal} Mio.) · ${escapeHtml(pick.teamName)}</option>`;
-      }).join('');
-    const latestPlayer = last && state.players.find((player) => player.id === last.playerId);
-    const draftPlayer = last && (league.draft?.picks ?? []).find((pick) => pick.playerId === last.playerId);
-    const seller = last && league.teams.find((team) => team.id === last.sellerTeamId);
-    const buyer = last && league.teams.find((team) => team.id === last.buyerTeamId);
-    const playerRating = Number(latestPlayer?.rating ?? draftPlayer?.rating ?? last?.rating) || 80;
-    const playerPos = latestPlayer?.position || draftPlayer?.position || last?.position || 'CM';
-    const estimatedValue = calculatePlayerMarketValue({ rating: playerRating, position: playerPos });
-    const waitingForMyDecision = last?.status === 'pending' && last.fromTeamId !== manager.id;
-    const currentRound = Math.min(3, Math.max(1, Number(call.negotiationRound) || Math.ceil((call.offers?.length || 1) / 2)));
-    const stageLabels = {
-      1: 'Runde 1/3 · Sondierung & Erstgebot',
-      2: 'Runde 2/3 · Ablösepoker & Hijack-Gefahr',
-      3: 'Runde 3/3 · Einigung & Medizincheck',
-    };
-    const activeHijackAlert = call.competingBid && call.competingBid.status === 'active' ? call.competingBid : null;
-
-    if (call.status === 'ringing') {
-      const ringingOfferPreview = last ? `
-        <div class="ios-incoming-offer-box">
-          <div class="ios-incoming-offer-player">
-            <span class="ios-avatar">${escapeHtml(initials(last.playerName || 'SP'))}</span>
-            <div>
-              <strong>${escapeHtml(last.playerName)} (${escapeHtml(playerPos)} · OVR ${playerRating})</strong>
-              <small>${escapeHtml(seller?.name || call.callerTeamName)} → ${escapeHtml(buyer?.name || call.targetTeamName)}</small>
-            </div>
-          </div>
-          <div class="ios-incoming-offer-fee">
-            <small>GEBOTENE ABLÖSE</small>
-            <strong>${Number(last.fee).toLocaleString('de-DE')} Mio. €</strong>
-          </div>
-        </div>
-      ` : '';
-      return `
-        <section class="ios-card negotiation-room ios-incoming-call-hero" role="region" aria-label="Eingehender Transferanruf">
-          <div class="ios-incoming-call-top">
-            <div class="ios-incoming-avatar-ring">
-              <span>${escapeHtml(initials(other?.name || call.callerTeamName || 'FC'))}</span>
-            </div>
-            <div class="ios-incoming-meta">
-              <span class="ios-status-label is-ringing">${icon('phoneIncoming', { size: 12 })} ${isIncomingRinging ? 'EINGEHENDER TRANSFERANRUF' : 'AUSGEHENDER ANRUF'}</span>
-              <strong>${escapeHtml(other?.name || call.callerTeamName || 'Verein')}</strong>
-              <small>Manager: ${escapeHtml(other?.managerName || call.callerManagerName || 'CPU-Manager')}</small>
-            </div>
-          </div>
-          ${ringingOfferPreview}
-          ${isIncomingRinging ? `
-            <p class="ios-room-note">${escapeHtml(call.reason || 'Möchte über einen Spielerwechsel in der 3-Runden-Verhandlung sprechen.')}</p>
-            <div class="ios-action-row ios-incoming-actions">
-              <button type="button" class="ios-primary-btn is-answer" data-action="answer-call" data-call-id="${escapeHtml(call.id)}">${icon('phoneCall', { size: 15 })} <span>Annehmen &amp; Verhandeln</span></button>
-              <button type="button" class="ios-secondary-btn is-decline" data-action="decline-call" data-call-id="${escapeHtml(call.id)}">${icon('phoneOff', { size: 15 })} <span>Ablehnen</span></button>
-            </div>
-          ` : `
-            <p class="ios-room-note">Verbindung zu ${escapeHtml(other?.name || 'Team')} wird aufgebaut…</p>
-            <button type="button" class="ios-secondary-btn is-decline" data-action="hangup-call" data-call-id="${escapeHtml(call.id)}">${icon('phoneOff', { size: 15 })} <span>Auflegen</span></button>
-          `}
-        </section>
-      `;
-    }
-
-    const hijackAlertCard = activeHijackAlert ? `
-      <div class="ios-hijack-alert" role="alert">
-        <div class="ios-hijack-alert-head">
-          <span class="ios-hijack-badge">HIJACK-ALARM</span>
-          <strong>${escapeHtml(activeHijackAlert.rivalTeamName)} funkt dazwischen!</strong>
-        </div>
-        <p>${escapeHtml(activeHijackAlert.message || `${activeHijackAlert.rivalTeamName} bietet ${activeHijackAlert.fee || activeHijackAlert.rivalFee} Mio. € für ${activeHijackAlert.playerName}!`)}</p>
-        <div class="ios-action-row">
-          <button type="button" class="ios-primary-btn" data-action="outbid-rival-hijack" data-call-id="${escapeHtml(call.id)}">
-            Überbieten (${activeHijackAlert.outbidFee || activeHijackAlert.requiredOutbidFee} Mio. €)
-          </button>
-          <button type="button" class="ios-secondary-btn" data-action="concede-rival-hijack" data-call-id="${escapeHtml(call.id)}">
-            Deal überlassen
-          </button>
-        </div>
-      </div>
-    ` : '';
-
-    const offerCard = last ? `
-      <div class="ios-deal-sheet">
-        <div class="ios-round-tracker">
-          <span>${escapeHtml(stageLabels[currentRound] || stageLabels[1])}</span>
-          <b>${call.isHijack ? 'GEKAPERTER DEAL' : `RUNDE ${currentRound}/3`}</b>
-        </div>
-        <div class="ios-deal-player">
-          <div class="ios-avatar is-large">${escapeHtml(initials(last.playerName || 'SP'))}</div>
-          <div class="ios-deal-player-info">
-            <strong>${escapeHtml(last.playerName)}</strong>
-            <span>${escapeHtml(playerPos)} · <button type="button" class="pes-inline-ovr-btn" data-action="open-pes-player" data-player-id="${escapeHtml(last.playerId)}" title="Auf OVR klicken für detaillierte FIFA 16 Werte">OVR ${playerRating}</button> · ${escapeHtml(seller?.name || '')} → ${escapeHtml(buyer?.name || '')}</span>
-          </div>
-          <button type="button" class="ios-pill-btn" data-action="open-pes-player" data-player-id="${escapeHtml(last.playerId)}">FIFA-Hexagon</button>
-        </div>
-        <div class="ios-deal-metrics">
-          <div>
-            <small>AKTUELLES GEBOT / FORDERUNG</small>
-            <strong>${Number(last.fee).toLocaleString('de-DE')} Mio. €</strong>
-          </div>
-          <div>
-            <small>MARKTWERT (<button type="button" class="pes-inline-ovr-btn" data-action="open-pes-player" data-player-id="${escapeHtml(last.playerId)}" title="Auf OVR klicken für detaillierte FIFA 16 Werte">OVR ${playerRating}</button>)</small>
-            <strong>~${estimatedValue} Mio. €</strong>
-          </div>
-        </div>
-        ${last.reason ? `<p class="ios-reason-note">Grund: ${escapeHtml(last.reason)}</p>` : ''}
-        ${hijackAlertCard}
-        <p class="ios-room-note">
-          ${waitingForMyDecision
-            ? (windowOpen ? 'Mehrrunden-Verhandlung: Du kannst das Gegenangebot direkt annehmen & unterschreiben oder ein neues Gebot für die nächste Runde abgeben.' : 'Transferfenster geschlossen (Abschluss im Juli/August oder Januar).')
-            : 'Angebot übermittelt · Verhandlungsrunde läuft.'}
-        </p>
-        ${waitingForMyDecision ? `
-          <div class="ios-action-row">
-            <button type="button" class="ios-primary-btn" data-action="accept-offer" data-call-id="${escapeHtml(call.id)}">Annehmen &amp; Unterschreiben</button>
-            <button type="button" class="ios-secondary-btn" data-action="reject-offer" data-call-id="${escapeHtml(call.id)}">Ablehnen</button>
-          </div>
-        ` : ''}
-      </div>
-    ` : '<p class="ios-room-note">Wähle unten einen Spieler und eine Ablöse für Runde 1/3 der Verhandlung.</p>';
-
-    return `
-      <section class="ios-card negotiation-room">
-        <div class="ios-card-head">
-          <div>
-            <strong>${escapeHtml(other?.name || 'Verein')}</strong>
-            <small>Mehrrunden-Verhandlung mit ${escapeHtml(other?.managerName || other?.name || 'Manager')}</small>
-          </div>
-          <button type="button" class="ios-text-danger" data-action="hangup-call" data-call-id="${escapeHtml(call.id)}">Beenden</button>
-        </div>
-        ${offerCard}
-        <form class="ios-offer-form offer-form" data-call-id="${escapeHtml(call.id)}">
-          <label class="ios-field">
-            <span>Spieler auswählen</span>
-            <select name="playerId" required>${playerOptions || '<option value="">Keine Spieler verfügbar</option>'}</select>
-          </label>
-          <div class="ios-offer-submit-row">
-            <label class="ios-field">
-              <span>Ablöse (Mio. €)</span>
-              <input name="fee" type="number" min="0" step="1" value="${last?.fee ? Math.round(last.fee * 1.06) : 35}" required>
-            </label>
-            <button class="ios-primary-btn" type="submit">${last?.status === 'pending' ? 'Gegenangebot (Nächste Runde)' : 'Angebot senden'}</button>
-          </div>
-        </form>
-      </section>
-    `;
-  }).join('');
-
-  return `
-    <div class="ios-app-container">
-      ${tabsHtml}
-
-      <div class="ios-kpi-strip">
-        <div><small>VEREIN</small><strong>${escapeHtml(manager.name)}</strong></div>
-        <div><small>BUDGET</small><strong>${Number(manager.budget ?? 150).toLocaleString('de-DE')} Mio.</strong></div>
-        <div><small>HIJACKS</small><strong>${openHijackDeals.length} offen</strong></div>
-      </div>
-
-      <div class="ios-card ios-needs-bar">
-        <div>
-          <small>KADERBEDARF</small>
-          <strong>${escapeHtml(needSummary)}</strong>
-        </div>
-        <button type="button" class="ios-pill-btn" data-action="trigger-cpu-market">CPU-Markt &amp; Anruf</button>
-      </div>
-
-      ${rooms || `
-        <div class="ios-card ios-empty-room">
-          <strong>Kein aktives Gespräch</strong>
-          <p>Starte einen Anruf über „Vereine“, kapere einen fremden Deal unter „Hijack (${openHijackDeals.length})“ oder simuliere den CPU-Transfermarkt.</p>
-          <div class="ios-action-row">
-            <button type="button" class="ios-primary-btn" data-action="set-phone-transfer-tab" data-tab="hijacks">Hijack-Radar (${openHijackDeals.length})</button>
-            <button type="button" class="ios-secondary-btn" data-action="set-phone-transfer-tab" data-tab="clubs">Vereine anrufen</button>
-          </div>
-        </div>
-      `}
-    </div>
-  `;
-}
-
-function buildCallWidgetHtml() {
-  const manager = activeManager();
-  const calls = state.league?.calls ?? [];
-  const incoming = manager && calls.find((call) => call.targetTeamId === manager.id && call.status === 'ringing');
-  const active = manager && calls.find((call) => [call.callerTeamId, call.targetTeamId].includes(manager.id) && call.status === 'negotiating');
-  const ringing = manager && calls.find((call) => call.callerTeamId === manager.id && call.status === 'ringing');
-  const call = incoming || active || ringing;
-
-  if (!call) {
-    return `<section class="iphone-call-widget is-idle" aria-label="Telefon-Widget unter dem Dock">
-      <div class="call-widget-avatar">
-        ${icon('phoneCall', { size: 16 })}
-      </div>
-      <div class="call-widget-copy">
-        <span class="call-widget-kicker">SCHNELL-VERHANDLUNG · LIVE-LEITUNG</span>
-        <strong>Direktleitung für Mitspieler</strong>
-        <small>CPU-Angebote im Postfach · Live-Calls hier</small>
-      </div>
-      <button type="button" class="call-widget-sim-btn" data-action="close-phone-and-open-mail" title="Postfach & CPU-Transferangebote öffnen">${icon('news', { size: 13 })} <span>Postfach</span></button>
-    </section>`;
-  }
-
-  const isIncoming = call === incoming;
-  const isActive = call === active;
-  const otherName = isIncoming ? call.callerManagerName : manager.id === call.callerTeamId ? call.targetManagerName : call.callerManagerName;
-  const otherTeam = isIncoming ? call.callerTeamName : manager.id === call.callerTeamId ? call.targetTeamName : call.callerTeamName;
-  const lastOffer = call.offers?.at(-1);
-  const subline = lastOffer
-    ? `${lastOffer.playerName} · ${Number(lastOffer.fee).toLocaleString('de-DE')} Mio. €`
-    : (call.reason || otherTeam || '');
-  const avatar = escapeHtml(initials(otherTeam || otherName || 'FC'));
-
-  return `<section class="iphone-call-widget ${isIncoming ? 'is-incoming' : isActive ? 'is-active' : 'is-outgoing'}" aria-label="${isIncoming ? 'Eingehender Anruf' : isActive ? 'Aktiver Verhandlungsanruf' : 'Ausgehender Anruf'}">
-    <div class="call-widget-avatar">${avatar}</div>
-    <div class="call-widget-copy">
-      <span class="call-widget-kicker">${isIncoming ? 'EINGEHENDER ANRUF · ANGEBOT' : isActive ? 'VERHANDLUNG AKTIV' : 'WÄHLE VERBINDUNG…'}</span>
-      <strong>${escapeHtml(otherName || 'Manager')} (${escapeHtml(otherTeam || '')})</strong>
-      <small>${escapeHtml(subline)}${isActive ? ` · <span data-call-duration data-start="${escapeHtml(call.acceptedAt || call.createdAt)}">00:00</span>` : ''}</small>
-    </div>
-    ${isIncoming
-      ? `<div class="call-widget-actions">
-          <button type="button" class="call-answer" data-action="answer-call" data-call-id="${escapeHtml(call.id)}" aria-label="Anruf von ${escapeHtml(otherName)} annehmen" title="Abheben">${icon('phoneCall', { size: 14 })}</button>
-          <button type="button" class="call-decline" data-action="decline-call" data-call-id="${escapeHtml(call.id)}" aria-label="Anruf ablehnen" title="Ablehnen">${icon('phoneOff', { size: 14 })}</button>
-        </div>`
-      : `<div class="call-widget-actions">
-          <button type="button" class="call-island-room" data-action="open-phone-app" data-app="transfers">${isActive ? 'Zum Raum' : 'Öffnen'}</button>
-          <button type="button" class="call-decline call-end" data-action="hangup-call" data-call-id="${escapeHtml(call.id)}" aria-label="Anruf beenden" title="Auflegen">${icon('phoneOff', { size: 14 })}</button>
-        </div>`}
-  </section>`;
-}
-
-function renderPhoneHome() {
+function renderBidding() {
   const league = activeLeague();
   const manager = activeManager();
-  const activeCallsCount = (league?.calls ?? []).filter((c) => manager && [c.callerTeamId, c.targetTeamId].includes(manager.id) && ['ringing', 'negotiating'].includes(c.status)).length;
-  const unreadMailsCount = league ? getUnreadInboxCount(league, manager?.id || '') : 0;
-  const totalInboxCount = (league?.inboxMessages ?? []).filter((m) => !manager?.id || !m.recipientTeamId || m.recipientTeamId === manager.id).length
-    + (league?.mailItems ?? []).length;
-  const rosterCount = manager ? (league?.draft?.picks ?? []).filter((p) => p.teamId === manager.id).length : 0;
-
-  return `
-    <div class="iphone-home-screen">
-      <div class="iphone-weather-clock">
-        <div class="iphone-clock-brand">SUPER LEAGUE</div>
-        <div class="iphone-clock-time">09:41</div>
-        <div class="iphone-clock-sub">${escapeHtml(league?.currentDate || '2026-08-01')} · FIFA 16 ONLINE OS</div>
-      </div>
-
-      <section class="iphone-club-widget">
-        <div class="iphone-club-widget-top">
-          <span class="iphone-widget-tag">LIVE VERHANDLUNGS-ZENTRALE</span>
-          <span class="iphone-window-state">${escapeHtml(isTransferWindowOpen(league?.currentDate) ? 'Transferfenster offen' : 'Fenster geschlossen')}</span>
-        </div>
-        <strong>${escapeHtml(manager ? `${manager.name} · ${manager.managerName}` : 'Noch kein Team gewählt')}</strong>
-        <div class="iphone-club-metrics">
-          <div><small>BUDGET</small><b>${Number(manager?.budget ?? 150).toLocaleString('de-DE')} Mio. €</b></div>
-          <div><small>KADER</small><b>${rosterCount} / 30</b></div>
-          <div><small>POSTFACH</small><b>${unreadMailsCount} neu</b></div>
-        </div>
-        <div class="iphone-widget-actions">
-          <button type="button" class="iphone-cpu-sim-btn" data-action="open-phone-app" data-app="transfers">${icon('phoneCall', { size: 13 })} <span>Schnell-Verhandlung</span></button>
-          <button type="button" class="iphone-cpu-sim-btn is-secondary" data-action="close-phone-and-open-mail">${icon('news', { size: 13 })} <span>Postfach (${totalInboxCount})</span></button>
-        </div>
-      </section>
-
-      <div class="iphone-app-grid" role="navigation" aria-label="Verhandlungs-Handy Funktionen">
-        <button type="button" class="iphone-app-tile" data-action="open-phone-app" data-app="transfers">
-          <span class="iphone-app-icon-wrap is-glass-tile is-blue">
-            ${icon('handshake', { size: 24 })}
-            ${activeCallsCount ? `<b class="iphone-app-badge">${activeCallsCount}</b>` : ''}
-          </span>
-          <span class="iphone-app-label">Verhandlungen</span>
-          <small>Schnell-Calls &amp; Hijacks</small>
-        </button>
-
-        <button type="button" class="iphone-app-tile" data-action="close-phone-and-open-mail">
-          <span class="iphone-app-icon-wrap is-glass-tile is-cyan">
-            ${icon('news', { size: 24 })}
-            ${unreadMailsCount ? `<b class="iphone-app-badge">${unreadMailsCount}</b>` : ''}
-          </span>
-          <span class="iphone-app-label">Postfach</span>
-          <small>CPU &amp; Mail-Gebote</small>
-        </button>
-
-        <button type="button" class="iphone-app-tile" data-action="close-phone-and-command-transfers">
-          <span class="iphone-app-icon-wrap is-glass-tile is-emerald">
-            ${icon('transfers', { size: 24 })}
-          </span>
-          <span class="iphone-app-label">TransferHub</span>
-          <small>Scouting &amp; Agenten</small>
-        </button>
-
-        <button type="button" class="iphone-app-tile" data-action="close-phone-and-open-finances">
-          <span class="iphone-app-icon-wrap is-glass-tile is-gold">
-            ${icon('clubs', { size: 24 })}
-          </span>
-          <span class="iphone-app-label">Finanzen</span>
-          <small>FIFA 16 Budget-Regler</small>
-        </button>
-      </div>
-    </div>
-  `;
+  return renderPreseasonBiddingView({
+    league,
+    players: getRealDraftPool(),
+    activeManagerTeamId: manager?.id || '',
+    filter: biddingFilter,
+    searchQuery: biddingSearchQuery,
+    selectedPlayerId: biddingSelectedPlayerId,
+    nowMs: Date.now(),
+    offerDraft: biddingOfferDraft,
+  });
 }
 
-function renderPhoneShell() {
-  const shell = document.querySelector('#phone-shell-root');
+function renderFreeAgency() {
+  const league = activeLeague();
+  const manager = activeManager();
+  return renderFreeAgencyView({
+    league,
+    players: state.players || [],
+    activeManagerTeamId: manager?.id || '',
+    filter: faFilter,
+    searchQuery: faSearchQuery,
+    selectedPlayerId: faSelectedPlayerId,
+    offerDraft: faOfferDraft,
+  });
+}
+
+function renderCallIsland() {
   const islandRoot = document.querySelector('#call-island-root');
   clearInterval(callIslandTimer);
   if (simConsentCountdownTimer) {
     clearInterval(simConsentCountdownTimer);
     simConsentCountdownTimer = null;
-  }
-  // Phone concept scrapped: never render docked phone widget or iPhone modal shell
-  if (shell) {
-    shell.className = '';
-    shell.innerHTML = '';
   }
   if (!islandRoot) return;
   islandRoot.innerHTML = '';
@@ -3578,7 +3378,7 @@ function renderPhoneShell() {
           save();
           toast('Die 60-Sekunden-Frist für die Simulations-Anfrage ist abgelaufen.');
         }
-        renderPhoneShell();
+        renderCallIsland();
         return;
       }
       const timerEl = islandRoot.querySelector('[data-sim-consent-countdown]');
@@ -4234,10 +4034,41 @@ function renderMultiplayerSyncControls() {
 }
 
 function tickMultiplayerSyncCountdown() {
+  const now = Date.now();
+  const biddingCountdownEl = document.querySelector('[data-bidding-countdown]');
+  const biddingEndTime = Number(state.league?.preseasonBidding?.phaseEndTime || biddingCountdownEl?.dataset.phaseEndTime || 0);
+  if (biddingCountdownEl && Number.isFinite(biddingEndTime) && biddingEndTime > 0) {
+    const remainingMs = Math.max(0, biddingEndTime - now);
+    const timerTextEl = biddingCountdownEl.querySelector('[data-bidding-timer-text]') || biddingCountdownEl;
+    const formatted = formatCountdownMs(remainingMs);
+    if (timerTextEl.textContent !== formatted) {
+      timerTextEl.textContent = formatted;
+    }
+    if (remainingMs === 0 && !syncActionInFlight && getEffectiveCareerPhase() === CAREER_PHASES.PRESEASON_BIDDING) {
+      if (now - syncCountdownLastAutoPollAt >= 3000) {
+        syncCountdownLastAutoPollAt = now;
+        if (sharedReady) {
+          pollSharedState();
+        } else {
+          const evalRes = evaluatePreseasonBiddingDay(state.league, {
+            playerPool: getRealDraftPool(),
+            now,
+            triggeredBy: 'TIMER',
+          });
+          if (evalRes.ok && evalRes.league) {
+            state.league = evalRes.league;
+            save();
+            render();
+            toast(`Pre-Season Bidding Tag ${evalRes.recap?.day || ''} ausgewertet!`);
+          }
+        }
+      }
+    }
+  }
+
   const session = state.league?.gameSession;
   const countdownEl = document.querySelector('[data-sync-countdown]');
   if (!session || !countdownEl) return;
-  const now = Date.now();
   const phaseEndTime = Number(session.phaseEndTime || countdownEl.dataset.phaseEndTime || 0);
   if (!Number.isFinite(phaseEndTime) || phaseEndTime <= 0) return;
   const nextText = formatPhaseCountdown(phaseEndTime, now);
@@ -4293,25 +4124,63 @@ function syncCustomPlayersIntoPool() {
   }
 }
 
+function renderSetupWizardScreen() {
+  const wizardRoot = document.querySelector('#setup-wizard-root');
+  if (!wizardRoot) return;
+  const leaguePhase = state.league ? inferCareerPhase(state.league, getRealDraftPool()) : null;
+  if (!titleScreenOpen && setupWizardStep !== 'MODE_SELECT') {
+    if (leaguePhase && isSetupWizardPhase(leaguePhase)) {
+      setupWizardOpen = true;
+      setupWizardStep = leaguePhase;
+    } else if (setupWizardOpen && leaguePhase && !isSetupWizardPhase(leaguePhase)) {
+      setupWizardOpen = false;
+      setupWizardPendingTeamId = '';
+      setupWizardEditingBranding = false;
+      setupWizardError = '';
+      if (leaguePhase === CAREER_PHASES.PRESEASON_BIDDING) currentView = 'bidding';
+      else if (leaguePhase === CAREER_PHASES.PRESEASON_DRAFT) currentView = 'draft';
+      else currentView = 'overview';
+    }
+  }
+  if (!setupWizardOpen || titleScreenOpen) {
+    wizardRoot.innerHTML = '';
+    if (!titleScreenOpen) document.body.dataset.state = 'app';
+    return;
+  }
+  document.body.dataset.state = 'setup-wizard';
+  wizardRoot.innerHTML = renderFullscreenSetupWizard({
+    step: setupWizardStep,
+    league: state.league,
+    authState,
+    networkInfo: onlineNetworkInfo,
+    pendingTeamId: setupWizardPendingTeamId,
+    editingBranding: setupWizardEditingBranding,
+    brandingDraft: setupWizardBrandingDraft,
+    busy: setupWizardBusy,
+    error: setupWizardError,
+  });
+  wireClubCrestFallbacks(wizardRoot);
+  mountReactBitsFx(wizardRoot);
+}
+
 function render() {
+  renderSetupWizardScreen();
+  if (setupWizardOpen && !titleScreenOpen) {
+    renderTitleScreen();
+    return;
+  }
   if (!(currentView in DASHBOARD_VIEWS)) currentView = 'overview';
   syncCustomPlayersIntoPool();
   ensureLeagueSyncSession(false);
+  const currentPhase = getEffectiveCareerPhase();
+  syncViewWithCareerPhase(lastCareerPhase);
+  if (currentPhase) lastCareerPhase = currentPhase;
+  syncSidebarPhaseVisibility();
   // Player profiles are derived for display; never write their temporary OVR back into the source pool.
   const realPool = getRealDraftPool();
   const draftDone = Boolean(state.league && isDraftComplete(state.league, realPool));
   if (currentView === 'draft' && draftDone) {
     currentView = 'calendar';
-  }
-  const draftNavBtn = document.querySelector('.nav-item[data-view="draft"]');
-  if (draftNavBtn) {
-    draftNavBtn.hidden = draftDone;
-    draftNavBtn.disabled = draftDone;
-    if (draftDone) {
-      draftNavBtn.setAttribute('aria-hidden', 'true');
-    } else {
-      draftNavBtn.removeAttribute('aria-hidden');
-    }
   }
   const activeMgr = activeManager();
   const unreadMailCount = state.league ? getUnreadInboxCount(state.league, activeMgr?.id || '') : 0;
@@ -4369,10 +4238,12 @@ function render() {
     overview: renderOverview,
     setup: renderSetup,
     draft: renderDraft,
+    bidding: renderBidding,
     calendar: renderCalendar,
     mail: renderDesktopMail,
     scouting: renderScoutingDashboard,
     transfers: renderDesktopTransfers,
+    'free-agency': renderFreeAgency,
     dynamics: renderDynamics,
     finances: renderDesktopFinances,
     news: renderDesktopNews,
@@ -4398,6 +4269,7 @@ function render() {
   root.innerHTML = pages[currentView]();
   wirePlayerFaceFallbacks(document);
   wireClubCrestFallbacks(document);
+  mountReactBitsFx(root);
   if (currentView === 'trophies' && !titleScreenOpen) {
     mountTrophyHall3D(root);
   }
@@ -4435,7 +4307,7 @@ function render() {
     }
   }
   renderMultiplayerSyncControls();
-  renderPhoneShell();
+  renderCallIsland();
   renderMatchReportOverlay();
   renderPesInspectorOverlay();
   renderAgentNegotiationOverlay();
@@ -4701,6 +4573,160 @@ function runCpuTransferMarket({ manual = false } = {}) {
     toast('Postfach, Hijack-Radar & laufende Transfer-Verhandlungen wurden aktualisiert.');
   }
 }
+async function createCareerFromSetup(form) {
+  const data = new FormData(form);
+  const currentRealPlayers = (state.players ?? []).filter((p) => (
+    !p.isGeneratedTalent
+    && !p.isLowerTierPlayer
+    && !/tier\s?[23]\s+squad/i.test(String(p.ratingSource || ''))
+  ));
+  if (currentRealPlayers.length < 30) {
+    await loadDefaultPlayerPool();
+  }
+
+  const name = String(data.get('leagueName') || 'Super League').trim() || 'Super League';
+  const season = String(data.get('season') || '2026/27').trim() || '2026/27';
+  const cfg = normalizeLeagueConfig({
+    teamCount: Number(data.get('teamCount') ?? setupConfigTeamCount),
+    tierCount: Number(data.get('tierCount') ?? setupConfigTierCount),
+    startingBudget: Number(data.get('startingBudget') ?? setupConfigBudget),
+    acquisitionMode: String(data.get('acquisitionMode') || setupConfigMode),
+  });
+  const wonderkidCount = Math.max(8, Math.min(32, Number(data.get('wonderkidCount') ?? setupConfigWonderkids) || 16));
+
+  setupConfigTeamCount = cfg.teamCount;
+  setupConfigTierCount = cfg.tierCount;
+  setupConfigBudget = cfg.startingBudget;
+  setupConfigMode = cfg.acquisitionMode;
+  setupConfigWonderkids = wonderkidCount;
+
+  const realPlayers = (state.players ?? []).filter((p) => !p.isGeneratedTalent);
+  const usedIds = new Set(realPlayers.map((p) => p.id));
+  const generatedTalents = generateRandomTalents(wonderkidCount, {
+    seed: `${name}-${season}-${Date.now()}`,
+    existingIds: usedIds,
+  });
+  state.players = [...realPlayers, ...generatedTalents];
+
+  const normalizedRoomCode = String(setupRoomCode || 'SUPER-LEAGUE-26')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40) || 'SUPER-LEAGUE-26';
+
+  const hostName = authState.account?.username || setupManagers[0]?.name || 'Admin';
+  if (sharedReady) {
+    try {
+      const res = await authFetch('/api/career/create', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          season,
+          config: cfg,
+          inviteCode: normalizedRoomCode,
+          hostName,
+          players: state.players,
+        }),
+      });
+      const payload = await res.json();
+      if (res.ok && payload?.ok) {
+        if (payload.state) {
+          state = payload.state;
+          sharedRevision = payload.revision ?? sharedRevision;
+          writeLocalStorageState(localStorage, KEY, state);
+        } else if (payload.league) {
+          state.league = payload.league;
+        }
+        setupBuilderOpen = false;
+        lastCareerPhase = CAREER_PHASES.LOBBY_JOIN;
+        await fetchAuthMe({ autoOpenForRemote: false });
+        logAction('Karriere-Lobby eröffnet', `${name} · ${cfg.teamCount} Teams · ${cfg.tierCount} Tiers · ${cfg.startingBudget} Mio. EUR (${cfg.acquisitionMode})`);
+        setView('setup');
+        toast(`Karriere-Lobby eröffnet! Teile Code ${payload.inviteCode || normalizedRoomCode} oder klicke "Weiter zur Teamwahl".`);
+        return;
+      }
+      if (payload?.error) {
+        toast(payload.error);
+        return;
+      }
+    } catch {
+      // Offline fallback below
+    }
+  }
+
+  state.league = createCareerInLobby({
+    name,
+    season,
+    config: cfg,
+    inviteCode: normalizedRoomCode,
+    hostAccount: authState.account || { id: 'local-host', username: hostName, role: 'host' },
+    allTeams: seedTeams,
+    now: Date.now(),
+  });
+  setupBuilderOpen = false;
+  lastCareerPhase = CAREER_PHASES.LOBBY_JOIN;
+  logAction('Karriere-Lobby eröffnet (Lokal)', `${name} · ${cfg.teamCount} Teams · ${cfg.tierCount} Tiers · ${cfg.startingBudget} Mio. EUR`);
+  save();
+  setView('setup');
+  toast('Karriere-Lobby eröffnet! Fahre fort zur Teamwahl.');
+}
+
+async function advanceCareerPhaseAction(targetPhase) {
+  if (!state.league) return;
+  if (sharedReady) {
+    try {
+      const res = await authFetch('/api/career/advance-phase', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ to: targetPhase }),
+      });
+      const payload = await res.json();
+      if (res.ok && payload?.ok) {
+        const prevPhase = getEffectiveCareerPhase();
+        if (payload.state) {
+          await applySharedState(payload.state);
+        } else if (payload.league) {
+          state.league = payload.league;
+          writeLocalStorageState(localStorage, KEY, state);
+          syncViewWithCareerPhase(prevPhase || '');
+          render();
+        }
+        await fetchAuthMe({ autoOpenForRemote: false });
+        const newPhase = payload.careerPhase || getEffectiveCareerPhase();
+        toast(newPhase === CAREER_PHASES.TEAM_SELECT
+          ? 'Phase 3 gestartet: Jetzt Clubs wählen!'
+          : (newPhase === CAREER_PHASES.PRESEASON_BIDDING
+            ? 'Pre-Season Bidding gestartet (Tag 1 · 1h Runde)!'
+            : 'Pre-Season Snake Draft gestartet!'));
+        return;
+      }
+      if (payload?.error) {
+        toast(payload.error);
+        return;
+      }
+    } catch {
+      // Offline fallback below
+    }
+  }
+
+  const prevPhase = getEffectiveCareerPhase();
+  const res = targetPhase === CAREER_PHASES.TEAM_SELECT
+    ? advanceToTeamSelect(state.league)
+    : startPreseasonAcquisition(state.league, { now: Date.now() });
+  if (!res.ok) return toast(res.error || 'Phasenwechsel fehlgeschlagen.');
+  state.league = res.league;
+  syncViewWithCareerPhase(prevPhase || '');
+  save();
+  render();
+  toast(state.league.careerPhase === CAREER_PHASES.TEAM_SELECT
+    ? 'Phase 3 gestartet: Jetzt Clubs wählen!'
+    : (state.league.careerPhase === CAREER_PHASES.PRESEASON_BIDDING
+      ? 'Pre-Season Bidding gestartet!'
+      : 'Snake Draft gestartet!'));
+}
+
 async function startLeague(form, { autoDraft = false } = {}) {
   const data = new FormData(form);
   // Read current manager inputs from DOM to ensure any unsaved keystrokes are recorded
@@ -5060,6 +5086,7 @@ function refreshDraftWithoutFlicker() {
   root.innerHTML = renderDraft();
   wirePlayerFaceFallbacks(document);
   wireClubCrestFallbacks(document);
+  mountReactBitsFx(root);
   mountSuperdesignUI(root);
   const nextOrderList = root.querySelector('.order-list');
   if (nextOrderList) {
@@ -5627,7 +5654,7 @@ function handleOfferSubmission(callId, playerId, fee) {
           state.league = updatedLeague;
           logAction(`Verhandlungsrunde ${activeCallInLeague?.negotiationRound || 2}/3`, `${otherTeam.name} fordert ${Number(cpuEval.counterFee).toLocaleString('de-DE')} Mio. € für ${countered.offer.playerName} (${cpuEval.stageLabel || 'Nachverhandlung'})`);
           save();
-          triggerPhoneVibration(`Runde ${activeCallInLeague?.negotiationRound || 2}/3 · Gegenangebot von ${otherTeam.name}: ${cpuEval.counterFee} Mio. €${hijackAlertMsg}`);
+          toast(`Runde ${activeCallInLeague?.negotiationRound || 2}/3 · Gegenangebot von ${otherTeam.name}: ${cpuEval.counterFee} Mio. €${hijackAlertMsg}`);
           render();
         }
       } else {
@@ -5683,7 +5710,6 @@ async function initiateCall(targetId) {
   if (result.error) return toast(result.error);
   result.call.cpuRoll = Math.random();
   state.league = result.league;
-  phoneOpen = false;
   txExpandedWidget = 'negotiations';
   txNegSubTab = 'player-transfer';
   txSelectedNegId = result.call?.id || '';
@@ -5725,8 +5751,9 @@ async function resetLocal() {
   selectedCalendarDate = '';
   selectedNewsCategory = 'all';
   expandedNewsCommentsPostId = '';
-  phoneOpen = false;
-  activePhoneApp = 'home';
+  biddingOfferDraft = null;
+  faOfferDraft = null;
+  lastCareerPhase = '';
 
   // Keep already loaded real draft players so resetting NEVER leaves the pool empty
   const preservedRealPlayers = (state.players ?? []).filter((p) => (
@@ -5799,7 +5826,7 @@ document.addEventListener('click', async (event) => {
   const viewButton = event.target.closest('[data-view]');
   if (viewButton) {
     event.preventDefault();
-    if (!isHostClient() && (!authState.authenticated || !authState.claimedTeam)) {
+    if (!hasRemoteAccessToApp()) {
       titleScreenOpen = true;
       titleJoinModalOpen = true;
       joinWizardStep = authState.authenticated ? 2 : 1;
@@ -6122,17 +6149,17 @@ document.addEventListener('click', async (event) => {
         const sess = (state.league?.faceToFaceSessions ?? []).find((s) => s.id === f2fId);
         if (sess && (sess.status === 'active' || actionResult.activated)) {
           activeFaceToFaceSessionId = sess.id;
-          renderPhoneShell();
+          renderCallIsland();
           renderFaceToFaceOverlay();
           toast(actionResult.summary || 'Face-to-Face Einladung angenommen — Büro-Verhandlung gestartet!');
           return true;
         }
-        renderPhoneShell();
+        renderCallIsland();
         renderFaceToFaceOverlay();
       }
       if (actionType === 'DECLINE_F2F_INVITE') {
         if (f2fId && activeFaceToFaceSessionId === f2fId) activeFaceToFaceSessionId = '';
-        renderPhoneShell();
+        renderCallIsland();
         renderFaceToFaceOverlay();
         toast(actionResult.summary || 'Face-to-Face Einladung abgelehnt.');
         return true;
@@ -6236,7 +6263,25 @@ document.addEventListener('click', async (event) => {
       return;
     }
     setupBuilderOpen = false;
-    enterSuperLeague(state.league ? 'overview' : 'setup');
+    const savedPhase = state.league ? inferCareerPhase(state.league, getRealDraftPool()) : null;
+    if (savedPhase && isSetupWizardPhase(savedPhase)) {
+      titleScreenOpen = false;
+      titleJoinModalOpen = false;
+      setupWizardOpen = true;
+      setupWizardStep = savedPhase;
+      setupWizardError = '';
+      fetchOnlineNetworkInfo({ silent: true });
+      render();
+      return;
+    }
+    setupWizardOpen = false;
+    enterSuperLeague(
+      savedPhase === CAREER_PHASES.PRESEASON_BIDDING
+        ? 'bidding'
+        : savedPhase === CAREER_PHASES.PRESEASON_DRAFT
+          ? 'draft'
+          : 'overview',
+    );
     return;
   }
   if (action === 'title-new-league') {
@@ -6244,9 +6289,246 @@ document.addEventListener('click', async (event) => {
       toast('Nur der Liga-Host kann eine neue Liga erstellen. Tritt stattdessen mit deinem Einladungs-Code bei.');
       return;
     }
-    setupBuilderOpen = true;
-    enterSuperLeague('setup');
-    toast('Neue Super League konfigurieren: Füge Manager mit dem Plus-Symbol hinzu und wähle eure 30 Teams.');
+    titleScreenOpen = false;
+    titleJoinModalOpen = false;
+    setupBuilderOpen = false;
+    setupWizardOpen = true;
+    setupWizardStep = 'MODE_SELECT';
+    setupWizardPendingTeamId = '';
+    setupWizardEditingBranding = false;
+    setupWizardBrandingDraft = null;
+    setupWizardCustomCrestUrl = '';
+    setupWizardError = '';
+    render();
+    return;
+  }
+  if (action === 'wizard-back-to-title') {
+    setupWizardOpen = false;
+    setupWizardStep = 'MODE_SELECT';
+    setupWizardError = '';
+    titleScreenOpen = true;
+    renderTitleScreen(true);
+    return;
+  }
+  if (action === 'wizard-select-mode') {
+    const mode = actionButton.dataset.mode === 'bidding' ? 'bidding' : 'snake_draft';
+    setupWizardBusy = true;
+    setupWizardError = '';
+    render();
+    authFetch('/api/career/create', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Super League',
+        season: '2026/27',
+        initialPhase: CAREER_PHASES.TEAM_SELECT,
+        generateInviteCode: true,
+        config: {
+          acquisitionMode: mode,
+          startingBudget: mode === 'bidding' ? 300 : 150,
+          teamCount: 30,
+          tierCount: 3,
+        },
+      }),
+    })
+      .then((res) => res.json())
+      .then(async (resData) => {
+        setupWizardBusy = false;
+        if (!resData || !resData.ok) {
+          setupWizardError = resData?.error || 'Liga konnte nicht erstellt werden.';
+          render();
+          return;
+        }
+        if (resData.state) {
+          state = resData.state;
+          sharedRevision = resData.revision ?? sharedRevision;
+          writeLocalStorageState(localStorage, KEY, state);
+        }
+        setupWizardStep = state.league?.careerPhase || CAREER_PHASES.TEAM_SELECT;
+        setupWizardPendingTeamId = '';
+        await fetchAuthMe({ autoOpenForRemote: false });
+        fetchOnlineNetworkInfo({ silent: true });
+        render();
+        toast(mode === 'bidding' ? 'Modus Bidding War gewählt — Spieler können jetzt beitreten und Teams wählen.' : 'Modus Snake Draft gewählt — Spieler können jetzt beitreten und Teams wählen.');
+      })
+      .catch(() => {
+        setupWizardBusy = false;
+        setupWizardError = 'Verbindung zum Server fehlgeschlagen.';
+        render();
+      });
+    return;
+  }
+  if (action === 'wizard-pick-tile') {
+    const teamId = String(actionButton.dataset.teamId || '').trim();
+    if (!teamId) return;
+    setupWizardPendingTeamId = teamId;
+    setupWizardError = '';
+    render();
+    return;
+  }
+  if (action === 'wizard-confirm-team') {
+    const teamId = String(actionButton.dataset.teamId || setupWizardPendingTeamId || '').trim();
+    if (!teamId) return;
+    setupWizardBusy = true;
+    setupWizardError = '';
+    render();
+    authFetch('/api/career/select-team', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        teamId,
+        code: joinWizardVerifiedCode || state.league?.onlineLobby?.networkRoomName || '',
+      }),
+    })
+      .then((res) => res.json())
+      .then(async (resData) => {
+        setupWizardBusy = false;
+        if (!resData || !resData.ok) {
+          setupWizardError = resData?.error || 'Verein konnte nicht bestätigt werden.';
+          render();
+          return;
+        }
+        if (resData.state) {
+          state = resData.state;
+          sharedRevision = resData.revision ?? sharedRevision;
+          writeLocalStorageState(localStorage, KEY, state);
+        }
+        sessionStorage.setItem(`${SESSION_KEY}-manager`, teamId);
+        selectedSquadTeamId = teamId;
+        setupWizardPendingTeamId = '';
+        await fetchAuthMe({ autoOpenForRemote: false });
+        render();
+        toast(`${resData.team?.name || 'Verein'} bestätigt — du bist jetzt BEREIT.`);
+      })
+      .catch(() => {
+        setupWizardBusy = false;
+        setupWizardError = 'Verbindung zum Server fehlgeschlagen.';
+        render();
+      });
+    return;
+  }
+  if (action === 'wizard-toggle-branding') {
+    setupWizardEditingBranding = !setupWizardEditingBranding;
+    setupWizardCustomCrestUrl = '';
+    render();
+    return;
+  }
+  if (action === 'wizard-advance-settings') {
+    setupWizardBusy = true;
+    setupWizardError = '';
+    render();
+    authFetch('/api/career/advance-phase', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ to: CAREER_PHASES.SETTINGS }),
+    })
+      .then((res) => res.json())
+      .then((resData) => {
+        setupWizardBusy = false;
+        if (!resData || !resData.ok) {
+          setupWizardError = resData?.error || 'Konnte nicht zu den Liga-Regeln wechseln.';
+          render();
+          return;
+        }
+        if (resData.state) {
+          state = resData.state;
+          sharedRevision = resData.revision ?? sharedRevision;
+          writeLocalStorageState(localStorage, KEY, state);
+        }
+        setupWizardStep = CAREER_PHASES.SETTINGS;
+        render();
+      })
+      .catch(() => {
+        setupWizardBusy = false;
+        setupWizardError = 'Verbindung zum Server fehlgeschlagen.';
+        render();
+      });
+    return;
+  }
+  if (action === 'bidding-contract-preset') {
+    const formId = actionButton.dataset.formId || 'bidding-offer-form';
+    const form = document.getElementById(formId);
+    if (!form) return;
+    const sal = Number(actionButton.dataset.salary || 0);
+    const bon = Number(actionButton.dataset.bonus || 0);
+    const yrs = Number(actionButton.dataset.years || 3);
+    const role = String(actionButton.dataset.role || 'Stammspieler');
+    const salInput = form.querySelector('input[name="salary"]');
+    const bonInput = form.querySelector('input[name="signingBonus"]');
+    const yrsSelect = form.querySelector('select[name="years"]');
+    const roleSelect = form.querySelector('select[name="promisedRole"]');
+    if (salInput) salInput.value = sal.toFixed(1);
+    if (bonInput) bonInput.value = bon.toFixed(1);
+    if (yrsSelect) yrsSelect.value = String(yrs);
+    if (roleSelect) roleSelect.value = role;
+    form.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+  if (action === 'wizard-set-config') {
+    const key = String(actionButton.dataset.key || '').trim();
+    const val = Number(actionButton.dataset.value);
+    if (!key || !Number.isFinite(val)) return;
+    const payload = key === 'wonderkidIntakeCount'
+      ? { wonderkidIntakeCount: val }
+      : { config: { [key]: val } };
+    authFetch('/api/career/update-settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => res.json())
+      .then((resData) => {
+        if (!resData || !resData.ok) {
+          setupWizardError = resData?.error || 'Einstellung konnte nicht gespeichert werden.';
+          render();
+          return;
+        }
+        if (resData.state) {
+          state = resData.state;
+          sharedRevision = resData.revision ?? sharedRevision;
+          writeLocalStorageState(localStorage, KEY, state);
+        }
+        render();
+      })
+      .catch(() => {});
+    return;
+  }
+  if (action === 'wizard-start-career') {
+    setupWizardBusy = true;
+    setupWizardError = '';
+    render();
+    authFetch('/api/career/advance-phase', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ to: 'PRESEASON' }),
+    })
+      .then((res) => res.json())
+      .then(async (resData) => {
+        setupWizardBusy = false;
+        if (!resData || !resData.ok) {
+          setupWizardError = resData?.error || 'Karriere konnte nicht gestartet werden.';
+          render();
+          return;
+        }
+        if (resData.state) {
+          state = resData.state;
+          sharedRevision = resData.revision ?? sharedRevision;
+          writeLocalStorageState(localStorage, KEY, state);
+        }
+        await fetchAuthMe({ autoOpenForRemote: false });
+        setupWizardOpen = false;
+        setupWizardStep = 'MODE_SELECT';
+        setupWizardPendingTeamId = '';
+        const nextPhase = inferCareerPhase(state.league, getRealDraftPool());
+        const target = nextPhase === CAREER_PHASES.PRESEASON_BIDDING ? 'bidding' : 'draft';
+        enterSuperLeague(target);
+        toast(target === 'bidding' ? 'Bidding War gestartet! Biete jetzt mit deinem Budget um Spieler.' : 'Snake Draft gestartet! Das Online-Karriere-Menü ist jetzt geöffnet.');
+      })
+      .catch(() => {
+        setupWizardBusy = false;
+        setupWizardError = 'Verbindung zum Server fehlgeschlagen.';
+        render();
+      });
     return;
   }
   if (action === 'title-join-league') {
@@ -6574,14 +6856,24 @@ document.addEventListener('click', async (event) => {
   }
   if (action === 'go-setup') { setupBuilderOpen = true; setView('setup'); }
   if (action === 'go-knockout') setView('knockout');
-  if (action === 'open-phone' || action === 'open-negotiations-room') {
+  if (action === 'open-negotiations-room') {
     txExpandedWidget = 'negotiations';
     txCrumpleActive = false;
     setView('transfers');
     return;
   }
   if (action === 'expand-bento-widget') {
-    txExpandedWidget = actionButton.dataset.widget || '';
+    const widget = actionButton.dataset.widget || '';
+    if (widget === 'budget') {
+      setView('finances');
+      return;
+    }
+    if (widget === 'scouts') {
+      scoutingSubTab = 'scouts';
+      setView('scouting');
+      return;
+    }
+    txExpandedWidget = widget;
     txPositionOverlayOpen = false;
     txActiveProposalDraft = null;
     txCrumpleActive = false;
@@ -6934,17 +7226,6 @@ document.addEventListener('click', async (event) => {
       return;
     }
   }
-  if (action === 'close-phone') { phoneOpen = false; phoneFullscreen = false; renderPhoneShell(); }
-  if (action === 'flip-phone') { phoneViewMode = phoneViewMode === 'back' ? 'front' : 'back'; renderPhoneShell(); }
-  if (action === 'toggle-phone-width') { phoneWideMode = !phoneWideMode; if (phoneWideMode) phoneFullscreen = false; renderPhoneShell(); }
-  if (action === 'toggle-phone-fullscreen') { phoneFullscreen = !phoneFullscreen; renderPhoneShell(); }
-  if (action === 'open-phone-app') { txExpandedWidget = 'negotiations'; setView('transfers'); }
-  if (action === 'set-phone-calendar-tab' || action === 'phone-cal-tab') { phoneCalendarTab = actionButton.dataset.tab || 'month'; renderPhoneShell(); }
-  if (action === 'set-phone-transfer-tab' || action === 'phone-tx-tab') { txExpandedWidget = 'negotiations'; setView('transfers'); }
-  if (action === 'close-phone-and-command-transfers') { setView('transfers'); }
-  if (action === 'close-phone-and-knockout' || action === 'open-knockout-from-phone') { setView('knockout'); }
-  if (action === 'close-phone-and-setup') { setView('setup'); }
-  if (action === 'close-phone-and-draft') { setView('draft'); }
   if (action === 'set-tx-hub-tab') {
     txHubTab = actionButton.dataset.tab || 'scouting';
     render();
@@ -7210,7 +7491,6 @@ document.addEventListener('click', async (event) => {
       createdAt: new Date().toISOString(),
     });
     state.league = nextLeague;
-    phoneOpen = false;
     txExpandedWidget = 'negotiations';
     txNegSubTab = 'player-transfer';
     txSelectedNegId = res.call?.id || '';
@@ -7247,7 +7527,7 @@ document.addEventListener('click', async (event) => {
           }
           state.league = countered.league;
           save();
-          triggerPhoneVibration(`${sellerTeam.name} reagiert auf deinen Hijack: ${counterFee} Mio. € für sofortigen Zuschlag!`);
+          toast(`${sellerTeam.name} reagiert auf deinen Hijack: ${counterFee} Mio. € für sofortigen Zuschlag!`);
           render();
         }
       }, 850);
@@ -7351,9 +7631,319 @@ document.addEventListener('click', async (event) => {
       selectedClubPageId = teamId;
       clubPageTab = 'overview';
       inspectedMatchFixtureId = '';
-      phoneOpen = false;
       setView('club');
     }
+    return;
+  }
+  if (action === 'club-start-offer') {
+    const sellerTeamId = actionButton.dataset.teamId || '';
+    if (!sellerTeamId) return;
+    preselectedMailTargetTeamId = sellerTeamId;
+    preselectedMailPlayerId = '';
+    inboxComposeClubId = sellerTeamId;
+    inboxComposePlayerId = '';
+    inboxActiveTab = 'TRANSFER';
+    setView('mail');
+    toast('Postfach geöffnet: Wähle deinen Zielspieler und das Transferangebot.');
+    return;
+  }
+  if (action === 'club-start-face2face') {
+    if (!state.league) return toast('Keine aktive Liga vorhanden.');
+    const manager = activeManager();
+    if (!manager?.id) return toast('Bitte wähle zuerst ein Manager-Team.');
+    const sellerTeamId = actionButton.dataset.teamId || '';
+    if (!sellerTeamId) return;
+    const sellerRoster = getTeamRoster(state.league, sellerTeamId, state.players || []);
+    const targetPlayer = sellerRoster[0] || null;
+    if (!targetPlayer) return toast('Dieser Verein hat aktuell keine Spieler im Kader.');
+    const res = createFaceToFaceSession(state.league, {
+      buyerTeamId: manager.id,
+      sellerTeamId,
+      playerId: targetPlayer.id,
+      allPlayers: state.players || [],
+    });
+    if (res.error) return toast(res.error);
+    state.league = res.league;
+    activeFaceToFaceSessionId = res.session?.id || '';
+    save();
+    renderCallIsland();
+    renderFaceToFaceOverlay();
+    toast(res.session?.status === 'awaiting_consent'
+      ? 'Face-to-Face Einladung gesendet — warte auf Zustimmung des Managers.'
+      : `Face-to-Face Büro mit ${targetPlayer.name} eröffnet!`);
+    return;
+  }
+  if (action === 'pes-negotiate-contract') {
+    const manager = activeManager();
+    if (!state.league || !manager?.id) return toast('Keine aktive Liga vorhanden.');
+    const playerId = actionButton.dataset.playerId || '';
+    if (!playerId) return;
+    inspectedPesPlayerId = '';
+    renderPesInspectorOverlay();
+    const created = createAgentNegotiationSession(state.league, {
+      buyerTeamId: manager.id,
+      sellerTeamId: manager.id,
+      playerId,
+      agreedFee: 0,
+      mode: 'extension',
+      players: state.players || [],
+    });
+    if (created.error) return toast(created.error);
+    state.league = created.league;
+    activeAgentNegotiationId = created.session.id;
+    save();
+    render();
+    toast(`Berater-Gespräch mit ${created.session.agent.agentName} über ${created.session.playerName} eröffnet.`);
+    return;
+  }
+  if (action === 'pes-dressing-room-talk') {
+    const manager = activeManager();
+    if (!state.league || !manager?.id) return toast('Keine aktive Liga vorhanden.');
+    const playerId = actionButton.dataset.playerId || '';
+    const teamId = actionButton.dataset.teamId || manager.id;
+    if (!playerId) return;
+    const res = resolvePlayerMoraleTalk(state.league, teamId, playerId, 'reassure', {
+      currentDate: state.league.currentDate,
+      allPlayers: state.players || [],
+    });
+    if (res.error) return toast(res.error);
+    state.league = res.league;
+    save();
+    renderPesInspectorOverlay();
+    render();
+    toast(res.summary || 'Spielergespräch in der Kabine geführt.');
+    return;
+  }
+  if (action === 'pes-toggle-transfer-list') {
+    const manager = activeManager();
+    if (!state.league || !manager?.id) return toast('Keine aktive Liga vorhanden.');
+    const playerId = actionButton.dataset.playerId || '';
+    if (!playerId) return;
+    const nextLeague = structuredClone(state.league);
+    nextLeague.playerDynamics ??= {};
+    nextLeague.playerMorale ??= {};
+    nextLeague.transferList = Array.isArray(nextLeague.transferList) ? nextLeague.transferList : [];
+    const currentListed = Boolean(
+      nextLeague.playerDynamics[playerId]?.transferListed
+      || nextLeague.playerMorale[playerId]?.transferListed
+      || nextLeague.transferList.includes(playerId),
+    );
+    const nextListed = !currentListed;
+    if (nextLeague.playerDynamics[playerId]) {
+      nextLeague.playerDynamics[playerId].transferListed = nextListed;
+    } else {
+      nextLeague.playerDynamics[playerId] = { playerId, teamId: manager.id, transferListed: nextListed };
+    }
+    if (nextLeague.playerMorale[playerId]) {
+      nextLeague.playerMorale[playerId].transferListed = nextListed;
+    }
+    if (nextListed) {
+      if (!nextLeague.transferList.includes(playerId)) nextLeague.transferList.push(playerId);
+    } else {
+      nextLeague.transferList = nextLeague.transferList.filter((id) => id !== playerId);
+    }
+    state.league = nextLeague;
+    save();
+    renderPesInspectorOverlay();
+    render();
+    toast(nextListed ? 'Spieler auf die Transferliste gesetzt.' : 'Spieler von der Transferliste genommen.');
+    return;
+  }
+  if (action === 'pes-make-offer') {
+    const playerId = actionButton.dataset.playerId || '';
+    const sellerTeamId = actionButton.dataset.teamId || '';
+    const isFreeAgent = actionButton.dataset.freeAgent === '1' || !sellerTeamId;
+    inspectedPesPlayerId = '';
+    renderPesInspectorOverlay();
+    if (isFreeAgent) {
+      faSelectedPlayerId = playerId;
+      faOfferDraft = null;
+      if (getEffectiveCareerPhase() === CAREER_PHASES.PRESEASON_BIDDING) {
+        biddingSelectedPlayerId = playerId;
+        setView('bidding');
+      } else if (getEffectiveCareerPhase() === CAREER_PHASES.SEASON) {
+        setView('free-agency');
+      } else {
+        setView('transfers');
+      }
+      return;
+    }
+    preselectedMailTargetTeamId = sellerTeamId;
+    preselectedMailPlayerId = playerId;
+    inboxComposeClubId = sellerTeamId;
+    inboxComposePlayerId = playerId;
+    inboxActiveTab = 'TRANSFER';
+    setView('mail');
+    toast('Transferangebot vorbereitet — stelle deine Konditionen im Postfach ein.');
+    return;
+  }
+  if (action === 'advance-career-phase') {
+    const to = actionButton.dataset.to || '';
+    if (to) await advanceCareerPhaseAction(to);
+    return;
+  }
+  if (action === 'pick-career-team-slot') {
+    const teamId = actionButton.dataset.teamId || '';
+    const league = activeLeague();
+    if (!teamId || !league) return;
+    const pool = Array.isArray(league.teamPool) && league.teamPool.length ? league.teamPool : seedTeams;
+    const claimed = (league.teams ?? []).find((t) => t.id === teamId);
+    const club = claimed || pool.find((t) => t.id === teamId);
+    if (!club) return;
+    setupSelectTeamId = club.id;
+    const defaults = getDefaultClubColors(club.id, club);
+    setupSelectClubName = club.name || '';
+    setupSelectClubCode = defaults.code;
+    setupSelectPrimaryColor = defaults.primary;
+    setupSelectSecondaryColor = defaults.secondary;
+    setupSelectCustomCrestUrl = club.customCrestUrl || league.customCrests?.[club.id] || '';
+    render();
+    return;
+  }
+  if (action === 'pick-career-select-logo') {
+    const inp = document.querySelector('#career-select-logo-file');
+    if (inp) inp.click();
+    return;
+  }
+  if (action === 'reset-career-select-logo') {
+    setupSelectCustomCrestUrl = '';
+    render();
+    return;
+  }
+  if (action === 'select-bidding-player') {
+    biddingSelectedPlayerId = actionButton.dataset.playerId || '';
+    biddingOfferDraft = null;
+    render();
+    return;
+  }
+  if (action === 'set-bidding-filter') {
+    biddingFilter = actionButton.dataset.filter || 'all';
+    render();
+    return;
+  }
+  if (action === 'toggle-bidding-ready') {
+    const manager = activeManager();
+    if (!state.league || !manager?.id) return toast('Kein aktiver Verein.');
+    const readySet = new Set(state.league.preseasonBidding?.readyTeamIds ?? []);
+    const nextReady = !readySet.has(manager.id);
+    if (sharedReady) {
+      try {
+        const res = await authFetch('/api/bidding/ready', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ teamId: manager.id, ready: nextReady }),
+        });
+        const payload = await res.json();
+        if (res.ok && payload?.ok) {
+          await pollSharedState();
+          render();
+          toast(payload.evaluated
+            ? `Alle bereit! Tag ${payload.recap?.day || ''} wurde ausgewertet.`
+            : (nextReady ? 'Tag als Bereit markiert — warte auf Mitspieler.' : 'Bereit-Status zurückgenommen.'));
+          return;
+        }
+        if (payload?.error) return toast(payload.error);
+      } catch {
+        // Offline fallback below
+      }
+    }
+    const res = togglePreseasonReady(state.league, manager.id, nextReady);
+    if (!res.ok) return toast(res.error);
+    state.league = res.league;
+    if (res.allHumanReady) {
+      const evalRes = evaluatePreseasonBiddingDay(state.league, {
+        playerPool: getRealDraftPool(),
+        now: Date.now(),
+        triggeredBy: 'ALL_READY',
+      });
+      if (evalRes.ok) state.league = evalRes.league;
+    }
+    save();
+    render();
+    toast(res.allHumanReady ? 'Alle bereit! Bidding-Tag ausgewertet.' : (nextReady ? 'Bereit gemeldet.' : 'Bereit zurückgezogen.'));
+    return;
+  }
+  if (action === 'withdraw-bidding-offer') {
+    const manager = activeManager();
+    const playerId = actionButton.dataset.playerId || '';
+    if (!state.league || !manager?.id || !playerId) return;
+    if (sharedReady) {
+      try {
+        const res = await authFetch('/api/bidding/withdraw', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ teamId: manager.id, playerId }),
+        });
+        const payload = await res.json();
+        if (res.ok && payload?.ok) {
+          await pollSharedState();
+          render();
+          toast(`Gebot zurückgezogen. Verfügbares Budget: ${Number(payload.availableBudget || 0).toFixed(1)} Mio. €`);
+          return;
+        }
+        if (payload?.error) return toast(payload.error);
+      } catch {
+        // Offline fallback
+      }
+    }
+    const res = withdrawPreseasonBid(state.league, manager.id, playerId);
+    if (!res.ok) return toast(res.error);
+    state.league = res.league;
+    save();
+    render();
+    toast(`Gebot zurückgezogen. Verfügbares Budget: ${Number(res.availableBudget || 0).toFixed(1)} Mio. €`);
+    return;
+  }
+  if (action === 'finish-preseason-bidding') {
+    if (!state.league) return;
+    if (sharedReady) {
+      try {
+        const res = await authFetch('/api/bidding/finish-preseason', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        const payload = await res.json();
+        if (res.ok && payload?.ok) {
+          await pollSharedState();
+          setView('overview');
+          toast(`Pre-Season abgeschlossen (${payload.autoFilledCount || 0} Akademie-Auffüllungen)! Saison gestartet.`);
+          return;
+        }
+        if (payload?.error) return toast(payload.error);
+      } catch {
+        // Offline fallback
+      }
+    }
+    const res = finishPreseasonBiddingToSeason(state.league, {
+      playerPool: getRealDraftPool(),
+      now: Date.now(),
+    });
+    if (!res.ok) return toast(res.error);
+    state.league = res.league;
+    save();
+    setView('overview');
+    toast(`Pre-Season abgeschlossen (${res.autoFilledCount || 0} Auffüllungen)! Saison gestartet.`);
+    return;
+  }
+  if (action === 'select-fa-player') {
+    faSelectedPlayerId = actionButton.dataset.playerId || '';
+    faOfferDraft = null;
+    render();
+    return;
+  }
+  if (action === 'set-fa-filter') {
+    faFilter = actionButton.dataset.filter || 'all';
+    render();
+    return;
+  }
+  if (action === 'cancel-free-agent-bid') {
+    const actionId = actionButton.dataset.actionId || '';
+    if (!state.league || !actionId) return;
+    state.league.pendingActions = (state.league.pendingActions ?? []).filter((a) => a.id !== actionId);
+    save();
+    render();
+    toast('Vorgemerktes Free-Agent-Gebot entfernt.');
     return;
   }
   if (action === 'back-from-club-page') {
@@ -7824,7 +8414,8 @@ document.addEventListener('click', async (event) => {
     return;
   }
   if (action === 'set-scouting-subtab') {
-    scoutingSubTab = actionButton.dataset.subtab === 'heatmap' ? 'heatmap' : 'map';
+    const nextSubTab = actionButton.dataset.subtab;
+    scoutingSubTab = ['map', 'heatmap', 'scouts'].includes(nextSubTab) ? nextSubTab : 'map';
     render();
     return;
   }
@@ -8071,7 +8662,7 @@ document.addEventListener('click', async (event) => {
     state.league = res.league;
     activeFaceToFaceSessionId = res.session.id;
     save();
-    renderPhoneShell();
+    renderCallIsland();
     renderFaceToFaceOverlay();
     if (res.session.status === 'awaiting_consent') {
       toast('Face-to-Face Einladung gesendet — warte auf Zustimmung des anderen Managers.');
@@ -8090,25 +8681,25 @@ document.addEventListener('click', async (event) => {
     if (res.activated && res.session) {
       activeFaceToFaceSessionId = res.session.id;
       save();
-      renderPhoneShell();
+      renderCallIsland();
       renderFaceToFaceOverlay();
       toast('Beide Manager haben zugestimmt — Face-to-Face Büro-Verhandlung gestartet!');
     } else if (res.expired) {
       if (activeFaceToFaceSessionId === sessionIdTarget) activeFaceToFaceSessionId = '';
       save();
-      renderPhoneShell();
+      renderCallIsland();
       renderFaceToFaceOverlay();
       toast('Die Einladung zur Face-to-Face Verhandlung ist abgelaufen.');
     } else if (decision === 'decline') {
       if (activeFaceToFaceSessionId === sessionIdTarget) activeFaceToFaceSessionId = '';
       save();
-      renderPhoneShell();
+      renderCallIsland();
       renderFaceToFaceOverlay();
       toast('Face-to-Face Einladung abgelehnt.');
     } else {
       activeFaceToFaceSessionId = res.session?.id || sessionIdTarget;
       save();
-      renderPhoneShell();
+      renderCallIsland();
       renderFaceToFaceOverlay();
       toast('Zustimmung bestätigt — warte auf den anderen Manager.');
     }
@@ -8641,18 +9232,6 @@ document.addEventListener('click', async (event) => {
     const res = respondToCall(state.league, actionButton.dataset.callId, activeManager().id, 'decline');
     updateLeague(res, { action: 'Anruf abgelehnt', detail: `${activeManager()?.name} lehnt den Anruf ab` });
   }
-  if (action === 'close-phone-and-open-mail') {
-    phoneOpen = false;
-    phoneFullscreen = false;
-    setView('mail');
-    return;
-  }
-  if (action === 'close-phone-and-open-finances') {
-    phoneOpen = false;
-    phoneFullscreen = false;
-    setView('finances');
-    return;
-  }
   if (action === 'select-mail-item') {
     selectedMailId = actionButton.dataset.mailId || '';
     if (state.league && selectedMailId) {
@@ -8699,7 +9278,6 @@ document.addEventListener('click', async (event) => {
     inboxComposeClubId = preselectedMailTargetTeamId;
     inboxComposePlayerId = preselectedMailPlayerId;
     inboxActiveTab = 'TRANSFER';
-    phoneOpen = false;
     setView('mail');
     toast('Schriftliches Angebot vorbereitet: Wähle im Postfach die gewünschte Ablösesumme.');
     return;
@@ -8710,7 +9288,6 @@ document.addEventListener('click', async (event) => {
     inboxComposeClubId = preselectedMailTargetTeamId;
     inboxComposePlayerId = '';
     inboxActiveTab = 'TRANSFER';
-    phoneOpen = false;
     setView('mail');
     toast('Postfach geöffnet: Wähle den gewünschten Spieler und deine Ablöse für das schriftliche Angebot.');
     return;
@@ -8961,7 +9538,6 @@ document.addEventListener('click', async (event) => {
         const nextCalls = (created.league.calls ?? []).map((c) => (c.id === call.id ? { ...c, status: 'completed' } : c));
         state.league = { ...created.league, calls: nextCalls };
         activeAgentNegotiationId = created.session.id;
-        phoneOpen = false;
         logAction('Stufe 1 geeinigt · Stufe 2 (Agent) gestartet', `${lastOffer.playerName} (${lastOffer.fee} Mio. €) — verhandle jetzt Gehalt & Unterschrift mit Berater ${created.session.agent.agentName}`);
         save();
         render();
@@ -9032,6 +9608,46 @@ document.querySelector('#active-manager').addEventListener('change', async (even
   refreshManagerSelector(); await heartbeatPresence(); render();
 });
 document.addEventListener('change', (event) => {
+  if (event.target.matches('[data-wizard-setting]')) {
+    const key = event.target.dataset.wizardSetting;
+    const rawVal = event.target.value;
+    const payload = key === 'startingBudget'
+      ? { config: { startingBudget: Number(rawVal) } }
+      : { [key]: rawVal };
+    authFetch('/api/career/update-settings', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => res.json())
+      .then((resData) => {
+        if (resData?.ok && resData.state) {
+          state = resData.state;
+          sharedRevision = resData.revision ?? sharedRevision;
+          writeLocalStorageState(localStorage, KEY, state);
+          render();
+        }
+      })
+      .catch(() => {});
+    return;
+  }
+  if (event.target.matches('[data-action="wizard-crest-file"]')) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const checked = validateAndNormalizeCrestDataUrl(String(reader.result || ''));
+      if (checked.error) {
+        setupWizardError = checked.error;
+        render();
+        return;
+      }
+      setupWizardCustomCrestUrl = checked.dataUrl;
+      toast('Wappen geladen — klicke „Änderungen speichern“.');
+    };
+    reader.readAsDataURL(file);
+    return;
+  }
   if (event.target.matches('[data-action="inbox-compose-club-change"]')) {
     inboxComposeClubId = event.target.value || '';
     inboxComposePlayerId = '';
@@ -9162,6 +9778,51 @@ document.addEventListener('change', (event) => {
       }
     }
   }
+  if (event.target.id === 'setup-team-count') {
+    setupConfigTeamCount = normalizeLeagueConfig({ teamCount: Number(event.target.value) }).teamCount;
+    render();
+    return;
+  }
+  if (event.target.id === 'setup-tier-count') {
+    setupConfigTierCount = normalizeLeagueConfig({ tierCount: Number(event.target.value) }).tierCount;
+    render();
+    return;
+  }
+  if (event.target.id === 'setup-acquisition-mode') {
+    const nextMode = event.target.value === 'snake_draft' ? 'snake_draft' : 'bidding';
+    const prevMode = setupConfigMode;
+    setupConfigMode = nextMode;
+    if (prevMode !== nextMode) {
+      if (nextMode === 'bidding' && setupConfigBudget === 150) setupConfigBudget = 300;
+      if (nextMode === 'snake_draft' && setupConfigBudget === 300) setupConfigBudget = 150;
+    }
+    render();
+    return;
+  }
+  if (event.target.id === 'wonderkid-intake') {
+    setupConfigWonderkids = Number(event.target.value) || 16;
+    return;
+  }
+  if (event.target.id === 'career-select-logo-file') {
+    const file = event.target.files?.[0];
+    if (file) {
+      compressCrestFileToDataUrl(file, (res) => {
+        if (!res.ok) return toast(res.error || 'Logo konnte nicht geladen werden.');
+        setupSelectCustomCrestUrl = res.dataUrl;
+        render();
+        toast('Eigenes Club-Logo bereit!');
+      });
+    }
+    return;
+  }
+  if (event.target.id === 'career-select-primary') {
+    setupSelectPrimaryColor = event.target.value;
+    return;
+  }
+  if (event.target.id === 'career-select-secondary') {
+    setupSelectSecondaryColor = event.target.value;
+    return;
+  }
   if (event.target.matches('[data-fm-filter="club"]')) { fmClubFilter = event.target.value; render(); }
   if (event.target.matches('[data-fm-filter="position"]')) { fmPositionFilter = event.target.value; render(); }
   if (event.target.matches('[data-fm-filter="scouting"]')) { fmScoutingFilter = event.target.value; render(); }
@@ -9182,6 +9843,11 @@ document.addEventListener('change', (event) => {
   }
 });
 document.addEventListener('input', (event) => {
+  if (event.target.matches('[data-wizard-setting="startingBudget"]')) {
+    const counter = document.querySelector('[data-wizard-budget-display] [data-rb-counter="1"]');
+    if (counter) updateOdometerCounter(counter, Number(event.target.value));
+    return;
+  }
   if (event.target.id === 'fifa-budget-slider') {
     const manager = activeManager();
     if (!state.league || !manager) return;
@@ -9272,6 +9938,105 @@ document.addEventListener('input', (event) => {
       if (tag) {
         tag.innerHTML = `${icon('squad', { size: 10 })} ${escapeHtml(event.target.value || 'Manager')}`;
       }
+    }
+    return;
+  }
+  if (event.target.id === 'starting-budget') {
+    setupConfigBudget = Math.max(80, Math.min(500, Number(event.target.value) || 300));
+    return;
+  }
+  if (event.target.id === 'career-select-club-name') {
+    setupSelectClubName = event.target.value;
+    return;
+  }
+  if (event.target.id === 'career-select-club-code') {
+    setupSelectClubCode = String(event.target.value || '').toUpperCase().slice(0, 5);
+    return;
+  }
+  if (event.target.matches('[data-bidding-search]')) {
+    biddingSearchQuery = event.target.value;
+    const activeId = event.target.id;
+    const caret = event.target.selectionStart;
+    render();
+    const nextInput = document.getElementById(activeId);
+    if (nextInput) {
+      nextInput.focus();
+      try { nextInput.setSelectionRange(caret, caret); } catch { /* ignore */ }
+    }
+    return;
+  }
+  if (event.target.matches('[data-fa-search]')) {
+    faSearchQuery = event.target.value;
+    const activeId = event.target.id;
+    const caret = event.target.selectionStart;
+    render();
+    const nextInput = document.getElementById(activeId);
+    if (nextInput) {
+      nextInput.focus();
+      try { nextInput.setSelectionRange(caret, caret); } catch { /* ignore */ }
+    }
+    return;
+  }
+  if (event.target.closest('#bidding-offer-form')) {
+    const form = event.target.closest('#bidding-offer-form');
+    const playerId = form.dataset.playerId || '';
+    const data = new FormData(form);
+    const draft = {
+      playerId,
+      salary: Number(data.get('salary') || 0),
+      signingBonus: Number(data.get('signingBonus') || 0),
+      years: Number(data.get('years') || 3),
+      promisedRole: String(data.get('promisedRole') || 'Wichtig'),
+      releaseClause: data.get('releaseClause') ? Number(data.get('releaseClause')) : '',
+    };
+    biddingOfferDraft = draft;
+    const previewEl = form.querySelector('[data-bidding-demand-preview]');
+    const player = getRealDraftPool().find((p) => p.id === playerId);
+    const manager = activeManager();
+    if (previewEl && player && state.league) {
+      previewEl.outerHTML = renderDemandEvaluationBox(state.league, player, draft, manager?.id || '');
+    }
+    const costEl = form.querySelector('[data-bidding-cost-preview]');
+    const costCounter = costEl?.querySelector('[data-rb-counter="1"]');
+    if (costCounter) {
+      updateOdometerCounter(costCounter, draft.salary + draft.signingBonus);
+    } else if (costEl) {
+      costEl.textContent = `${(draft.salary + draft.signingBonus).toFixed(1)} Mio. €`;
+    }
+    const totalEl = form.querySelector('[data-bidding-total-preview]');
+    const totalCounter = totalEl?.querySelector('[data-rb-counter="1"]');
+    if (totalCounter) {
+      updateOdometerCounter(totalCounter, draft.salary * draft.years + draft.signingBonus);
+    }
+    const totalLabel = totalEl?.previousElementSibling;
+    if (totalLabel && totalLabel.tagName === 'SMALL') {
+      totalLabel.textContent = `Gesamtvolumen (${draft.years} J.)`;
+    }
+    const submitSummary = form.querySelector('.bid-cost-summary strong');
+    if (submitSummary) {
+      submitSummary.textContent = `${(draft.salary + draft.signingBonus).toFixed(1)} Mio. €`;
+    }
+    return;
+  }
+  if (event.target.closest('#free-agency-offer-form')) {
+    const form = event.target.closest('#free-agency-offer-form');
+    const playerId = form.dataset.playerId || '';
+    const data = new FormData(form);
+    const draft = {
+      playerId,
+      salary: Number(data.get('salary') || 0),
+      signingBonus: Number(data.get('signingBonus') || 0),
+      years: Number(data.get('years') || 3),
+      promisedRole: String(data.get('promisedRole') || 'Wichtig'),
+      releaseClause: data.get('releaseClause') ? Number(data.get('releaseClause')) : '',
+    };
+    faOfferDraft = draft;
+    const previewEl = form.querySelector('[data-bidding-demand-preview]');
+    const player = (state.players || []).find((p) => p.id === playerId)
+      || (state.league?.freeAgents || []).find((p) => p.id === playerId);
+    const manager = activeManager();
+    if (previewEl && player && state.league) {
+      previewEl.outerHTML = renderDemandEvaluationBox(state.league, player, draft, manager?.id || '');
     }
     return;
   }
@@ -9500,7 +10265,7 @@ document.addEventListener('submit', async (event) => {
       body: JSON.stringify({ code }),
     })
       .then((res) => res.json())
-      .then((resData) => {
+      .then(async (resData) => {
         joinWizardBusy = false;
         if (!resData || !resData.ok) {
           joinWizardError = resData?.error || 'Ungültiger Einladungs-Code.';
@@ -9509,6 +10274,18 @@ document.addEventListener('submit', async (event) => {
         }
         joinWizardVerifiedCode = resData.code || code;
         joinWizardTeams = Array.isArray(resData.teams) ? resData.teams : [];
+        if (isSetupWizardPhase(resData.careerPhase)) {
+          joinWizardError = '';
+          titleScreenOpen = false;
+          titleJoinModalOpen = false;
+          setupWizardOpen = true;
+          setupWizardStep = resData.careerPhase;
+          await fetchAuthMe({ autoOpenForRemote: false });
+          await pollSharedState().catch(() => {});
+          render();
+          toast('Code bestätigt! Wähle jetzt dein Team in der synchronisierten Lobby.');
+          return;
+        }
         const preferred = joinWizardTeams.find((t) => t.isMine) || joinWizardTeams.find((t) => !t.taken) || joinWizardTeams[0];
         if (preferred) syncJoinWizardClubDefaults(preferred.id);
         joinWizardStep = 3;
@@ -9637,6 +10414,54 @@ document.addEventListener('submit', async (event) => {
     toast(`${managerName} wurde dem Liga-Setup hinzugefügt! Bestätige jetzt den Start der Super League.`);
     return;
   }
+  if (event.target.id === 'wizard-branding-form') {
+    const teamId = String(event.target.dataset.teamId || '').trim();
+    const data = new FormData(event.target);
+    const clubName = String(data.get('clubName') || '').trim();
+    const shortName = String(data.get('shortName') || '').trim().toUpperCase();
+    const primaryColor = String(data.get('primaryColor') || '').trim();
+    const secondaryColor = String(data.get('secondaryColor') || '').trim();
+    setupWizardBusy = true;
+    setupWizardError = '';
+    render();
+    authFetch('/api/career/select-team', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        teamId,
+        code: joinWizardVerifiedCode || state.league?.onlineLobby?.networkRoomName || '',
+        clubName,
+        shortName,
+        primaryColor,
+        secondaryColor,
+        ...(setupWizardCustomCrestUrl ? { customCrestUrl: setupWizardCustomCrestUrl } : {}),
+      }),
+    })
+      .then((res) => res.json())
+      .then((resData) => {
+        setupWizardBusy = false;
+        if (!resData || !resData.ok) {
+          setupWizardError = resData?.error || 'Vereins-Branding konnte nicht gespeichert werden.';
+          render();
+          return;
+        }
+        if (resData.state) {
+          state = resData.state;
+          sharedRevision = resData.revision ?? sharedRevision;
+          writeLocalStorageState(localStorage, KEY, state);
+        }
+        setupWizardEditingBranding = false;
+        setupWizardCustomCrestUrl = '';
+        render();
+        toast('Vereins-Änderungen gespeichert!');
+      })
+      .catch(() => {
+        setupWizardBusy = false;
+        setupWizardError = 'Verbindung zum Server fehlgeschlagen.';
+        render();
+      });
+    return;
+  }
   if (event.target.id === 'active-club-branding-form') {
     const teamId = event.target.dataset.teamId || selectedBrandingTeamId;
     if (!teamId || !state.league) return;
@@ -9701,7 +10526,146 @@ document.addEventListener('submit', async (event) => {
       });
     return;
   }
-  if (event.target.id === 'setup-form') startLeague(event.target);
+  if (event.target.id === 'setup-form') {
+    await createCareerFromSetup(event.target);
+    return;
+  }
+  if (event.target.id === 'career-team-claim-form') {
+    const teamId = event.target.dataset.teamId || setupSelectTeamId || '';
+    if (!teamId || !state.league) return toast('Bitte wähle zuerst einen Verein aus.');
+    const data = new FormData(event.target);
+    const clubName = String(data.get('clubName') || setupSelectClubName || '').trim();
+    const shortName = String(data.get('shortName') || setupSelectClubCode || '').trim().toUpperCase();
+    const primaryColor = String(data.get('primaryColor') || setupSelectPrimaryColor || '').trim();
+    const secondaryColor = String(data.get('secondaryColor') || setupSelectSecondaryColor || '').trim();
+    const payload = {
+      teamId,
+      ...(clubName.length >= 2 ? { clubName } : {}),
+      ...(shortName.length >= 2 ? { shortName } : {}),
+      ...(primaryColor ? { primaryColor } : {}),
+      ...(secondaryColor ? { secondaryColor } : {}),
+      ...(setupSelectCustomCrestUrl ? { customCrestUrl: setupSelectCustomCrestUrl } : {}),
+    };
+
+    if (sharedReady) {
+      try {
+        const res = await authFetch('/api/career/select-team', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const resData = await res.json();
+        if (!res.ok || !resData?.ok) {
+          return toast(resData?.error || 'Verein konnte nicht übernommen werden.');
+        }
+        sessionStorage.setItem(`${SESSION_KEY}-manager`, teamId);
+        selectedSquadTeamId = teamId;
+        await fetchAuthMe({ autoOpenForRemote: false });
+        await pollSharedState();
+        render();
+        toast(`Verein übernommen: ${resData.team?.name || clubName || teamId}!`);
+        return;
+      } catch {
+        // Offline fallback below
+      }
+    }
+
+    const account = authState.account || {
+      id: 'local-host',
+      username: setupManagers[0]?.name || 'Admin',
+      role: 'host',
+    };
+    const res = claimTeamInCareer(state.league, account, teamId, payload);
+    if (!res.ok) return toast(res.error);
+    state.league = res.league;
+    sessionStorage.setItem(`${SESSION_KEY}-manager`, teamId);
+    selectedSquadTeamId = teamId;
+    save();
+    refreshManagerSelector();
+    render();
+    toast(`Verein übernommen: ${res.team?.name || teamId}!`);
+    return;
+  }
+  if (event.target.id === 'bidding-offer-form') {
+    const manager = activeManager();
+    if (!state.league || !manager?.id) return toast('Kein aktiver Verein.');
+    const playerId = event.target.dataset.playerId || biddingSelectedPlayerId || '';
+    const data = new FormData(event.target);
+    const offerPayload = {
+      salary: Number(data.get('salary')),
+      signingBonus: Number(data.get('signingBonus') || 0),
+      years: Number(data.get('years') || 3),
+      promisedRole: String(data.get('promisedRole') || 'Wichtig'),
+      releaseClause: data.get('releaseClause') ? Number(data.get('releaseClause')) : null,
+    };
+    if (sharedReady) {
+      try {
+        const res = await authFetch('/api/bidding/offer', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ teamId: manager.id, playerId, ...offerPayload }),
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload?.ok) {
+          return toast(payload?.error || 'Gebot konnte nicht abgegeben werden.');
+        }
+        biddingOfferDraft = null;
+        await pollSharedState();
+        render();
+        toast(`Gebot eingereicht! Verfügbares Budget: ${Number(payload.availableBudget || 0).toFixed(1)} Mio. €`);
+        return;
+      } catch {
+        // Offline fallback below
+      }
+    }
+    const res = submitPreseasonBid(state.league, manager.id, playerId, offerPayload, {
+      playerPool: getRealDraftPool(),
+      now: Date.now(),
+    });
+    if (!res.ok) return toast(res.error);
+    state.league = res.league;
+    biddingOfferDraft = null;
+    save();
+    render();
+    toast(`Gebot eingereicht! Verfügbares Budget: ${Number(res.availableBudget || 0).toFixed(1)} Mio. €`);
+    return;
+  }
+  if (event.target.id === 'free-agency-offer-form') {
+    const manager = activeManager();
+    if (!state.league || !manager?.id) return toast('Kein aktiver Verein.');
+    const playerId = event.target.dataset.playerId || faSelectedPlayerId || '';
+    const data = new FormData(event.target);
+    const action = {
+      type: 'FREE_AGENT_BID',
+      actorTeamId: manager.id,
+      buyerTeamId: manager.id,
+      playerId,
+      salary: Number(data.get('salary')),
+      signingBonus: Number(data.get('signingBonus') || 0),
+      years: Number(data.get('years') || 3),
+      promisedRole: String(data.get('promisedRole') || 'Wichtig'),
+      releaseClause: data.get('releaseClause') ? Number(data.get('releaseClause')) : null,
+      playerPool: state.players || [],
+    };
+    if (sharedReady) {
+      const remote = await postSyncEndpoint('/api/sync/queue-action', { action });
+      if (remote.ok) {
+        faOfferDraft = null;
+        render();
+        toast('Free-Agent-Angebot für den nächsten Tages-Sync vorgemerkt!');
+        return;
+      }
+      if (!remote.fallback) return toast(remote.error || 'Free-Agent-Angebot konnte nicht vorgemerkt werden.');
+    }
+    const res = queuePendingAction(state.league, action);
+    if (res.error) return toast(res.error);
+    state.league = res.league;
+    faOfferDraft = null;
+    save();
+    render();
+    toast('Free-Agent-Angebot für den nächsten Tages-Sync vorgemerkt!');
+    return;
+  }
   if (event.target.matches('[data-lobby-join-form]')) {
     const data = new FormData(event.target);
     const res = joinMatchLobbyByCode(state.league, data.get('code'), activeManager()?.id || '');

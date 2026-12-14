@@ -1628,30 +1628,32 @@ function parseCliArgs(argv, env = process.env) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { port, shouldOpen, deepLinkUrl } = parseCliArgs(process.argv.slice(2));
-  const launcherUrl = `http://127.0.0.1:${port}`;
+  (async () => {
+    const { port, shouldOpen, deepLinkUrl } = parseCliArgs(process.argv.slice(2));
+    const launcherUrl = `http://127.0.0.1:${port}`;
 
-  // Single-instance check: if launcher is already running, forward deep link & open UI window
-  const existing = await forwardDeepLinkToRunningLauncher({ port, url: deepLinkUrl });
-  if (existing.running) {
-    if (shouldOpen) {
-      await openAppWindow(launcherUrl);
-    }
-    console.log(deepLinkUrl
-      ? `Deep-Link an laufenden Super League Launcher (${launcherUrl}) weitergeleitet.`
-      : `Super League Launcher läuft bereits auf ${launcherUrl}.`);
-    process.exit(0);
-  }
-
-  const server = createLauncherServer({ initialDeepLink: deepLinkUrl || null });
-  server.listen(port, '127.0.0.1', async () => {
-    console.log(`Super League Desktop Launcher aktiv unter ${launcherUrl}`);
-    if (shouldOpen) {
-      try {
+    // Single-instance check: if launcher is already running, forward deep link & open UI window
+    const existing = await forwardDeepLinkToRunningLauncher({ port, url: deepLinkUrl });
+    if (existing.running) {
+      if (shouldOpen) {
         await openAppWindow(launcherUrl);
-      } catch (err) {
-        console.error('Launcher-Fenster konnte nicht automatisch geöffnet werden:', err?.message || err);
       }
+      console.log(deepLinkUrl
+        ? `Deep-Link an laufenden Super League Launcher (${launcherUrl}) weitergeleitet.`
+        : `Super League Launcher läuft bereits auf ${launcherUrl}.`);
+      process.exit(0);
     }
-  });
+
+    const server = createLauncherServer({ initialDeepLink: deepLinkUrl || null });
+    server.listen(port, '127.0.0.1', async () => {
+      console.log(`Super League Desktop Launcher aktiv unter ${launcherUrl}`);
+      if (shouldOpen) {
+        try {
+          await openAppWindow(launcherUrl);
+        } catch (err) {
+          console.error('Launcher-Fenster konnte nicht automatisch geöffnet werden:', err?.message || err);
+        }
+      }
+    });
+  })();
 }

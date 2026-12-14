@@ -18,11 +18,16 @@ process.on('unhandledRejection', (error) => bootLog(`rejection: ${error?.stack |
 bootLog('main module evaluated');
 
 import {
+  DEFAULT_LAUNCHER_PORT,
   DEFAULT_WEBAPP_URL,
   loadConfig,
   saveConfig,
   validateWebappUrl,
 } from '../launcher-core.mjs';
+import {
+  createLauncherServer,
+  forwardDeepLinkToRunningLauncher,
+} from '../launcher-server.mjs';
 import { createCareerServer } from '../../src/career-server.mjs';
 import { createStageRunner } from '../stages.mjs';
 import { checkRemoteVersion, formatVersionLine } from '../version-core.mjs';
@@ -40,7 +45,9 @@ const BUILD_REPO = process.env.SL_BUILD_REPO || '';
 
 let mainWindow = null;
 let webappWindow = null;
+let matchLauncherWindow = null;
 let httpServer = null;
+let matchLauncherServer = null;
 let serverStartedByLauncher = false;
 let configCache = null;
 
@@ -141,6 +148,77 @@ function stopWebappServerInProcess() {
     } catch { /* ignore */ }
     httpServer = null;
     serverStartedByLauncher = false;
+  }
+  if (matchLauncherServer) {
+    try {
+      if (typeof matchLauncherServer.closeAllConnections === 'function') matchLauncherServer.closeAllConnections();
+      matchLauncherServer.close();
+    } catch { /* ignore */ }
+    matchLauncherServer = null;
+  }
+}
+
+function resolveMatchLauncherUiDir() {
+  const packagedUi = path.resolve(bundleDir, '..', 'ui');
+  if (existsSync(path.join(packagedUi, 'index.html'))) return packagedUi;
+  if (BUILD_REPO) {
+    const repoUi = path.join(BUILD_REPO, 'launcher', 'ui');
+    if (existsSync(path.join(repoUi, 'index.html'))) return repoUi;
+  }
+  return packagedUi;
+}
+
+async function ensureMatchLauncherServer(deepLinkUrl = '') {
+  const forwarded = await forwardDeepLinkToRunningLauncher({
+    port: DEFAULT_LAUNCHER_PORT,
+    url: deepLinkUrl,
+  });
+  if (forwarded.running) {
+    return `http://127.0.0.1:${DEFAULT_LAUNCHER_PORT}`;
+  }
+  const squadPacksDir = path.join(dataDir(), 'squad-packs');
+  await mkdir(squadPacksDir, { recursive: true });
+  const srv = createLauncherServer({
+    configPath,
+    uiDir: resolveMatchLauncherUiDir(),
+    squadPacksDir,
+    initialDeepLink: deepLinkUrl || null,
+  });
+  await new Promise((resolve, reject) => {
+    srv.once('error', reject);
+    srv.listen(DEFAULT_LAUNCHER_PORT, '127.0.0.1', () => resolve());
+  });
+  matchLauncherServer = srv;
+  log(`match launcher server started in-process on :${DEFAULT_LAUNCHER_PORT}`);
+  return `http://127.0.0.1:${DEFAULT_LAUNCHER_PORT}`;
+}
+
+async function openMatchLauncherWindow(deepLinkUrl = '') {
+  try {
+    const url = await ensureMatchLauncherServer(deepLinkUrl);
+    if (matchLauncherWindow && !matchLauncherWindow.isDestroyed()) {
+      matchLauncherWindow.loadURL(url);
+      if (matchLauncherWindow.isMinimized()) matchLauncherWindow.restore();
+      matchLauncherWindow.show();
+      matchLauncherWindow.focus();
+      return;
+    }
+    matchLauncherWindow = new BrowserWindow({
+      width: 1180,
+      height: 820,
+      minWidth: 920,
+      minHeight: 640,
+      backgroundColor: '#060c1a',
+      title: 'Super League Match Launcher · FIFA 16',
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    matchLauncherWindow.loadURL(url);
+    matchLauncherWindow.on('closed', () => { matchLauncherWindow = null; });
+  } catch (error) {
+    log(`match launcher open failed: ${String(error?.message || error)}`);
   }
 }
 
@@ -248,11 +326,18 @@ if (!gotLock) {
   });
   app.on('second-instance', (_event, argv) => {
     const deepLink = argv.find((arg) => typeof arg === 'string' && arg.startsWith('superleague://'));
-    if (deepLink && mainWindow) {
-      mainWindow.webContents.send('launcher:deep-link', deepLink);
-      openWebappWindow(DEFAULT_WEBAPP_URL);
+    if (deepLink) {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('launcher:deep-link', deepLink);
+      }
+      openMatchLauncherWindow(deepLink);
+      return;
     }
-    if (mainWindow) mainWindow.focus();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
   });
 
   app.whenReady().then(async () => {
@@ -261,6 +346,11 @@ if (!gotLock) {
     bootLog('config seeded');
     createMainWindow();
     bootLog('main window created');
+
+    const initialDeepLink = process.argv.find((arg) => typeof arg === 'string' && arg.startsWith('superleague://'));
+    if (initialDeepLink) {
+      openMatchLauncherWindow(initialDeepLink);
+    }
 
     ipcMain.handle('launcher:bootstrap', async () => {
       try {

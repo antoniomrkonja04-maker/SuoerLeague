@@ -1,6 +1,38 @@
 export const MAX_DRAFT_POOL = 1800;
 export const MAX_PICKS_PER_TEAM = 30;
 
+export function normalizeLeagueConfig(rawConfig = {}) {
+  const cfg = rawConfig && typeof rawConfig === 'object' ? rawConfig : {};
+  const acquisitionMode = cfg.acquisitionMode === 'bidding' ? 'bidding' : 'snake_draft';
+
+  const rawTeamCount = cfg.teamCount;
+  let teamCount = 30;
+  if (rawTeamCount !== undefined && rawTeamCount !== null && rawTeamCount !== '' && Number.isFinite(Number(rawTeamCount))) {
+    const roundedEven = Math.round(Number(rawTeamCount) / 2) * 2;
+    teamCount = Math.max(8, Math.min(30, roundedEven));
+  }
+
+  const rawTierCount = cfg.tierCount;
+  let tierCount = 3;
+  if (rawTierCount !== undefined && rawTierCount !== null && rawTierCount !== '' && Number.isFinite(Number(rawTierCount))) {
+    tierCount = Math.max(1, Math.min(3, Math.round(Number(rawTierCount))));
+  }
+
+  const defaultBudget = acquisitionMode === 'bidding' ? 300 : 150;
+  const rawBudget = cfg.startingBudget;
+  let startingBudget = defaultBudget;
+  if (rawBudget !== undefined && rawBudget !== null && rawBudget !== '' && Number.isFinite(Number(rawBudget))) {
+    startingBudget = Number(Math.max(80, Math.min(500, Number(rawBudget))).toFixed(1));
+  }
+
+  return {
+    teamCount,
+    tierCount,
+    startingBudget,
+    acquisitionMode,
+  };
+}
+
 export function getDraftTargetPicks(teamCount = 30, playerCount = 0) {
   return Math.min(Math.max(0, Number(playerCount) || 0), Math.max(1, Number(teamCount) || 30) * MAX_PICKS_PER_TEAM);
 }

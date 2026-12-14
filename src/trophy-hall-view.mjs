@@ -1,5 +1,9 @@
 import { icon } from './icons.mjs';
 import { normalizeTrophy3DType } from './trophy-hall-3d.mjs';
+import {
+  buildOwnTeamTrophyCabinet,
+  getClubTrophyPrestigePoints,
+} from './trophy-hall-core.mjs';
 
 const escapeHtml = (value = '') =>
   String(value).replace(/[&<>"']/g, (char) => ({
@@ -743,6 +747,11 @@ export function renderTrophyHallView(
     ? (normalizedSeason !== 'all' ? `Alle Vereine · ${normalizedSeason}` : 'Alle Vereine')
     : (activeClubObj?.name || 'Kein Team ausgewählt');
 
+  const prestigeTargetTeamId = activeClubObj?.id || clubTeamId;
+  const cabinet = buildOwnTeamTrophyCabinet(league, prestigeTargetTeamId);
+  const cabinetPrestigePoints = cabinet.prestigePoints || getClubTrophyPrestigePoints(league, prestigeTargetTeamId);
+  const clubPrestigeBonus = Math.min(12, Math.round((cabinetPrestigePoints || 0) / 250));
+
   const seasonPillsHtml = [
     `<button type="button" class="th-filter-pill th-season-pill ${normalizedSeason === 'all' ? 'is-active' : ''}" data-action="set-trophy-season" data-season="all" aria-pressed="${normalizedSeason === 'all' ? 'true' : 'false'}">Alle Saisons</button>`,
     ...summary.seasons.map((season) => `
@@ -782,8 +791,20 @@ export function renderTrophyHallView(
             <span class="th-kpi-label">Klassen freigeschaltet</span>
             <strong class="th-kpi-value">${summary.unlockedCategories} / ${Math.max(summary.totalShowcaseCategories, summary.unlockedCategories)}</strong>
           </div>
+          <div class="th-kpi-card is-prestige-bonus" data-testid="trophy-prestige-bonus-kpi">
+            <span class="th-kpi-label">Bidding &amp; FA Bonus</span>
+            <strong class="th-kpi-value">+${clubPrestigeBonus}</strong>
+          </div>
         </div>
       </header>
+
+      <div class="th-prestige-bonus-banner" data-testid="trophy-prestige-bonus-banner">
+        <div class="th-prestige-bonus-copy">
+          <strong>Aktiver Club-Prestige-Bonus: +${clubPrestigeBonus} (max. +12)</strong>
+          <span>Fließt direkt in Pre-Season Bidding und Season Free Agency ein: höhere Zugkraft bei Vertragsangeboten und Vorteil bei gleichwertigen Geboten.</span>
+        </div>
+        <span class="th-prestige-bonus-meta">${cabinetPrestigePoints} Prestige-Punkte · +${clubPrestigeBonus} Score</span>
+      </div>
 
       <div class="th-filter-bar" role="region" aria-label="Trophäensaal Filter">
         <div class="th-filter-pills" role="group" aria-label="Ansicht wählen">

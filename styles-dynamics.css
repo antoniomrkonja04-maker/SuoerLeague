@@ -1,7 +1,7 @@
 /* ============================================================================
    KABINE & KERNGRUPPEN (FM26 DYNAMICS DASHBOARD)
    Superdesign.dev Dark-Glass · Motion Primitives · ReactBits Craft
-   Identity: Obsidian (#030816) · Deep Cobalt (#0b2252) · Neon-Volt (#e2c07c)
+   Identity: Obsidian (#030816) · Deep Cobalt (#0b2252) · Champagne-Gold (#e2c07c)
    ============================================================================ */
 
 @keyframes dynFadeUp {
@@ -550,12 +550,22 @@
   color: #cbd5e1;
 }
 
+.dynamics-player-subline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  font: 500 11.5px/1.3 'Satoshi', 'General Sans', sans-serif;
+  color: #94a3b8;
+}
+
 .dynamics-player-tags {
   display: flex;
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
-  margin-top: 4px;
+  margin-top: 5px;
 }
 
 /* Bond Progress Bar */

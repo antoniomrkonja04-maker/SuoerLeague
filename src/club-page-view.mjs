@@ -7,6 +7,7 @@ import { renderPlayerPortrait } from './player-faces.mjs';
 import { isHolo90Rating, renderCollectorPlayerCard } from './superdesign-ui.mjs';
 import { hasClubCustomCrest, renderClubCrest } from './club-crests.mjs';
 import { getPlayerScoutingReport } from './scouting-talent-core.mjs';
+import { FACE_TO_FACE_THRESHOLD, getClubRelationship } from './club-relations-core.mjs';
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -237,7 +238,7 @@ export function renderClubPageView({
           <div class="club-match-main">
             <span class="club-res-pill is-${resultLetter.toLowerCase()}">${resultLetter}</span>
             <div class="club-match-teams">
-              <strong style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong class="club-match-duel-line">
                 ${renderClubCrest(homeClub, { league, size: 20 })}
                 <span>${escapeHtml(homeClub.name)}</span>
                 <span>${f.homeScore} : ${f.awayScore}</span>
@@ -264,7 +265,7 @@ export function renderClubPageView({
             </div>
             <span>SAISON ${escapeHtml(seasonLabel)}</span>
           </div>
-          <div class="sd-collector-grid is-club-stars" style="padding-top:8px;">
+          <div class="sd-collector-grid is-club-stars">
             ${starCardsHtml}
           </div>
         </section>
@@ -272,7 +273,7 @@ export function renderClubPageView({
         <section class="panel club-metrics-panel">
           <div class="panel-header"><h3>Saison-Kennzahlen</h3><span>LIGAPHASE</span></div>
           <div class="club-stat-cards-grid">
-            <div class="club-stat-card">
+            <div class="club-stat-card" data-rb-spotlight>
               <span class="card-label">TABELLENPLATZ</span>
               <strong class="card-val">#${standingRow.rank}</strong>
               <small class="card-sub ${zoneClass}">${zoneLabel}</small>
@@ -306,7 +307,7 @@ export function renderClubPageView({
           </div>
         </section>
 
-        <section class="panel club-recent-matches-panel" style="grid-column: 1 / -1;">
+        <section class="panel club-recent-matches-panel is-full-span">
           <div class="panel-header"><h3>Letzte Spielergebnisse</h3><span>MIT DETAILLIERTEN STATS</span></div>
           <div class="club-matches-list">
             ${recentMatchesHtml}
@@ -357,11 +358,11 @@ export function renderClubPageView({
         <tr class="club-roster-row">
           <td class="col-num">#${shirtNo}</td>
           <td class="col-name">
-            <div style="display:flex;align-items:center;gap:10px;">
+            <div class="club-roster-player-cell">
               ${renderPlayerPortrait(p, { className: 'club-scorer-portrait', size: 36, alt: p.name })}
               <div>
                 <strong>${escapeHtml(p.name)}</strong>
-                <small style="display:block;">${escapeHtml(p.nation || p.nationality || '—')} · ${p.age || 24} J.</small>
+                <small class="club-roster-player-sub">${escapeHtml(p.nation || p.nationality || '—')} · ${p.age || 24} J.</small>
               </div>
             </div>
           </td>
@@ -377,7 +378,7 @@ export function renderClubPageView({
           <td><strong>${stats.averageRating > 0 ? stats.averageRating : '—'}</strong></td>
           <td>${formatEur(mVal)}</td>
           <td>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <div class="club-roster-actions">
               ${scoutActionBtn}
               <button type="button" class="button light small" data-action="open-pes-player" data-player-id="${escapeHtml(p.id)}">
                 ${icon('eye', { size: 12 })} <span>Profil</span>
@@ -389,14 +390,14 @@ export function renderClubPageView({
     }).join('');
 
     tabContentHtml = `
-      <section class="panel club-roster-panel" style="margin-bottom:18px;">
+      <section class="panel club-roster-panel is-deck">
         <div class="panel-header">
           <div>
             <h3>Kader Collector-Deck (${roster.length} Spieler)</h3>
             <small>Kaderwert: ${formatEur(totalMarketValue)} · Ø OVR: ${escapeHtml(displayedAvgOvr)} · ${revealedHoloCount}x 90+ Holo Icons${enforceRivalFog ? ' (Scouting-Nebel aktiv)' : ''}</small>
           </div>
         </div>
-        <div class="sd-collector-grid" style="padding:12px 2px 6px;">
+        <div class="sd-collector-grid is-club-roster-deck">
           ${collectorRosterHtml}
         </div>
       </section>
@@ -522,7 +523,7 @@ export function renderClubPageView({
             <time class="fixture-date">${escapeHtml(f.date)}</time>
             <span class="fixture-side ${isHome ? 'is-home' : 'is-away'}">${isHome ? 'HEIM' : 'AUSWÄRTS'}</span>
           </div>
-          <div class="club-fixture-duel" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div class="club-fixture-duel">
             ${renderClubCrest(homeClub, { league, size: 20 })}
             <strong>${escapeHtml(homeClub.name)}</strong>
             <span>vs</span>
@@ -579,9 +580,9 @@ export function renderClubPageView({
               ${team.managerType === 'human' ? `Manager: ${escapeHtml(team.managerName || 'Human')}` : 'CPU-Gesteuert'}
             </span>
             ${canEditCrest ? `
-              <div class="sl-crest-upload-controls" style="display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;">
-                <label class="sl-crest-upload-btn button light small" style="position:relative;cursor:pointer;display:inline-flex;align-items:center;gap:6px;" title="Eigenes Vereinswappen (PNG, JPEG oder WebP) hochladen">
-                  <input type="file" accept="image/png,image/jpeg,image/webp" data-action="upload-club-crest" data-team-id="${escapeHtml(team.id)}" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;">
+              <div class="sl-crest-upload-controls">
+                <label class="sl-crest-upload-btn button light small" title="Eigenes Vereinswappen (PNG, JPEG oder WebP) hochladen">
+                  <input type="file" class="sl-crest-file-input" accept="image/png,image/jpeg,image/webp" data-action="upload-club-crest" data-team-id="${escapeHtml(team.id)}">
                   <span>Eigenes Wappen hochladen</span>
                 </label>
                 ${hasCustomCrest ? `
@@ -605,6 +606,84 @@ export function renderClubPageView({
           </div>
         </div>
       </header>
+
+      ${enforceRivalFog ? (() => {
+        const rel = getClubRelationship(league, activeManagerTeamId, team.id);
+        const isHumanRival = team.managerType === 'human';
+        const pricePct = Math.round((rel.priceMod - 1) * 100);
+        const priceHint = pricePct === 0 ? 'Neutral (0%)' : (pricePct > 0 ? `+${pricePct}% Aufschlag` : `${pricePct}% Rabatt`);
+        const patienceHint = rel.patienceMod > 0 ? `+${rel.patienceMod} Runde` : rel.patienceMod < 0 ? `${rel.patienceMod} Runde` : '0 (Standard)';
+        const f2fUnlocked = isHumanRival || rel.score >= FACE_TO_FACE_THRESHOLD;
+        const pctToF2F = Math.min(100, Math.round((rel.score / FACE_TO_FACE_THRESHOLD) * 100));
+        const missingPts = Math.max(0, FACE_TO_FACE_THRESHOLD - rel.score);
+        const recentEvents = (rel.history || []).slice(-3).reverse();
+        const tierSlug = rel.tier === 'Ausgezeichnet'
+          ? 'excellent'
+          : rel.tier === 'Gut'
+            ? 'good'
+            : rel.tier === 'Angespannt'
+              ? 'tense'
+              : rel.tier === 'Verfeindet'
+                ? 'hostile'
+                : 'neutral';
+        return `
+          <section class="panel club-relationship-panel is-tier-${tierSlug}" data-rb-spotlight data-testid="club-relationship-panel">
+            <div class="club-rel-head">
+              <div class="club-rel-title-group">
+                <span class="club-rel-eyebrow">VEREINSBEZIEHUNG &amp; VERHANDLUNGSDRAHT</span>
+                <div class="club-rel-tier-row">
+                  <strong>${escapeHtml(rel.tier)}</strong>
+                  <span class="club-rel-score-badge">${rel.score} / 100</span>
+                  <span class="club-rel-f2f-chip ${f2fUnlocked ? 'is-unlocked' : 'is-locked'}">
+                    ${isHumanRival ? 'Face-to-Face (H2H) aktiv' : f2fUnlocked ? `Face-to-Face freigeschaltet (>= ${FACE_TO_FACE_THRESHOLD})` : `Face-to-Face ab ${FACE_TO_FACE_THRESHOLD} (noch +${missingPts})`}
+                  </span>
+                </div>
+              </div>
+              <div class="club-rel-actions">
+                <button type="button" class="button primary small" data-action="club-start-offer" data-team-id="${escapeHtml(team.id)}">
+                  ${icon('deals', { size: 13 })} <span>Transferangebot starten</span>
+                </button>
+                <button
+                  type="button"
+                  class="button light small"
+                  data-action="club-start-face2face"
+                  data-team-id="${escapeHtml(team.id)}"
+                  ${f2fUnlocked ? '' : `disabled title="Face-to-Face wird ab ${FACE_TO_FACE_THRESHOLD}/100 Vereinsbeziehung freigeschaltet"`}>
+                  ${icon('handshake', { size: 13 })} <span>${f2fUnlocked ? 'Face-to-Face anfragen' : `Face-to-Face (ab ${FACE_TO_FACE_THRESHOLD})`}</span>
+                </button>
+              </div>
+            </div>
+            <div class="club-rel-metrics-row">
+              <div class="club-rel-mod-item">
+                <span>Ablöse-Modifikator</span>
+                <strong>${escapeHtml(priceHint)}</strong>
+              </div>
+              <div class="club-rel-mod-item">
+                <span>Verhandlungsgeduld</span>
+                <strong>${escapeHtml(patienceHint)}</strong>
+              </div>
+              <div class="club-rel-mod-item is-progress">
+                <span>Fortschritt zu Face-to-Face (${rel.score}/${FACE_TO_FACE_THRESHOLD})</span>
+                <div class="club-rel-progress-track">
+                  <div class="club-rel-progress-fill ${f2fUnlocked ? 'is-unlocked' : ''}" style="width:${isHumanRival ? 100 : pctToF2F}%"></div>
+                </div>
+              </div>
+            </div>
+            ${recentEvents.length ? `
+              <div class="club-rel-events">
+                ${recentEvents.map((ev) => `
+                  <div class="club-rel-event-row">
+                    <span>${escapeHtml(ev.reason || 'Beziehungs-Update')}</span>
+                    <strong class="${ev.delta >= 0 ? 'is-pos' : 'is-neg'}">${ev.delta >= 0 ? `+${ev.delta}` : ev.delta}</strong>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="club-rel-events-empty">Noch keine aktuellen Verhandlungsereignisse mit ${escapeHtml(team.name)}.</div>
+            `}
+          </section>
+        `;
+      })() : ''}
 
       <!-- Navigation Tabs -->
       <div class="club-nav-tabs-bar" role="tablist">
@@ -725,7 +804,7 @@ export function renderMatchReportModal(league, fixtureId, { activeManagerTeamId 
           </div>
           <div class="report-scoreboard">
             <div class="report-team is-home">
-              <button type="button" class="report-team-btn" data-action="open-club-page" data-team-id="${escapeHtml(fixture.homeId)}" style="display:inline-flex;align-items:center;gap:10px;">
+              <button type="button" class="report-team-btn" data-action="open-club-page" data-team-id="${escapeHtml(fixture.homeId)}">
                 ${renderClubCrest(home || { id: fixture.homeId, name: 'Heim' }, { league, size: 38 })}
                 <h2>${escapeHtml(home?.name || 'Heim')}</h2>
               </button>
@@ -737,7 +816,7 @@ export function renderMatchReportModal(league, fixtureId, { activeManagerTeamId 
               <span class="report-score">${awayScore}</span>
             </div>
             <div class="report-team is-away">
-              <button type="button" class="report-team-btn" data-action="open-club-page" data-team-id="${escapeHtml(fixture.awayId)}" style="display:inline-flex;align-items:center;gap:10px;">
+              <button type="button" class="report-team-btn" data-action="open-club-page" data-team-id="${escapeHtml(fixture.awayId)}">
                 <h2>${escapeHtml(away?.name || 'Gast')}</h2>
                 ${renderClubCrest(away || { id: fixture.awayId, name: 'Gast' }, { league, size: 38 })}
               </button>

@@ -20,10 +20,19 @@ function randomFrom(seed) {
   };
 }
 
+export function getRequiredKnockoutRoundKeys(teamCount = 30) {
+  const count = Number(teamCount) || 30;
+  if (count >= 24) return ['playoffs', 'r16', 'qf', 'sf', 'final'];
+  if (count >= 16) return ['r16', 'qf', 'sf', 'final'];
+  if (count >= 8) return ['qf', 'sf', 'final'];
+  return [];
+}
+
 export function isLeaguePhaseComplete(league) {
   if (!league) return false;
   const schedule = Array.isArray(league.schedule) ? league.schedule : [];
   if (schedule.length === 0) return false;
+  if (schedule.every((f) => f?.status === 'completed')) return true;
   const history = Array.isArray(league.matchHistory) ? league.matchHistory : [];
   return history.length >= schedule.length;
 }
@@ -32,7 +41,8 @@ export function isKnockoutAndPlayoffsComplete(league) {
   if (!isLeaguePhaseComplete(league)) return false;
   const ko = league?.knockout;
   if (!ko || !ko.rounds) return false;
-  const roundKeys = ['playoffs', 'r16', 'qf', 'sf', 'final'];
+  const roundKeys = getRequiredKnockoutRoundKeys(league?.teams?.length ?? 30);
+  if (roundKeys.length === 0) return false;
   for (const key of roundKeys) {
     const matches = ko.rounds[key];
     if (!Array.isArray(matches) || matches.length === 0) return false;
@@ -43,8 +53,10 @@ export function isKnockoutAndPlayoffsComplete(league) {
 
 export function getSeasonCompletionGateStatus(league) {
   const leaguePhaseDone = isLeaguePhaseComplete(league);
+  const teamCount = league?.teams?.length ?? 30;
   const ko = league?.knockout;
-  const playoffsDone = Boolean(
+  const needsPlayoffs = teamCount >= 24;
+  const playoffsDone = !needsPlayoffs || Boolean(
     ko?.rounds?.playoffs?.length === 8
     && ko.rounds.playoffs.every((m) => m.status === 'completed' && m.winnerTeamId),
   );
@@ -54,9 +66,10 @@ export function getSeasonCompletionGateStatus(league) {
     && ko.champion?.teamId,
   );
   const allComplete = leaguePhaseDone && playoffsDone && koFinalDone && isKnockoutAndPlayoffsComplete(league);
+  const maxRounds = Math.max(2, (Math.max(4, teamCount) - 1) * 2);
   let blockingReason = '';
   if (!leaguePhaseDone) {
-    blockingReason = 'Die Ligaphase (58 Spieltage) muss zuerst vollständig abgeschlossen werden.';
+    blockingReason = `Die Ligaphase (${maxRounds} Spieltage) muss zuerst vollständig abgeschlossen werden.`;
   } else if (!playoffsDone) {
     blockingReason = 'Die Playoffs (Plätze 9–24) müssen zuerst vollständig gespielt werden, bevor der Season Recap und die nächste Saison starten können.';
   } else if (!koFinalDone) {
@@ -72,12 +85,17 @@ export function getSeasonCompletionGateStatus(league) {
 }
 
 export function getLeaguePhaseProgress(league) {
-  const total = Array.isArray(league?.schedule) && league.schedule.length > 0 ? league.schedule.length : 870;
+  const teamCount = Array.isArray(league?.teams) && league.teams.length >= 4 ? league.teams.length : 30;
+  const maxRounds = (teamCount - 1) * 2;
+  const matchesPerRound = Math.max(1, Math.floor(teamCount / 2));
+  const total = Array.isArray(league?.schedule) && league.schedule.length > 0
+    ? league.schedule.length
+    : maxRounds * matchesPerRound;
   const completed = Array.isArray(league?.matchHistory) ? league.matchHistory.length : 0;
-  const currentRound = Math.min(58, completed > 0 ? Math.floor(completed / 15) + (completed % 15 !== 0 ? 1 : 0) : 1);
+  const currentRound = Math.min(maxRounds, completed > 0 ? Math.floor(completed / matchesPerRound) + (completed % matchesPerRound !== 0 ? 1 : 0) : 1);
   const percent = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
   const isComplete = total > 0 && completed >= total;
-  return { completed, total, currentRound, maxRounds: 58, percent, isComplete };
+  return { completed, total, currentRound, maxRounds, percent, isComplete };
 }
 
 // UEFA 2024+ Knockout Phase Play-offs:
@@ -121,10 +139,13 @@ export const SF_TEMPLATE = [
   { id: 'sf-e1', side: 'east', slot: 0, nextMatchId: 'final-1', nextSlot: 'away' },
 ];
 
-function buildTeamEntry(standingsRow, fallbackTeam, seedNumber) {
+function buildTeamEntry(standingsRow, fallbackTeam, seedNumber, teamCount = 30) {
   const teamId = standingsRow?.teamId || fallbackTeam?.id || `seed-${seedNumber}`;
   const teamName = standingsRow?.teamName || fallbackTeam?.name || `Team #${seedNumber}`;
-  const qualification = seedNumber <= 8 ? 'direct-knockout' : seedNumber <= 24 ? 'playoff' : 'eliminated';
+  const directCut = teamCount >= 24 ? 8 : teamCount >= 16 ? 16 : 8;
+  const qualification = seedNumber <= directCut
+    ? 'direct-knockout'
+    : (teamCount >= 24 && seedNumber <= 24 ? 'playoff' : 'eliminated');
   return {
     teamId,
     teamName,
@@ -135,86 +156,117 @@ function buildTeamEntry(standingsRow, fallbackTeam, seedNumber) {
   };
 }
 
+const QF_DIRECT_SEED_PAIRS = [
+  { id: 'qf-w1', side: 'west', slot: 0, homeSeed: 1, awaySeed: 8, nextMatchId: 'sf-w1', nextSlot: 'home' },
+  { id: 'qf-w2', side: 'west', slot: 1, homeSeed: 4, awaySeed: 5, nextMatchId: 'sf-w1', nextSlot: 'away' },
+  { id: 'qf-e1', side: 'east', slot: 0, homeSeed: 2, awaySeed: 7, nextMatchId: 'sf-e1', nextSlot: 'home' },
+  { id: 'qf-e2', side: 'east', slot: 1, homeSeed: 3, awaySeed: 6, nextMatchId: 'sf-e1', nextSlot: 'away' },
+];
+
 export function createKnockoutBracket(league, { allowIncomplete = false } = {}) {
-  if (!league || !Array.isArray(league.teams) || league.teams.length < 24) {
-    return { error: 'Für das UEFA Champions System werden mindestens 24 Teams benötigt.' };
+  if (!league || !Array.isArray(league.teams) || league.teams.length < 8) {
+    return { error: 'Für die K.-o.-Phase werden mindestens 8 Teams benötigt.' };
   }
+  const teamCount = league.teams.length;
+  const maxRounds = (teamCount - 1) * 2;
   if (!allowIncomplete && !isLeaguePhaseComplete(league)) {
     return {
-      error: 'Die K.-o.-Phase und Playoffs sind erst nach Abschluss der gesamten Ligaphase (58 Spieltage) verfügbar.',
+      error: `Die K.-o.-Phase und Playoffs sind erst nach Abschluss der gesamten Ligaphase (${maxRounds} Spieltage) verfügbar.`,
       locked: true,
       league,
     };
   }
 
   const standings = rankTeamsFromResults(league.teams, league.matchHistory ?? []);
-  const top24 = Array.from({ length: 24 }, (_, idx) => {
+  const seedLimit = teamCount >= 24 ? 24 : teamCount >= 16 ? 16 : 8;
+  const seeds = Array.from({ length: seedLimit }, (_, idx) => {
     const seed = idx + 1;
     const row = standings[idx];
     const team = league.teams.find((t) => t.id === row?.teamId) || league.teams[idx];
-    return buildTeamEntry(row, team, seed);
+    return buildTeamEntry(row, team, seed, teamCount);
   });
-  const bySeed = new Map(top24.map((entry) => [entry.seed, entry]));
+  const bySeed = new Map(seeds.map((entry) => [entry.seed, entry]));
 
-  // 1. Play-offs (8 Ties: Seeds 9–16 vs Seeds 17–24)
-  const playoffs = PLAYOFF_SEED_PAIRS.map((pair) => {
-    const home = bySeed.get(pair.homeSeed);
-    const away = bySeed.get(pair.awaySeed);
-    return {
-      id: pair.id,
-      round: 'playoffs',
-      roundLabel: 'PLAY-OFFS',
-      label: pair.label,
-      side: pair.side,
-      slot: pair.slot,
-      nextMatchId: pair.nextMatchId,
-      nextSlot: pair.nextSlot,
-      home: { ...home },
-      away: { ...away },
-      homeScore: null,
-      awayScore: null,
-      winnerTeamId: null,
-      status: 'scheduled',
-    };
-  });
+  // 1. Play-offs (8 Ties: Seeds 9–16 vs Seeds 17–24; only when teamCount >= 24)
+  const playoffs = teamCount >= 24
+    ? PLAYOFF_SEED_PAIRS.map((pair) => {
+      const home = bySeed.get(pair.homeSeed);
+      const away = bySeed.get(pair.awaySeed);
+      return {
+        id: pair.id,
+        round: 'playoffs',
+        roundLabel: 'PLAY-OFFS',
+        label: pair.label,
+        side: pair.side,
+        slot: pair.slot,
+        nextMatchId: pair.nextMatchId,
+        nextSlot: pair.nextSlot,
+        home: { ...home },
+        away: { ...away },
+        homeScore: null,
+        awayScore: null,
+        winnerTeamId: null,
+        status: 'scheduled',
+      };
+    })
+    : [];
 
-  // 2. Round of 16 (8 Ties: Seeds 1–8 direct, waiting for Play-off winners)
-  const r16 = R16_TEMPLATE.map((tpl) => {
-    const home = bySeed.get(tpl.homeSeed);
-    return {
-      id: tpl.id,
-      round: 'r16',
-      roundLabel: 'ACHTELFINALE',
-      side: tpl.side,
-      slot: tpl.slot,
-      playoffSourceId: tpl.playoffSourceId,
-      nextMatchId: tpl.nextMatchId,
-      nextSlot: tpl.nextSlot,
-      home: { ...home },
-      away: null, // Populated as play-off matches complete
+  // 2. Round of 16 (8 Ties: >=24 waits for Play-offs; 16..23 directly pairs Seeds 1..16; <16 skipped)
+  const r16 = teamCount >= 16
+    ? R16_TEMPLATE.map((tpl) => {
+      const home = bySeed.get(tpl.homeSeed);
+      const away = teamCount >= 24 ? null : { ...bySeed.get(17 - tpl.homeSeed) };
+      return {
+        id: tpl.id,
+        round: 'r16',
+        roundLabel: 'ACHTELFINALE',
+        side: tpl.side,
+        slot: tpl.slot,
+        playoffSourceId: teamCount >= 24 ? tpl.playoffSourceId : null,
+        nextMatchId: tpl.nextMatchId,
+        nextSlot: tpl.nextSlot,
+        home: { ...home },
+        away,
+        homeScore: null,
+        awayScore: null,
+        winnerTeamId: null,
+        status: away ? 'scheduled' : 'pending',
+      };
+    })
+    : [];
+
+  // 3. Quarter-finals (4 Ties: direct QF for 8..15 teams; pending for >=16)
+  const qf = teamCount >= 16
+    ? QF_TEMPLATE.map((item) => ({
+      id: item.id,
+      round: 'qf',
+      roundLabel: 'VIERTELFINALE',
+      side: item.side,
+      slot: item.slot,
+      nextMatchId: item.nextMatchId,
+      nextSlot: item.nextSlot,
+      home: null,
+      away: null,
       homeScore: null,
       awayScore: null,
       winnerTeamId: null,
       status: 'pending',
-    };
-  });
-
-  // 3. Quarter-finals (4 Ties)
-  const qf = QF_TEMPLATE.map((item) => ({
-    id: item.id,
-    round: 'qf',
-    roundLabel: 'VIERTELFINALE',
-    side: item.side,
-    slot: item.slot,
-    nextMatchId: item.nextMatchId,
-    nextSlot: item.nextSlot,
-    home: null,
-    away: null,
-    homeScore: null,
-    awayScore: null,
-    winnerTeamId: null,
-    status: 'pending',
-  }));
+    }))
+    : QF_DIRECT_SEED_PAIRS.map((pair) => ({
+      id: pair.id,
+      round: 'qf',
+      roundLabel: 'VIERTELFINALE',
+      side: pair.side,
+      slot: pair.slot,
+      nextMatchId: pair.nextMatchId,
+      nextSlot: pair.nextSlot,
+      home: { ...bySeed.get(pair.homeSeed) },
+      away: { ...bySeed.get(pair.awaySeed) },
+      homeScore: null,
+      awayScore: null,
+      winnerTeamId: null,
+      status: 'scheduled',
+    }));
 
   // 4. Semi-finals (2 Ties)
   const sf = SF_TEMPLATE.map((item) => ({
@@ -248,12 +300,13 @@ export function createKnockoutBracket(league, { allowIncomplete = false } = {}) 
     status: 'pending',
   };
 
+  const format = teamCount >= 24 ? 'uefa-2024' : teamCount >= 16 ? 'direct-r16' : 'direct-qf';
   const next = structuredClone(league);
   next.knockout = {
     season: league.season || '2026/27',
-    format: 'uefa-2024',
+    format,
     createdAt: new Date().toISOString(),
-    seeds: top24,
+    seeds,
     rounds: {
       playoffs,
       r16,
@@ -269,14 +322,25 @@ export function createKnockoutBracket(league, { allowIncomplete = false } = {}) 
 
 export function ensureKnockoutBracket(league, { allowIncomplete = false } = {}) {
   if (!league) return { error: 'Keine aktive Liga.' };
+  const teamCount = league?.teams?.length ?? 0;
+  const maxRounds = Math.max(2, (Math.max(4, teamCount) - 1) * 2);
   if (!allowIncomplete && !isLeaguePhaseComplete(league)) {
     return {
-      error: 'Die K.-o.-Phase und Playoffs sind erst nach Abschluss der gesamten Ligaphase (58 Spieltage) verfügbar.',
+      error: `Die K.-o.-Phase und Playoffs sind erst nach Abschluss der gesamten Ligaphase (${maxRounds} Spieltage) verfügbar.`,
       locked: true,
       league,
     };
   }
-  if (league.knockout && Array.isArray(league.knockout.rounds?.playoffs) && league.knockout.rounds.playoffs.length === 8) {
+  const rounds = league.knockout?.rounds;
+  const expectedPlayoffs = teamCount >= 24 ? 8 : 0;
+  const expectedR16 = teamCount >= 16 ? 8 : 0;
+  if (
+    league.knockout
+    && Array.isArray(rounds?.playoffs) && rounds.playoffs.length === expectedPlayoffs
+    && Array.isArray(rounds?.r16) && rounds.r16.length === expectedR16
+    && Array.isArray(rounds?.qf) && rounds.qf.length === 4
+    && Array.isArray(rounds?.final) && rounds.final.length === 1
+  ) {
     return { league, knockout: league.knockout };
   }
   return createKnockoutBracket(league, { allowIncomplete: true });

@@ -218,6 +218,49 @@ export function archiveSeasonTrophiesToHall(league, awards) {
 }
 
 /**
+ * Computes raw Trophy Hall prestige points for `teamId` from `league.trophyHall[teamId]`
+ * (with fallback to legacy `league.trophyCabinet`).
+ */
+export function getClubTrophyPrestigePoints(league, teamId) {
+  if (!league || !teamId) return 0;
+  const archived = Array.isArray(league?.trophyHall?.[teamId]) ? league.trophyHall[teamId] : [];
+  if (archived.length > 0) {
+    return archived.reduce((sum, rec) => {
+      const def = TROPHY_CATALOG.find((c) => c.id === rec?.trophyId);
+      return sum + ((def?.prestige || 3) * 100);
+    }, 0);
+  }
+  const cabinetEntries = Array.isArray(league?.trophyCabinet)
+    ? league.trophyCabinet.filter((item) => item && (item.winnerTeamId === teamId || item.teamId === teamId))
+    : [];
+  if (cabinetEntries.length > 0) {
+    return cabinetEntries.reduce((sum, rec) => {
+      const type = String(rec.type || rec.trophyId || '');
+      const mapped = type === 'super-league' ? 'league_cup'
+        : type === 'knockout' ? 'ko_trophy'
+          : type === 'ballon-dor' ? 'ballon_dor'
+            : type === 'golden-boot' ? 'golden_boot'
+              : type === 'golden-glove' ? 'golden_glove'
+                : type === 'top-assists' ? 'playmaker_star'
+                  : type === 'most-improved-team' ? 'most_improved'
+                    : type;
+      const def = TROPHY_CATALOG.find((c) => c.id === mapped);
+      return sum + ((def?.prestige || 4) * 100);
+    }, 0);
+  }
+  return 0;
+}
+
+/**
+ * Computes the capped club prestige bonus (0..12) from a club's Trophy Hall cabinet.
+ * Used by Bidding, Free Agency, and multiplayer package scoring.
+ */
+export function getClubTrophyPrestigeBonus(league, teamId) {
+  const prestigePoints = getClubTrophyPrestigePoints(league, teamId);
+  return Math.min(12, Math.round(prestigePoints / 250));
+}
+
+/**
  * Builds the strictly own-team-only Trophy Cabinet model for `activeManagerTeamId`.
  * NEVER returns another team's trophies!
  */
@@ -234,6 +277,7 @@ export function buildOwnTeamTrophyCabinet(league, activeManagerTeamId, { filter 
       uniqueEarned: 0,
       totalCatalog: TROPHY_CATALOG.length,
       prestigePoints: 0,
+      prestigeBonus: 0,
       shelves: [],
       items: [],
     };
@@ -288,6 +332,7 @@ export function buildOwnTeamTrophyCabinet(league, activeManagerTeamId, { filter 
     uniqueEarned,
     totalCatalog: TROPHY_CATALOG.length,
     prestigePoints,
+    prestigeBonus: Math.min(12, Math.round(prestigePoints / 250)),
     shelves: [
       { id: 'shelf-club', title: 'Regal I · Vereinstitel & Meisterschaften', items: shelf1 },
       { id: 'shelf-individual', title: 'Regal II · Individuelle Prestige-Auszeichnungen', items: shelf2 },

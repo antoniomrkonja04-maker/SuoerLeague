@@ -88,16 +88,18 @@ export async function unregisterProtocol({
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  if (args.includes('--check')) {
-    const registered = await isProtocolRegistered();
-    console.log(registered ? 'superleague:// ist registriert.' : 'superleague:// ist noch nicht registriert.');
-    process.exit(registered ? 0 : 1);
-  } else if (args.includes('--unregister')) {
-    await unregisterProtocol();
-    console.log('superleague:// Registrierung entfernt.');
-  } else {
-    const res = await registerProtocol();
-    console.log(`superleague:// erfolgreich registriert -> ${res.command}`);
-  }
+  (async () => {
+    const args = process.argv.slice(2);
+    if (args.includes('--check')) {
+      const registered = await isProtocolRegistered();
+      console.log(registered ? 'superleague:// ist registriert.' : 'superleague:// ist noch nicht registriert.');
+      process.exit(registered ? 0 : 1);
+    } else if (args.includes('--unregister')) {
+      await unregisterProtocol();
+      console.log('superleague:// Registrierung entfernt.');
+    } else {
+      const res = await registerProtocol();
+      console.log(`superleague:// erfolgreich registriert -> ${res.command}`);
+    }
+  })();
 }

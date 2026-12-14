@@ -16,6 +16,29 @@ export const TIER_IDS = ['tier-1', 'tier-2', 'tier-3'];
 export const LOWER_TIER_IDS = ['tier-2', 'tier-3'];
 export const LOWER_TIER_SQUAD_SIZE = 26;
 
+export function getTierConfig(league) {
+  const rawTeamCount = league?.teams?.length || league?.config?.teamCount || 30;
+  const teamCount = Math.max(4, Math.min(30, Number(rawTeamCount) || 30));
+  const rawTier = league?.config?.tierCount;
+  const tierCount = rawTier !== undefined && rawTier !== null && rawTier !== '' && Number.isFinite(Number(rawTier))
+    ? Math.max(1, Math.min(3, Math.round(Number(rawTier))))
+    : 3;
+  const hasExplicitConfig = Boolean(
+    league?.config && (league.config.teamCount !== undefined || league.config.tierCount !== undefined),
+  );
+  const relegationCount = tierCount >= 2
+    ? (hasExplicitConfig || teamCount >= 8 ? Math.min(3, Math.max(1, Math.floor(teamCount / 8))) : 3)
+    : 0;
+  return { teamCount, tierCount, relegationCount };
+}
+
+export function getActiveLowerTierIds(league) {
+  const { tierCount } = getTierConfig(league);
+  if (tierCount === 1) return [];
+  if (tierCount === 2) return ['tier-2'];
+  return ['tier-2', 'tier-3'];
+}
+
 export const TIER_CONFIGS = {
   'tier-1': {
     id: 'tier-1',
@@ -441,18 +464,32 @@ export function ensureLeagueTiers(league, { startDate = null } = {}) {
     return { league, lowerTiers: null, initialized: false };
   }
 
+  const { tierCount } = getTierConfig(league);
+  const activeLowerIds = getActiveLowerTierIds(league);
+  if (tierCount === 1 || activeLowerIds.length === 0) {
+    if (!league.lowerTiers) {
+      return { league, lowerTiers: null, initialized: false };
+    }
+    return {
+      league: { ...league, lowerTiers: null },
+      lowerTiers: null,
+      initialized: false,
+    };
+  }
+
   const existingTiers = league.lowerTiers?.tiers;
   const hasTier2 = Array.isArray(existingTiers?.['tier-2']?.teams) && existingTiers['tier-2'].teams.length === 20;
-  const hasTier3 = Array.isArray(existingTiers?.['tier-3']?.teams) && existingTiers['tier-3'].teams.length === 20;
+  const hasTier3 = tierCount >= 3 && Array.isArray(existingTiers?.['tier-3']?.teams) && existingTiers['tier-3'].teams.length === 20;
+  const extraTier3Present = tierCount < 3 && Boolean(existingTiers?.['tier-3']);
 
-  if (hasTier2 && hasTier3) {
-    const t2 = existingTiers['tier-2'];
-    const t3 = existingTiers['tier-3'];
-    const schedulesValid = Array.isArray(t2.schedule) && t2.schedule.length === 380
-      && Array.isArray(t3.schedule) && t3.schedule.length === 380;
-    const rostersValid = t2.teams.every((t) => Array.isArray(t2.rosters?.[t.id]) && t2.rosters[t.id].length >= LOWER_TIER_SQUAD_SIZE)
-      && t3.teams.every((t) => Array.isArray(t3.rosters?.[t.id]) && t3.rosters[t.id].length >= LOWER_TIER_SQUAD_SIZE);
-    if (schedulesValid && rostersValid && t2.hasKnockoutPhase === false && t3.hasKnockoutPhase === false) {
+  if (!extraTier3Present && hasTier2 && (tierCount < 3 || hasTier3)) {
+    const allValid = activeLowerIds.every((tid) => {
+      const t = existingTiers[tid];
+      const scheduleValid = Array.isArray(t?.schedule) && t.schedule.length === 380;
+      const rosterValid = t.teams.every((team) => Array.isArray(t.rosters?.[team.id]) && t.rosters[team.id].length >= LOWER_TIER_SQUAD_SIZE);
+      return scheduleValid && rosterValid && t.hasKnockoutPhase === false;
+    });
+    if (allValid) {
       return { league, lowerTiers: league.lowerTiers, initialized: false };
     }
   }
@@ -461,30 +498,35 @@ export function ensureLeagueTiers(league, { startDate = null } = {}) {
   const season = next.season || '2026/27';
   const resolvedStartDate = startDate || defaultStartDateForLeague(next);
 
+  const builtTiers = {
+    'tier-2': hasTier2
+      ? {
+        ...next.lowerTiers.tiers['tier-2'],
+        hasKnockoutPhase: false,
+        knockout: null,
+        schedule: Array.isArray(next.lowerTiers.tiers['tier-2'].schedule) && next.lowerTiers.tiers['tier-2'].schedule.length === 380
+          ? next.lowerTiers.tiers['tier-2'].schedule
+          : buildTierSchedule(next.lowerTiers.tiers['tier-2'].teams, resolvedStartDate, season, 'tier-2'),
+      }
+      : buildInitialTierState('tier-2', TIER_2_CLUBS, season, resolvedStartDate),
+  };
+
+  if (tierCount >= 3) {
+    builtTiers['tier-3'] = hasTier3
+      ? {
+        ...next.lowerTiers.tiers['tier-3'],
+        hasKnockoutPhase: false,
+        knockout: null,
+        schedule: Array.isArray(next.lowerTiers.tiers['tier-3'].schedule) && next.lowerTiers.tiers['tier-3'].schedule.length === 380
+          ? next.lowerTiers.tiers['tier-3'].schedule
+          : buildTierSchedule(next.lowerTiers.tiers['tier-3'].teams, resolvedStartDate, season, 'tier-3'),
+      }
+      : buildInitialTierState('tier-3', TIER_3_CLUBS, season, resolvedStartDate);
+  }
+
   next.lowerTiers = {
     season,
-    tiers: {
-      'tier-2': hasTier2
-        ? {
-          ...next.lowerTiers.tiers['tier-2'],
-          hasKnockoutPhase: false,
-          knockout: null,
-          schedule: Array.isArray(next.lowerTiers.tiers['tier-2'].schedule) && next.lowerTiers.tiers['tier-2'].schedule.length === 380
-            ? next.lowerTiers.tiers['tier-2'].schedule
-            : buildTierSchedule(next.lowerTiers.tiers['tier-2'].teams, resolvedStartDate, season, 'tier-2'),
-        }
-        : buildInitialTierState('tier-2', TIER_2_CLUBS, season, resolvedStartDate),
-      'tier-3': hasTier3
-        ? {
-          ...next.lowerTiers.tiers['tier-3'],
-          hasKnockoutPhase: false,
-          knockout: null,
-          schedule: Array.isArray(next.lowerTiers.tiers['tier-3'].schedule) && next.lowerTiers.tiers['tier-3'].schedule.length === 380
-            ? next.lowerTiers.tiers['tier-3'].schedule
-            : buildTierSchedule(next.lowerTiers.tiers['tier-3'].teams, resolvedStartDate, season, 'tier-3'),
-        }
-        : buildInitialTierState('tier-3', TIER_3_CLUBS, season, resolvedStartDate),
-    },
+    tiers: builtTiers,
   };
 
   // Collect all Tier-1 playerIds (draft.picks) so ensureLeagueTiers NEVER clones/regenerates a player already bought into Tier 1!
@@ -494,7 +536,7 @@ export function ensureLeagueTiers(league, { startDate = null } = {}) {
       .filter(Boolean),
   );
   const globalTakenIds = new Set(tier1PickIds);
-  for (const tierId of LOWER_TIER_IDS) {
+  for (const tierId of activeLowerIds) {
     const tier = next.lowerTiers.tiers[tierId];
     for (const rosterList of Object.values(tier?.rosters || {})) {
       if (!Array.isArray(rosterList)) continue;
@@ -509,7 +551,7 @@ export function ensureLeagueTiers(league, { startDate = null } = {}) {
   const fallbackPositions = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'CAM', 'LW', 'RW', 'ST'];
 
   // Guarantee rosters & playerStats exist for every team without ever cloning Tier 1 picks
-  for (const tierId of LOWER_TIER_IDS) {
+  for (const tierId of activeLowerIds) {
     const tier = next.lowerTiers.tiers[tierId];
     tier.rosters ??= {};
     tier.matchHistory ??= [];
@@ -864,13 +906,16 @@ export function simulateLowerTierMatch(tier, fixture, season = '2026/27', { knoc
  */
 export function getTierStandings(league, tierId = 'tier-2') {
   if (!league) return [];
+  const { tierCount, relegationCount } = getTierConfig(league);
 
   if (tierId === 'tier-1') {
     const teams = league.teams ?? [];
     const ranked = rankTeamsFromResults(teams, league.matchHistory ?? []);
     const teamMap = new Map(teams.map((t) => [t.id, t]));
     const total = ranked.length;
-    const relStart = Math.max(1, total - 2); // #28-#30 for 30 teams
+    const relStart = relegationCount > 0 ? Math.max(1, total - relegationCount + 1) : total + 1;
+    const hasPlayoffs = total >= 24;
+    const directCut = total >= 24 ? 8 : total >= 16 ? 16 : 8;
 
     return ranked.map((row) => {
       const team = teamMap.get(row.teamId);
@@ -878,15 +923,15 @@ export function getTierStandings(league, tierId = 'tier-2') {
       const avgOvr = getTier1TeamAvgOvr(league, row.teamId);
       let zone = 'safe';
       let zoneLabel = 'Klassenerhalt';
-      if (row.rank <= 8) {
-        zone = 'direct-knockout';
-        zoneLabel = 'Achtelfinale (Direkt)';
-      } else if (row.rank <= 24) {
-        zone = 'playoff';
-        zoneLabel = 'K.-o.-Play-offs';
-      } else if (row.rank >= relStart) {
+      if (relegationCount > 0 && row.rank >= relStart) {
         zone = 'relegate';
         zoneLabel = 'Abstieg in Tier 2';
+      } else if (row.rank <= directCut) {
+        zone = 'direct-knockout';
+        zoneLabel = total < 16 ? 'Viertelfinale (Direkt)' : 'Achtelfinale (Direkt)';
+      } else if (hasPlayoffs && row.rank <= 24) {
+        zone = 'playoff';
+        zoneLabel = 'K.-o.-Play-offs';
       }
       return {
         ...row,
@@ -901,6 +946,7 @@ export function getTierStandings(league, tierId = 'tier-2') {
     });
   }
 
+  if (!getActiveLowerTierIds(league).includes(tierId)) return [];
   const ensured = ensureLeagueTiers(league).league;
   const tier = ensured?.lowerTiers?.tiers?.[tierId];
   if (!tier) return [];
@@ -908,7 +954,10 @@ export function getTierStandings(league, tierId = 'tier-2') {
   const ranked = rankTeamsFromResults(tier.teams ?? [], tier.matchHistory ?? []);
   const teamMap = new Map((tier.teams ?? []).map((t) => [t.id, t]));
   const total = ranked.length;
-  const relStart = Math.max(1, total - 2); // #18-#20 for 20 teams
+  const hasTierRelegation = tierId === 'tier-3' || tierCount >= 3;
+  const relStart = hasTierRelegation ? Math.max(1, total - 2) : total + 1; // #18-#20 for 20 teams when Tier 3 exists
+  const directPromoCut = tierId === 'tier-2' && relegationCount < 3 ? relegationCount : 2;
+  const hasPromoPlayoffs = tierId === 'tier-3' || relegationCount >= 3;
 
   return ranked.map((row) => {
     const team = teamMap.get(row.teamId);
@@ -919,13 +968,13 @@ export function getTierStandings(league, tierId = 'tier-2') {
 
     let zone = 'safe';
     let zoneLabel = 'Klassenerhalt';
-    if (row.rank <= 2) {
+    if (row.rank <= directPromoCut) {
       zone = 'promote-direct';
       zoneLabel = tierId === 'tier-2' ? 'Direktaufstieg in Tier 1' : 'Direktaufstieg in Tier 2';
-    } else if (row.rank <= 6) {
+    } else if (hasPromoPlayoffs && row.rank <= 6) {
       zone = 'promote-playoff';
       zoneLabel = 'Aufstiegsspiele';
-    } else if (row.rank >= relStart) {
+    } else if (hasTierRelegation && row.rank >= relStart) {
       zone = 'relegate';
       zoneLabel = tierId === 'tier-2' ? 'Abstieg in Tier 3' : 'Abstiegszone';
     }
@@ -1060,8 +1109,8 @@ function createPromotionPlayoffsBracket(tier, standings, season) {
  * once its 38-round regular season is completed.
  */
 export function ensurePromotionPlayoffs(league, tierId = 'tier-2', { allowIncomplete = false } = {}) {
-  if (!LOWER_TIER_IDS.includes(tierId)) {
-    return { league, promotionPlayoffs: null, error: 'Aufstiegsspiele gibt es nur für Tier 2 und Tier 3.' };
+  if (!getActiveLowerTierIds(league).includes(tierId)) {
+    return { league, promotionPlayoffs: null, error: 'Aufstiegsspiele gibt es nur für aktive Unterligen.' };
   }
   const ensured = ensureLeagueTiers(league).league;
   const tier = ensured.lowerTiers.tiers[tierId];
@@ -1114,7 +1163,7 @@ export function recordPromotionPlayoffMatch(
   awayScore,
   { penaltyScore = null, extraTime = false } = {},
 ) {
-  if (!LOWER_TIER_IDS.includes(tierId)) {
+  if (!getActiveLowerTierIds(league).includes(tierId)) {
     return { league, error: 'Ungültige Liga-Stufe für Aufstiegsspiele.' };
   }
   const ensured = ensurePromotionPlayoffs(league, tierId, { allowIncomplete: true });
@@ -1202,8 +1251,8 @@ export function recordPromotionPlayoffMatch(
  * Simulates all open Aufstiegsspiele (SF1, SF2, Final) for a lower tier.
  */
 export function simulatePromotionPlayoffs(league, tierId = 'tier-2', { allowIncomplete = false } = {}) {
-  if (!LOWER_TIER_IDS.includes(tierId)) {
-    return { league, error: 'Aufstiegsspiele existieren nur für Tier 2 und Tier 3.' };
+  if (!getActiveLowerTierIds(league).includes(tierId)) {
+    return { league, error: 'Aufstiegsspiele existieren nur für aktive Unterligen.' };
   }
   const ensured = ensurePromotionPlayoffs(league, tierId, { allowIncomplete });
   if (ensured.error) return ensured;
@@ -1270,14 +1319,18 @@ export function simulateLowerTiersThroughDate(league, targetDate, { mutateInPlac
   if (!league || !targetDate) {
     return { league, simulatedCount: 0, byTier: {} };
   }
+  const activeLowerIds = getActiveLowerTierIds(league);
+  if (activeLowerIds.length === 0) {
+    return { league, simulatedCount: 0, byTier: {} };
+  }
   const isoTarget = String(targetDate).slice(0, 10);
   const hasExistingTiers = Boolean(
     league.lowerTiers?.tiers
-    && LOWER_TIER_IDS.every((tid) => league.lowerTiers.tiers[tid] && Array.isArray(league.lowerTiers.tiers[tid].schedule)),
+    && activeLowerIds.every((tid) => league.lowerTiers.tiers[tid] && Array.isArray(league.lowerTiers.tiers[tid].schedule)),
   );
   if (hasExistingTiers) {
     let needsWork = false;
-    for (const tid of LOWER_TIER_IDS) {
+    for (const tid of activeLowerIds) {
       const tier = league.lowerTiers.tiers[tid];
       if (tier.schedule.some((f) => f && f.status !== 'completed' && f.date <= isoTarget)) {
         needsWork = true;
@@ -1292,7 +1345,7 @@ export function simulateLowerTiersThroughDate(league, targetDate, { mutateInPlac
     }
     if (!needsWork) {
       const byTier = {};
-      for (const tid of LOWER_TIER_IDS) {
+      for (const tid of activeLowerIds) {
         const tier = league.lowerTiers.tiers[tid];
         if (mutateInPlace) tier.lastSimulatedDate = isoTarget;
         byTier[tid] = {
@@ -1312,7 +1365,7 @@ export function simulateLowerTiersThroughDate(league, targetDate, { mutateInPlac
   let simulatedCount = 0;
   const byTier = {};
 
-  for (const tierId of LOWER_TIER_IDS) {
+  for (const tierId of activeLowerIds) {
     const tier = next.lowerTiers.tiers[tierId];
     let tierSimCount = 0;
 
@@ -1361,13 +1414,15 @@ export function simulateLowerTiersThroughDate(league, targetDate, { mutateInPlac
  */
 export function simulateAllLowerTiersSeason(league) {
   if (!league) return { league, simulatedCount: 0, byTier: {} };
+  const activeLowerIds = getActiveLowerTierIds(league);
+  if (activeLowerIds.length === 0) return { league, simulatedCount: 0, byTier: {} };
   const ensured = ensureLeagueTiers(league);
   let next = structuredClone(ensured.league);
   const season = next.season || '2026/27';
   let simulatedCount = 0;
   const byTier = {};
 
-  for (const tierId of LOWER_TIER_IDS) {
+  for (const tierId of activeLowerIds) {
     const tier = next.lowerTiers.tiers[tierId];
     let tierSimCount = 0;
 
@@ -1477,16 +1532,29 @@ function summarizeMovementEntry(row, { via = 'table', fromTier = '', toTier = ''
  * Lower tiers promote #1 (direct), #2 (direct), and the Aufstiegsspiele winner (#3-#6 playoff).
  */
 export function resolveSeasonPromotionRelegation(league) {
+  const { teamCount, tierCount, relegationCount } = getTierConfig(league);
   const ensured = ensureLeagueTiers(league).league;
   const tier1Standings = getTierStandings(ensured, 'tier-1');
-  const tier2Standings = getTierStandings(ensured, 'tier-2');
-  const tier3Standings = getTierStandings(ensured, 'tier-3');
 
-  const t2Playoffs = ensured.lowerTiers.tiers['tier-2'].promotionPlayoffs;
-  const t3Playoffs = ensured.lowerTiers.tiers['tier-3'].promotionPlayoffs;
+  if (tierCount === 1) {
+    return {
+      season: ensured.season || '2026/27',
+      ready: tier1Standings.length >= teamCount,
+      tier1Relegated: [],
+      tier2Promoted: [],
+      tier2Relegated: [],
+      tier3Promoted: [],
+      tier3RelegationZone: [],
+      tier2PlayoffWinner: null,
+      tier3PlayoffWinner: null,
+    };
+  }
+
+  const tier2Standings = getTierStandings(ensured, 'tier-2');
+  const t2Playoffs = ensured.lowerTiers?.tiers?.['tier-2']?.promotionPlayoffs;
 
   const tier1Relegated = tier1Standings
-    .slice(-3)
+    .slice(-relegationCount)
     .map((row) => summarizeMovementEntry(row, { via: 'relegation', fromTier: 'tier-1', toTier: 'tier-2' }));
 
   const buildPromotedThree = (standings, playoffs, fromTier, toTier) => {
@@ -1512,7 +1580,33 @@ export function resolveSeasonPromotionRelegation(league) {
     return promoted;
   };
 
-  const tier2Promoted = buildPromotedThree(tier2Standings, t2Playoffs, 'tier-2', 'tier-1');
+  const tier2Promoted = relegationCount >= 3
+    ? buildPromotedThree(tier2Standings, t2Playoffs, 'tier-2', 'tier-1')
+    : tier2Standings
+      .slice(0, relegationCount)
+      .map((row) => summarizeMovementEntry(row, { via: 'direct', fromTier: 'tier-2', toTier: 'tier-1' }));
+
+  if (tierCount === 2) {
+    const ready = Boolean(
+      tier1Standings.length >= teamCount
+      && isLowerTierRegularSeasonComplete(ensured, 'tier-2')
+      && (relegationCount < 3 || t2Playoffs?.completed),
+    );
+    return {
+      season: ensured.season || '2026/27',
+      ready,
+      tier1Relegated,
+      tier2Promoted,
+      tier2Relegated: [],
+      tier3Promoted: [],
+      tier3RelegationZone: [],
+      tier2PlayoffWinner: t2Playoffs?.winner ? { ...t2Playoffs.winner } : null,
+      tier3PlayoffWinner: null,
+    };
+  }
+
+  const tier3Standings = getTierStandings(ensured, 'tier-3');
+  const t3Playoffs = ensured.lowerTiers.tiers['tier-3'].promotionPlayoffs;
 
   const tier2Relegated = tier2Standings
     .slice(-3)
@@ -1525,7 +1619,7 @@ export function resolveSeasonPromotionRelegation(league) {
     .map((row) => summarizeMovementEntry(row, { via: 'relegation-zone', fromTier: 'tier-3', toTier: 'tier-3' }));
 
   const ready = Boolean(
-    tier1Standings.length >= 30
+    tier1Standings.length >= teamCount
     && isLowerTierRegularSeasonComplete(ensured, 'tier-2')
     && isLowerTierRegularSeasonComplete(ensured, 'tier-3')
     && t2Playoffs?.completed
@@ -1592,9 +1686,11 @@ function buildEnrichedLowerTierPlayer(player, team, tierId, tier) {
  */
 export function getAllLowerTierPlayers(league) {
   if (!league) return [];
+  const activeLowerIds = getActiveLowerTierIds(league);
+  if (activeLowerIds.length === 0) return [];
   const ensured = ensureLeagueTiers(league).league;
   const result = [];
-  for (const tierId of LOWER_TIER_IDS) {
+  for (const tierId of activeLowerIds) {
     const tier = ensured?.lowerTiers?.tiers?.[tierId];
     if (!tier) continue;
     for (const team of tier.teams ?? []) {
@@ -1614,9 +1710,11 @@ export function getAllLowerTierPlayers(league) {
  */
 export function getLowerTierClubDetail(league, teamId) {
   if (!league || !teamId) return null;
+  const activeLowerIds = getActiveLowerTierIds(league);
+  if (activeLowerIds.length === 0) return null;
   const ensured = ensureLeagueTiers(league).league;
 
-  for (const tierId of LOWER_TIER_IDS) {
+  for (const tierId of activeLowerIds) {
     const tier = ensured?.lowerTiers?.tiers?.[tierId];
     if (!tier) continue;
     const team = (tier.teams ?? []).find((t) => t.id === teamId);
@@ -1812,7 +1910,7 @@ export function transferLowerTierPlayerToTier1(
   let foundIndex = -1;
   let foundPlayer = null;
 
-  for (const tierId of LOWER_TIER_IDS) {
+  for (const tierId of getActiveLowerTierIds(next)) {
     const tier = next.lowerTiers?.tiers?.[tierId];
     if (!tier) continue;
     for (const team of tier.teams ?? []) {

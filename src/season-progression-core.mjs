@@ -21,6 +21,7 @@ export {
 import { classifyPositionRole } from './pes-core.mjs';
 import {
   buildTierSchedule,
+  getActiveLowerTierIds,
   LOWER_TIER_IDS,
   LOWER_TIER_SQUAD_SIZE,
   resolveSeasonPromotionRelegation,
@@ -107,16 +108,21 @@ export function isSeasonReadyForRollover(league) {
   }
   if (!league.schedule.every((fixture) => fixture.status === 'completed')) return false;
 
-  if ((league.teams?.length ?? 0) >= 24) {
+  const teamCount = league.teams?.length ?? 0;
+  if (teamCount >= 8) {
     const knockout = league.knockout;
     const finalMatches = knockout?.rounds?.final;
-    const allRounds = ['playoffs', 'r16', 'qf', 'sf', 'final']
-      .flatMap((key) => knockout?.rounds?.[key] ?? []);
+    const requiredRoundKeys = teamCount >= 24
+      ? ['playoffs', 'r16', 'qf', 'sf', 'final']
+      : teamCount >= 16
+        ? ['r16', 'qf', 'sf', 'final']
+        : ['qf', 'sf', 'final'];
+    const allRounds = requiredRoundKeys.flatMap((key) => knockout?.rounds?.[key] ?? []);
     if (!knockout?.champion?.teamId || !Array.isArray(finalMatches) || finalMatches.length === 0) return false;
-    if (allRounds.some((match) => match.status !== 'completed') || getNextKnockoutRoundKey(knockout)) return false;
+    if (allRounds.length === 0 || allRounds.some((match) => match.status !== 'completed') || getNextKnockoutRoundKey(knockout)) return false;
   }
 
-  for (const tierId of LOWER_TIER_IDS) {
+  for (const tierId of getActiveLowerTierIds(league)) {
     const tier = league.lowerTiers?.tiers?.[tierId];
     if (!Array.isArray(tier?.schedule) || tier.schedule.length === 0) return false;
     if (!tier.schedule.every((fixture) => fixture.status === 'completed')) return false;
@@ -290,8 +296,8 @@ export function computeSeasonDevelopmentPreview(league, players = [], { seed = '
     );
   }
 
-  // 3. Evaluate Lower-Tier (Tier 2 & Tier 3) players if present
-  for (const tierId of LOWER_TIER_IDS) {
+  // 3. Evaluate active Lower-Tier (Tier 2 & Tier 3) players if present
+  for (const tierId of getActiveLowerTierIds(league)) {
     const tierObj = league?.lowerTiers?.tiers?.[tierId];
     if (!tierObj) continue;
     const tierLevel = normalizeTierLevel(tierId);
@@ -671,7 +677,7 @@ export function advanceToNextSeason(league, players = [], { isHost = true, seed 
   let prizeMoneyTotal = 0;
 
   for (const team of nextLeague.teams ?? []) {
-    const rank = rankByTeam.get(team.id) || 30;
+    const rank = rankByTeam.get(team.id) || (nextLeague.teams?.length || 30);
     const teamDelta = devPreview.teamDeltaById[team.id] || null;
     if (teamDelta) {
       team.lastSeasonOvrDelta = teamDelta.ovrDelta;
@@ -1036,8 +1042,8 @@ export function advanceToNextSeason(league, players = [], { isHost = true, seed 
   });
   const finalPlayers = [...evolvedPlayers, ...youthIntake];
 
-  // 6b. Evolve Lower-Tier (Tier 2 & Tier 3) rosters without double-aging players already evolved above
-  for (const tierId of LOWER_TIER_IDS) {
+  // 6b. Evolve active Lower-Tier (Tier 2 & Tier 3) rosters without double-aging players already evolved above
+  for (const tierId of getActiveLowerTierIds(nextLeague)) {
     const tier = nextLeague.lowerTiers?.tiers?.[tierId];
     if (!tier) continue;
     tier.rosters ??= {};
@@ -1086,19 +1092,22 @@ export function advanceToNextSeason(league, players = [], { isHost = true, seed 
     }
   }
 
-  // 6c. Execute 3-Tier Promotion & Relegation Club Swaps (Tier 1 <-> Tier 2 <-> Tier 3)
+  // 6c. Execute Promotion & Relegation Club Swaps (Tier 1 <-> Tier 2 and optionally Tier 2 <-> Tier 3)
   const tier2 = nextLeague.lowerTiers?.tiers?.['tier-2'];
   const tier3 = nextLeague.lowerTiers?.tiers?.['tier-3'];
   const reassignedHumanManagers = [];
-
-  if (
+  const hasTier1Tier2Swap = Boolean(
+    tier2
+    && promotionRelegation.tier1Relegated.length > 0
+    && promotionRelegation.tier1Relegated.length === promotionRelegation.tier2Promoted.length,
+  );
+  const hasTier2Tier3Swap = Boolean(
     tier2 && tier3
-    && (nextLeague.teams?.length ?? 0) === 30
-    && promotionRelegation.tier1Relegated.length === 3
-    && promotionRelegation.tier2Promoted.length === 3
-    && promotionRelegation.tier2Relegated.length === 3
-    && promotionRelegation.tier3Promoted.length === 3
-  ) {
+    && promotionRelegation.tier2Relegated.length > 0
+    && promotionRelegation.tier2Relegated.length === promotionRelegation.tier3Promoted.length,
+  );
+
+  if (hasTier1Tier2Swap) {
     const t1RelIds = new Set(promotionRelegation.tier1Relegated.map((e) => e.teamId));
     const t2PromIds = new Set(promotionRelegation.tier2Promoted.map((e) => e.teamId));
     const t2RelIds = new Set(promotionRelegation.tier2Relegated.map((e) => e.teamId));
@@ -1279,12 +1288,12 @@ export function advanceToNextSeason(league, players = [], { isHost = true, seed 
       promotedToTier1.push(promotedClub);
     }
 
-    // Swap Tier 2 <-> Tier 3 (Bottom 3 of Tier 2 drop to Tier 3; Top 3 of Tier 3 rise to Tier 2)
+    // Swap Tier 2 <-> Tier 3 when Tier 3 is active
     const remainingTier2 = [];
     const relegatedToTier3 = [];
     for (const club of tier2.teams) {
       if (t2PromIds.has(club.id)) continue;
-      if (t2RelIds.has(club.id)) {
+      if (hasTier2Tier3Swap && t2RelIds.has(club.id)) {
         const roster = (tier2.rosters[club.id] ?? []).map((p) => ({ ...p, tierId: 'tier-3' }));
         tier3.rosters[club.id] = roster;
         delete tier2.rosters[club.id];
@@ -1300,25 +1309,29 @@ export function advanceToNextSeason(league, players = [], { isHost = true, seed 
 
     const remainingTier3 = [];
     const promotedToTier2 = [];
-    for (const club of tier3.teams) {
-      if (t3PromIds.has(club.id)) {
-        const roster = (tier3.rosters[club.id] ?? []).map((p) => ({ ...p, tierId: 'tier-2' }));
-        tier2.rosters[club.id] = roster;
-        delete tier3.rosters[club.id];
-        promotedToTier2.push({
-          ...club,
-          tierId: 'tier-2',
-          budget: Number(Math.max(58, Number(club.budget || 36) + 22).toFixed(1)),
-        });
-      } else {
-        remainingTier3.push({ ...club, tierId: 'tier-3' });
+    if (hasTier2Tier3Swap) {
+      for (const club of tier3.teams) {
+        if (t3PromIds.has(club.id)) {
+          const roster = (tier3.rosters[club.id] ?? []).map((p) => ({ ...p, tierId: 'tier-2' }));
+          tier2.rosters[club.id] = roster;
+          delete tier3.rosters[club.id];
+          promotedToTier2.push({
+            ...club,
+            tierId: 'tier-2',
+            budget: Number(Math.max(58, Number(club.budget || 36) + 22).toFixed(1)),
+          });
+        } else {
+          remainingTier3.push({ ...club, tierId: 'tier-3' });
+        }
       }
     }
 
     nextLeague.teams = [...remainingTier1, ...promotedToTier1];
     nextLeague.draft.order = nextLeague.teams.map((t) => t.id);
     tier2.teams = [...remainingTier2, ...relegatedToTier2, ...promotedToTier2];
-    tier3.teams = [...remainingTier3, ...relegatedToTier3];
+    if (hasTier2Tier3Swap) {
+      tier3.teams = [...remainingTier3, ...relegatedToTier3];
+    }
     archiveEntry.promotionRelegation.reassignedHumanManagers = reassignedHumanManagers;
     promotionRelegation.reassignedHumanManagers = reassignedHumanManagers;
   }
@@ -1410,7 +1423,7 @@ export function advanceToNextSeason(league, players = [], { isHost = true, seed 
 
   if (nextLeague.lowerTiers?.tiers) {
     nextLeague.lowerTiers.season = nextSeasonLabel;
-    for (const tierId of LOWER_TIER_IDS) {
+    for (const tierId of getActiveLowerTierIds(nextLeague)) {
       const tier = nextLeague.lowerTiers.tiers[tierId];
       if (!tier) continue;
       tier.season = nextSeasonLabel;
@@ -1427,7 +1440,7 @@ export function advanceToNextSeason(league, players = [], { isHost = true, seed 
   // 8. Append official Season-Launch News Event
   const champText = archiveEntry.leagueChampion
     ? `Titelverteidiger ${archiveEntry.leagueChampion.teamName} (${archiveEntry.leagueChampion.points} Pkt)`
-    : 'Die 30 Top-Clubs';
+    : `Die ${nextLeague.teams?.length || 30} Top-Clubs`;
   const promotedT1Names = promotionRelegation.tier2Promoted.map((c) => c.teamName).join(', ');
   const promoText = promotedT1Names ? ` Neu in Tier 1 aufgestiegen: ${promotedT1Names}.` : '';
   nextLeague = appendNewsEvent(nextLeague, {

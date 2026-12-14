@@ -662,36 +662,50 @@ export function renderToppsFlipCard(card = {}, { isFlipped = false, youthOnly = 
   `;
 }
 
-function renderFullscreenHeader(activeWidget, managerTeamName, budgetMio) {
-  const tabs = [
+function renderSubviewHeader(activeWidget, managerTeamName, budgetMio) {
+  const widgetTitles = {
+    'squad-planning': 'Kaderplanung',
+    'youth-planning': 'Jugendspieler & U21',
+    relations: 'Vereinsbeziehungen',
+    scouts: 'Scouts & Netzwerk',
+    budget: 'Finanzen & Budget',
+    negotiations: 'Verhandlungen',
+  };
+  const inShellTabs = [
     { id: 'squad-planning', label: 'Kaderplanung' },
     { id: 'youth-planning', label: 'Jugendspieler' },
-    { id: 'scouts', label: 'Scouts' },
-    { id: 'budget', label: 'Budget' },
-    { id: 'negotiations', label: 'Verhandlungen' },
     { id: 'relations', label: 'Vereinsbeziehungen' },
   ];
+  const currentTitle = widgetTitles[activeWidget] || 'Detailansicht';
   return `
-    <header class="bento-fs-topbar">
-      <div class="bento-fs-left">
+    <header class="sl-subview-header" data-testid="sl-subview-header">
+      <div class="sl-subview-left">
         <button type="button" class="button light small" data-action="close-bento-fullscreen">
-          ${icon('arrowLeft', { size: 15 })} <span>Alle Widgets</span>
+          ${icon('arrowLeft', { size: 15 })} <span>Zurück zum TransferHub</span>
         </button>
-        <div class="bento-fs-club-pill">
+        <div class="sl-subview-breadcrumb">
+          <span>TransferHub</span>
+          <span aria-hidden="true">/</span>
+          <strong>${esc(currentTitle)}</strong>
+        </div>
+        <div class="sl-subview-club-pill">
           <strong>${esc(managerTeamName)}</strong>
           <span>${fmtMoney(budgetMio, 1)} Mio. €</span>
         </div>
       </div>
-      <nav class="bento-fs-switcher" aria-label="TransferHub Widgets wechseln">
-        ${tabs.map((t) => `
+      <nav class="sl-subview-switcher" aria-label="TransferHub Teilansichten">
+        ${inShellTabs.map((t) => `
           <button
             type="button"
-            class="bento-fs-pill ${activeWidget === t.id ? 'is-active' : ''}"
+            class="sl-subview-tab ${activeWidget === t.id ? 'is-active' : ''}"
             data-action="expand-bento-widget"
             data-widget="${t.id}">
             ${esc(t.label)}
           </button>
         `).join('')}
+        <button type="button" class="sl-subview-tab" data-view="scouting">Scouting</button>
+        <button type="button" class="sl-subview-tab" data-view="finances">Finanzen</button>
+        <button type="button" class="sl-subview-tab" data-view="mail">Postfach</button>
       </nav>
     </header>
   `;
@@ -700,7 +714,7 @@ function renderFullscreenHeader(activeWidget, managerTeamName, budgetMio) {
 function renderBudgetFullscreen({ league, players, activeManagerTeamId, finance }) {
   const warpCards = buildBudgetWarpCards(finance);
   return `
-    <section class="bento-fs-body is-budget">
+    <section class="bento-fs-body sl-subview-body is-budget">
       <div class="bento-fs-budget-grid">
         <div class="bento-fs-card is-warp-stage">
           <div class="bento-fs-card-head">
@@ -734,23 +748,32 @@ function renderClubRelationsFullscreen({ league, activeManagerTeamId }) {
   const unlockedCount = relations.filter((r) => r.canFaceToFace).length;
   const teamById = new Map((league?.teams ?? []).map((t) => [t.id, t]));
 
-  const toneForTier = (tier) => {
-    if (tier === 'Ausgezeichnet') return '#8fb0d4';
-    if (tier === 'Gut') return '#7fa3c9';
-    if (tier === 'Neutral') return '#cbd5e1';
-    if (tier === 'Angespannt') return '#d9a441';
-    return '#e05c74';
+  const tierClassFor = (tier) => {
+    if (tier === 'Ausgezeichnet') return 'is-tier-excellent';
+    if (tier === 'Gut') return 'is-tier-good';
+    if (tier === 'Neutral') return 'is-tier-neutral';
+    if (tier === 'Angespannt') return 'is-tier-tense';
+    return 'is-tier-hostile';
   };
 
   return `
-    <section class="bento-fs-body is-relations" data-testid="club-relations-view">
-      <div class="scouts-hero-strip">
-        <div class="scouts-kpi"><span>Liga-Kontakte</span><strong>${relations.length}</strong></div>
-        <div class="scouts-kpi"><span>Face-to-Face freigeschaltet</span><strong>${unlockedCount} / ${relations.length}</strong></div>
-        <div class="scouts-kpi"><span>Büro-Schwelle (CPU)</span><strong>${FACE_TO_FACE_THRESHOLD} / 100</strong></div>
+    <section class="sl-subview-body club-relations-panel" data-testid="club-relations-view">
+      <div class="club-relations-kpi-strip">
+        <div class="club-relations-kpi">
+          <span>Liga-Kontakte</span>
+          <strong>${relations.length}</strong>
+        </div>
+        <div class="club-relations-kpi">
+          <span>Face-to-Face freigeschaltet</span>
+          <strong>${unlockedCount} / ${relations.length}</strong>
+        </div>
+        <div class="club-relations-kpi">
+          <span>Büro-Schwelle (CPU)</span>
+          <strong>${FACE_TO_FACE_THRESHOLD} / 100</strong>
+        </div>
       </div>
 
-      <div class="scouts-cards-grid" style="margin-top:14px;">
+      <div class="club-relations-grid">
         ${relations.map((rel) => {
           const teamObj = teamById.get(rel.teamId);
           const isHuman = teamObj?.managerType === 'human';
@@ -759,41 +782,47 @@ function renderClubRelationsFullscreen({ league, activeManagerTeamId }) {
           const recentHistory = (rel.history || []).slice(-3).reverse();
           const pricePct = Math.round((rel.priceMod - 1) * 100);
           const priceHint = pricePct === 0 ? 'Neutral (0%)' : (pricePct > 0 ? `+${pricePct}% Aufschlag` : `${pricePct}% Rabatt`);
-          const color = toneForTier(rel.tier);
+          const tierClass = tierClassFor(rel.tier);
+          const isF2fReady = Boolean(rel.canFaceToFace || isHuman);
           return `
-            <article class="scout-profile-card" data-club-relation-card="${esc(rel.teamId)}">
-              <div class="spc-head">
-                <div>
-                  <span class="spc-spec" style="color:${color};">${esc(rel.tier)}${isHuman ? ' · Mensch-Manager (H2H)' : ' · CPU-Vorstand'}</span>
+            <article class="club-relations-card ${tierClass}" data-club-relation-card="${esc(rel.teamId)}">
+              <div class="club-relations-card-head">
+                <div class="club-relations-card-title">
+                  <span class="club-relations-tier ${tierClass}">${esc(rel.tier)}${isHuman ? ' · Mensch-Manager (H2H)' : ' · CPU-Vorstand'}</span>
                   <h4>${esc(rel.teamName)}</h4>
-                  <small>Preisfaktor: ${esc(priceHint)} · Geduld: ${rel.patienceMod >= 0 ? `+${rel.patienceMod}` : rel.patienceMod}</small>
+                  <small class="club-relations-modifiers">Preisfaktor: ${esc(priceHint)} · Geduld: ${rel.patienceMod >= 0 ? `+${rel.patienceMod}` : rel.patienceMod}</small>
                 </div>
-                <div class="spc-ovr-box is-revealed">
+                <div class="club-relations-score">
                   <strong>${rel.score}</strong>
                   <small>/ 100</small>
                 </div>
               </div>
-              <div style="margin:10px 0 6px;">
-                <div style="display:flex;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-bottom:4px;">
+              <div class="club-relations-f2f">
+                <div class="club-relations-f2f-row">
                   <span>Face-to-Face Büro (${rel.score}/${FACE_TO_FACE_THRESHOLD})</span>
-                  <strong style="color:${(rel.canFaceToFace || isHuman) ? '#8fb0d4' : '#d9a441'};">
+                  <strong class="${isF2fReady ? 'is-unlocked' : 'is-locked'}">
                     ${isHuman ? 'H2H Einladung aktiv' : rel.canFaceToFace ? 'Freigeschaltet' : `Noch +${missingPts} Punkte`}
                   </strong>
                 </div>
-                <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden;">
-                  <div style="height:100%;width:${isHuman ? 100 : pctToF2F}%;background:${(rel.canFaceToFace || isHuman) ? '#7fa3c9' : '#d9a441'};border-radius:999px;"></div>
+                <div class="club-relations-progress-track">
+                  <div class="club-relations-progress-fill ${isF2fReady ? 'is-unlocked' : 'is-locked'}" style="width:${isHuman ? 100 : pctToF2F}%"></div>
                 </div>
               </div>
               ${recentHistory.length ? `
-                <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.16);display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
+                <div class="club-relations-history">
                   ${recentHistory.map((h) => `
-                    <div style="display:flex;justify-content:space-between;gap:8px;">
+                    <div class="club-relations-history-row">
                       <span>${esc(h.reason || 'Beziehungs-Update')}</span>
-                      <strong style="color:${h.delta >= 0 ? '#8fb0d4' : '#e05c74'};white-space:nowrap;">${h.delta >= 0 ? `+${h.delta}` : h.delta}</strong>
+                      <strong class="${h.delta >= 0 ? 'is-positive' : 'is-negative'}">${h.delta >= 0 ? `+${h.delta}` : h.delta}</strong>
                     </div>
                   `).join('')}
                 </div>
-              ` : '<div style="margin-top:8px;font-size:11px;color:#94a3b8;">Noch keine gemeinsamen Verhandlungen protokolliert.</div>'}
+              ` : '<div class="club-relations-empty">Noch keine gemeinsamen Verhandlungen protokolliert.</div>'}
+              <div class="club-relations-actions">
+                <button type="button" class="button light small" data-action="open-club-page" data-team-id="${esc(rel.teamId)}">
+                  ${icon('eye', { size: 12 })} <span>Club-Seite</span>
+                </button>
+              </div>
             </article>
           `;
         }).join('')}
@@ -802,7 +831,7 @@ function renderClubRelationsFullscreen({ league, activeManagerTeamId }) {
   `;
 }
 
-function renderScoutsFullscreen({ league, activeManagerTeamId, scoutFilter = 'all' }) {
+export function renderScoutsNetworkPanel({ league, activeManagerTeamId, scoutFilter = 'all' }) {
   const ensured = ensureLeagueScoutsInitialized(league);
   const scouts = ensured.scouts || [];
   const summary = getTeamScoutSummary(ensured.league, activeManagerTeamId);
@@ -828,7 +857,7 @@ function renderScoutsFullscreen({ league, activeManagerTeamId, scoutFilter = 'al
   ];
 
   return `
-    <section class="bento-fs-body is-scouts">
+    <section class="sl-subview-body scouts-network-panel" data-testid="scouts-network-panel">
       <div class="scouts-hero-strip">
         <div class="scouts-kpi"><span>Eigene Scouts</span><strong>${summary.count}</strong></div>
         <div class="scouts-kpi"><span>Stärkster Scout</span><strong>${summary.bestOvr ? `${summary.bestOvr} OVR` : '--'}</strong></div>
@@ -887,7 +916,7 @@ function renderScoutsFullscreen({ league, activeManagerTeamId, scoutFilter = 'al
         ${filterChips.map((chip) => `
           <button
             type="button"
-            class="bento-fs-pill ${scoutFilter === chip.id ? 'is-active' : ''}"
+            class="sl-subview-tab ${scoutFilter === chip.id ? 'is-active' : ''}"
             data-action="set-scout-filter"
             data-filter="${chip.id}">
             ${esc(chip.label)}
@@ -2042,13 +2071,13 @@ export function renderCommandTransferHubView({
   const seniorHeatmap = analyzeSquadPlanningHeatmap(workingLeague, managerTeam?.id || '', players, { youthOnly: false });
   const youthHeatmap = analyzeSquadPlanningHeatmap(workingLeague, managerTeam?.id || '', players, { youthOnly: true });
 
-  // Fullscreen widget mode
+  // In-shell subview mode (preserves app shell/sidebar)
   if (expandedWidget) {
     let bodyHtml = '';
     if (expandedWidget === 'budget') {
       bodyHtml = renderBudgetFullscreen({ league: workingLeague, players, activeManagerTeamId: managerTeam?.id || '', finance });
     } else if (expandedWidget === 'scouts') {
-      bodyHtml = renderScoutsFullscreen({ league: workingLeague, activeManagerTeamId: managerTeam?.id || '', scoutFilter });
+      bodyHtml = renderScoutsNetworkPanel({ league: workingLeague, activeManagerTeamId: managerTeam?.id || '', scoutFilter });
     } else if (expandedWidget === 'squad-planning') {
       bodyHtml = renderSquadPlanningFullscreen({
         league: workingLeague,
@@ -2090,8 +2119,8 @@ export function renderCommandTransferHubView({
     }
 
     return `
-      <div class="tx-bento-fullscreen" data-testid="bento-fullscreen-${esc(expandedWidget)}">
-        ${renderFullscreenHeader(expandedWidget, managerTeam?.name || 'Verein', finance.transferBudget)}
+      <div class="tx-in-shell-subview" data-testid="bento-subview-${esc(expandedWidget)}">
+        ${renderSubviewHeader(expandedWidget, managerTeam?.name || 'Verein', finance.transferBudget)}
         ${bodyHtml}
       </div>
     `;
@@ -2159,7 +2188,7 @@ export function renderCommandTransferHubView({
             <strong data-anim-count="${shortlistCount}" data-anim-decimals="0" data-anim-key="hub-shortlist">${shortlistCount}</strong>
           </span>
           <div class="tf-hub-header-actions">
-            <button type="button" class="button primary small" data-action="expand-bento-widget" data-widget="negotiations">
+            <button type="button" class="button primary small" data-view="mail">
               ${icon('handshake', { size: 14 })} <span>Verhandlungen</span>
             </button>
             <button type="button" class="button light small" data-action="expand-bento-widget" data-widget="relations">
@@ -2217,9 +2246,9 @@ export function renderCommandTransferHubView({
           </div>
         </div>
 
-        <!-- BUDGET & FINANCE WIDGET (Superdesign Dark-Glass KPIs + Split Bar) -->
+        <!-- BUDGET & FINANCE WIDGET (Routes to canonical finances view) -->
         <div class="tx-hub-cell">
-          <div class="tx-hub-card panel" data-clickable="" data-widget-card="budget">
+          <div class="tx-hub-card panel" data-clickable="" data-view="finances">
             <span class="tx-noop" aria-hidden="true"></span>
             <div class="tx-hub-content sl-widget-inner is-budget-widget tf-compact-finance" data-testid="transferhub-finance-widget">
               <div class="sl-widget-head">
@@ -2227,8 +2256,8 @@ export function renderCommandTransferHubView({
                   <h2 class="tx-section-title">Finanzen &amp; Budget</h2>
                 </div>
                 <div class="sl-widget-head-btns">
-                  <button type="button" class="sl-widget-expand-btn" data-action="expand-bento-widget" data-widget="budget">
-                    ${icon('maximize', { size: 14 })} <span>Vollbild</span>
+                  <button type="button" class="sl-widget-expand-btn" data-view="finances">
+                    ${icon('arrowRight', { size: 14 })} <span>Finanzen</span>
                   </button>
                 </div>
               </div>
@@ -2268,17 +2297,17 @@ export function renderCommandTransferHubView({
           </div>
         </div>
 
-        <!-- SCOUTS WIDGET -->
+        <!-- SCOUTS WIDGET (Routes to canonical scouting view) -->
         <div class="tx-hub-cell">
-          <div class="tx-hub-card panel" data-clickable="" data-widget-card="scouts">
+          <div class="tx-hub-card panel" data-clickable="" data-view="scouting">
             <span class="tx-noop" aria-hidden="true"></span>
             <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
                   <h2 class="tx-section-title">Scouts</h2>
                 </div>
-                <button type="button" class="sl-widget-expand-btn" data-action="expand-bento-widget" data-widget="scouts">
-                  ${icon('maximize', { size: 14 })} <span>Vollbild</span>
+                <button type="button" class="sl-widget-expand-btn" data-view="scouting">
+                  ${icon('arrowRight', { size: 14 })} <span>Scouting</span>
                 </button>
               </div>
               <div class="sl-scouts-widget-body">
@@ -2336,25 +2365,25 @@ export function renderCommandTransferHubView({
           </div>
         </div>
 
-        <!-- NEGOTIATIONS WIDGET (Replaces the scrapped Phone!) -->
+        <!-- NEGOTIATIONS WIDGET (Routes to canonical mail view) -->
         <div class="tx-hub-cell">
-          <div class="tx-hub-card panel" data-clickable="" data-widget-card="negotiations">
+          <div class="tx-hub-card panel" data-clickable="" data-view="mail">
             <span class="tx-noop" aria-hidden="true"></span>
             <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
                   <h2 class="tx-section-title">Verhandlungen</h2>
                 </div>
-                <button type="button" class="sl-widget-expand-btn" data-action="expand-bento-widget" data-widget="negotiations">
-                  ${icon('maximize', { size: 14 })} <span>Vollbild</span>
+                <button type="button" class="sl-widget-expand-btn" data-view="mail">
+                  ${icon('arrowRight', { size: 14 })} <span>Postfach</span>
                 </button>
               </div>
               <div class="sl-neg-widget-split">
-                <button type="button" class="sl-neg-tile" data-action="open-neg-category" data-subtab="player-transfer">
+                <button type="button" class="sl-neg-tile" data-view="mail">
                   <strong>Spielerverhandlung</strong>
                   <small>${callsCount} Live · ${mailOfferCount} Dokumente</small>
                 </button>
-                <button type="button" class="sl-neg-tile" data-action="open-neg-category" data-subtab="contract">
+                <button type="button" class="sl-neg-tile" data-view="mail">
                   <strong>Vertragsverhandlung</strong>
                   <small>${agentCount} Berater · ${scoutSummary.count} Scouts</small>
                 </button>

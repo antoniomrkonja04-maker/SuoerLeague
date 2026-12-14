@@ -26,7 +26,7 @@ export function isDraftComplete(league, players = []) {
   }
   if (!players.length) return false;
   const picks = league?.draft?.picks ?? [];
-  const teamCount = league?.teams?.length || league?.draft?.order?.length || 30;
+  const teamCount = league?.teams?.length || league?.draft?.order?.length || league?.config?.teamCount || 30;
   const targetPicks = Math.min(players.length, Math.max(1, teamCount) * 30);
   const draftedIds = new Set(picks.map((pick) => pick.playerId));
   const validDraftedCount = players.filter((player) => draftedIds.has(player.id)).length;
@@ -34,10 +34,11 @@ export function isDraftComplete(league, players = []) {
 }
 
 export function buildSchedule(teams, startDate = SEASON_START, season = '2026/27') {
-  if (!Array.isArray(teams) || teams.length !== 30 || new Set(teams.map((team) => team.id)).size !== 30) return [];
+  if (!Array.isArray(teams) || teams.length < 4 || teams.length % 2 !== 0) return [];
+  const teamIds = teams.map((team) => team?.id).filter(Boolean);
+  if (teamIds.length !== teams.length || new Set(teamIds).size !== teams.length) return [];
   if (!isValidIsoDate(startDate)) return [];
-  // Standard Berger tables for N=30 (M=29): guarantees every club alternates H/A cleanly (max 2 consecutive H or A)
-  const teamIds = teams.map((team) => team.id);
+  // Standard Berger tables for any even N >= 4 (M = N - 1): guarantees every club alternates H/A cleanly (max 2 consecutive H or A)
   const n = teamIds.length;
   const m = n - 1;
   const half = n / 2;
@@ -60,7 +61,7 @@ export function buildSchedule(teams, startDate = SEASON_START, season = '2026/27
       awayId: pair0Away,
       status: 'scheduled',
     });
-    // Remaining pairs: Berger stride +15 flips every ring team between a-side (Home) and b-side (Away) each round (max streak = 2)
+    // Remaining pairs: Berger stride +half flips every ring team between a-side (Home) and b-side (Away) each round (max streak = 2)
     for (let k = 1; k < half; k += 1) {
       const homeId = ring[(startIdx + k) % m];
       const awayId = ring[(startIdx + m - k) % m];
@@ -75,7 +76,7 @@ export function buildSchedule(teams, startDate = SEASON_START, season = '2026/27
     }
   }
   const secondLeg = firstLeg.map((fixture) => {
-    const round = fixture.round + 29;
+    const round = fixture.round + m;
     const homeId = fixture.awayId;
     const awayId = fixture.homeId;
     return { id: `${season}-r${round}-${homeId}-${awayId}`, round, date: addDays(startDate, (round - 1) * 4), homeId, awayId, status: 'scheduled' };
@@ -84,7 +85,9 @@ export function buildSchedule(teams, startDate = SEASON_START, season = '2026/27
 }
 
 export function ensureCalendar(league, startDate = SEASON_START) {
-  if (!league || league.teams?.length !== 30) return { error: 'Für den Kalender werden genau 30 Teams benötigt.' };
+  if (!league || !Array.isArray(league.teams) || league.teams.length < 4 || league.teams.length % 2 !== 0) {
+    return { error: 'Für den Kalender wird eine gerade Teamanzahl (mindestens 4 Teams) benötigt.' };
+  }
   if (Array.isArray(league.schedule) && league.schedule.length) {
     if (league.currentHour === undefined || league.currentHour === null) {
       return {
