@@ -7,6 +7,8 @@ node_modules/
 runtime-data/
 launcher/squad-packs/quickmatch-backup/
 .tmp-career-*/
+.tmp-launcher-*/
+.tmp-quickmatch-launcher-*/
 
 # AI Studio prompt pastes are not app assets
 public/assets/aistudio/Paste_*
