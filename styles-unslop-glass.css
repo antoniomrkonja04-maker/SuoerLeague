@@ -5544,9 +5544,9 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
 
 .bid-hud-title {
   margin: 2px 0 0 !important;
-  font-family: var(--font-panchang) !important;
+  font-family: 'Panchang', 'Clash Display', sans-serif !important;
   font-size: clamp(1.05rem, 1.45vw, 1.38rem) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   letter-spacing: 0.02em !important;
   line-height: 1.2 !important;
   color: #ffffff;
@@ -5673,7 +5673,7 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
 
 .bid-panel-title {
   margin: 0 !important;
-  font-family: var(--font-panchang) !important;
+  font-family: 'Panchang', 'Clash Display', sans-serif !important;
   font-size: 1.02rem !important;
   font-weight: 500 !important;
   letter-spacing: 0.03em !important;
@@ -5898,9 +5898,10 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
 
 .bid-player-row-meta strong,
 .bid-player-name {
-  font-family: var(--font-panchang) !important;
+  font-family: 'Panchang', 'Clash Display', sans-serif !important;
   font-size: 0.84rem !important;
-  font-weight: 400 !important;
+  font-weight: 500 !important;
+  font-variation-settings: 'wght' 380;
   letter-spacing: 0.02em;
   color: #f8fafc;
   white-space: nowrap;
@@ -6038,9 +6039,10 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
 
 .bid-offer-name {
   margin: 0 !important;
-  font-family: var(--font-panchang) !important;
+  font-family: 'Panchang', 'Clash Display', sans-serif !important;
   font-size: 1.06rem !important;
-  font-weight: 400 !important;
+  font-weight: 500 !important;
+  font-variation-settings: 'wght' 420;
   letter-spacing: 0.025em !important;
   color: #ffffff !important;
 }
