@@ -108,6 +108,7 @@ function renderLobbyAndTeamSelectStep({
   league,
   authState,
   networkInfo = null,
+  tunnelStarting = false,
   isHost,
   pendingTeamId = '',
   editingBranding = false,
@@ -123,11 +124,16 @@ function renderLobbyAndTeamSelectStep({
   const modeLabel = cfg.acquisitionMode === 'bidding' ? 'Bidding War' : 'Snake Draft';
 
   const inviteCode = league?.onlineLobby?.networkRoomName || 'SUPER-LEAGUE-26';
-  const primaryUrl = networkInfo?.tunnel?.publicUrl
-    || networkInfo?.primary?.url
-    || (typeof window !== 'undefined' ? window.location.origin : '');
-  const shareUrl = primaryUrl ? `${String(primaryUrl).replace(/\/$/, '')}/?join=${encodeURIComponent(inviteCode)}` : '';
-  const tunnelStatus = networkInfo?.tunnel?.status || 'idle';
+  const tunnel = networkInfo?.tunnel || {};
+  const tunnelStatus = String(tunnel.status || 'idle');
+  const publicBaseUrl = String(tunnel.publicUrl || '').replace(/\/+$/, '');
+  const isTunnelOnline = Boolean((tunnelStatus === 'online' || tunnelStatus === 'running') && publicBaseUrl);
+  const isTunnelStarting = Boolean(tunnelStarting || tunnelStatus === 'starting');
+  const publicJoinUrl = publicBaseUrl ? `${publicBaseUrl}/?join=${encodeURIComponent(inviteCode)}` : '';
+  const fallbackBaseUrl = String(
+    networkInfo?.primary?.url || (typeof window !== 'undefined' ? window.location.origin : ''),
+  ).replace(/\/+$/, '');
+  const shareUrl = publicJoinUrl || (fallbackBaseUrl ? `${fallbackBaseUrl}/?join=${encodeURIComponent(inviteCode)}` : '');
 
   const accId = String(authState?.account?.id || '').trim();
   const accUser = String(authState?.account?.username || '').trim().toLowerCase();
@@ -185,16 +191,41 @@ function renderLobbyAndTeamSelectStep({
             <strong class="rb-shiny-text" data-testid="wizard-invite-code">${esc(inviteCode)}</strong>
           </div>
           <div class="sl-wiz-invite-compact-btns">
-            <button type="button" class="button light small" data-action="copy-invite-code" data-code="${esc(inviteCode)}">Code</button>
-            ${shareUrl ? `<button type="button" class="button light small" data-action="copy-invite-link" data-url="${esc(shareUrl)}">Link</button>` : ''}
-            ${isHost ? `
-              <button type="button" class="button light small" data-action="start-online-tunnel" ${tunnelStatus === 'starting' || tunnelStatus === 'running' ? 'disabled' : ''}>
-                ${tunnelStatus === 'running' ? 'Tunnel aktiv' : tunnelStatus === 'starting' ? 'Tunnel…' : 'Online-Tunnel'}
+            <button type="button" class="button light small" data-action="copy-text" data-copy-value="${esc(inviteCode)}" data-copy-label="Einladungs-Code">Code</button>
+            ${shareUrl ? `<button type="button" class="button light small" data-action="copy-text" data-copy-value="${esc(shareUrl)}" data-copy-label="Beitritts-Link">Link</button>` : ''}
+            ${isHost ? (isTunnelOnline ? `
+              <button type="button" class="button light small" data-action="stop-online-tunnel">Tunnel stoppen</button>
+            ` : `
+              <button type="button" class="button light small" data-action="start-online-tunnel" ${isTunnelStarting ? 'disabled' : ''}>
+                ${isTunnelStarting ? 'Starte Tunnel…' : 'Online-Tunnel'}
               </button>
-            ` : ''}
+            `) : ''}
           </div>
         </div>
       </header>
+
+      ${isTunnelOnline ? `
+        <div class="sl-wiz-tunnel-bar is-live" data-testid="wizard-tunnel-link-bar">
+          <div class="sl-wiz-tunnel-meta">
+            <span class="sl-wiz-tunnel-badge">ONLINE-TUNNEL LIVE</span>
+            <code class="sl-wiz-tunnel-url" data-testid="wizard-tunnel-url">${esc(publicJoinUrl)}</code>
+          </div>
+          <div class="sl-wiz-tunnel-actions">
+            <button type="button" class="button primary small" data-action="copy-text" data-copy-value="${esc(publicJoinUrl)}" data-copy-label="Direktlink mit Code">Direktlink kopieren</button>
+            <button type="button" class="button light small" data-action="copy-text" data-copy-value="${esc(publicBaseUrl)}" data-copy-label="Server-Link">Server-Link</button>
+          </div>
+        </div>
+      ` : isTunnelStarting ? `
+        <div class="sl-wiz-tunnel-bar is-starting" data-testid="wizard-tunnel-link-bar">
+          <span class="sl-wiz-tunnel-badge">TUNNEL STARTET</span>
+          <span>Öffne verschlüsselten HTTPS-Tunnel — dein öffentlicher Einladungs-Link erscheint gleich hier…</span>
+        </div>
+      ` : tunnel?.lastError ? `
+        <div class="sl-wiz-tunnel-bar is-error" data-testid="wizard-tunnel-link-bar">
+          <span class="sl-wiz-tunnel-badge">HINWEIS</span>
+          <span>${esc(tunnel.lastError)}</span>
+        </div>
+      ` : ''}
 
       ${error ? `<div class="sl-wiz-error-banner" role="alert">${esc(error)}</div>` : ''}
 
@@ -491,6 +522,7 @@ export function renderFullscreenSetupWizard({
   league = null,
   authState = {},
   networkInfo = null,
+  tunnelStarting = false,
   pendingTeamId = '',
   editingBranding = false,
   brandingDraft = null,
@@ -514,6 +546,7 @@ export function renderFullscreenSetupWizard({
       league,
       authState,
       networkInfo,
+      tunnelStarting,
       isHost,
       pendingTeamId,
       editingBranding,

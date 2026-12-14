@@ -6434,3 +6434,79 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
     transition: none !important;
   }
 }
+
+
+/* Setup Wizard Live Online-Tunnel Link Bar */
+.sl-wiz-tunnel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 15px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  font-size: 0.86rem;
+  color: #e2e8f0;
+}
+
+.sl-wiz-tunnel-bar.is-starting {
+  background: rgba(226, 192, 124, 0.1);
+  border-color: rgba(226, 192, 124, 0.36);
+}
+
+.sl-wiz-tunnel-bar.is-error {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.38);
+  color: #fecaca;
+}
+
+.sl-wiz-tunnel-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sl-wiz-tunnel-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.22);
+  color: #6ee7b7;
+  flex-shrink: 0;
+}
+
+.sl-wiz-tunnel-bar.is-starting .sl-wiz-tunnel-badge {
+  background: rgba(226, 192, 124, 0.22);
+  color: #fde68a;
+}
+
+.sl-wiz-tunnel-bar.is-error .sl-wiz-tunnel-badge {
+  background: rgba(239, 68, 68, 0.24);
+  color: #fca5a5;
+}
+
+.sl-wiz-tunnel-url {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(4, 9, 20, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  word-break: break-all;
+  user-select: all;
+}
+
+.sl-wiz-tunnel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

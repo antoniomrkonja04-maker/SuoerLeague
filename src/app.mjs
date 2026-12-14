@@ -4153,6 +4153,7 @@ function renderSetupWizardScreen() {
     league: state.league,
     authState,
     networkInfo: onlineNetworkInfo,
+    tunnelStarting: onlineTunnelActionInFlight,
     pendingTeamId: setupWizardPendingTeamId,
     editingBranding: setupWizardEditingBranding,
     brandingDraft: setupWizardBrandingDraft,
@@ -6718,6 +6719,10 @@ document.addEventListener('click', async (event) => {
           render();
           toast(data?.error || 'Internet-Lobby konnte nicht gestartet werden.');
           return;
+        }
+        if (data?.tunnel) {
+          onlineNetworkInfo = { ...(onlineNetworkInfo || {}), tunnel: data.tunnel };
+          render();
         }
         fetchOnlineNetworkInfo({ silent: true, forceRender: true }).then(() => {
           render();
