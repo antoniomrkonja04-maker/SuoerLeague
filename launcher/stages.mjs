@@ -192,8 +192,8 @@ export function createStageRunner(ctx = {}) {
       }
       return state.results;
     },
-    async runUpdate() {
-      return runUpdate(repoDir, {});
+    async runUpdate(opts = {}) {
+      return runUpdate(repoDir, opts);
     },
   };
 }

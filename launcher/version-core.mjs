@@ -85,19 +85,34 @@ export async function checkRemoteVersion(repoDir, { execImpl, fetchFirst = true 
  * Guarded auto-update: fast-forward pull only, then npm install when the
  * lockfile changed. Refuses to run on dirty worktrees to avoid clobbering.
  */
-export async function runUpdate(repoDir, { execImpl, npmExecImpl, timeoutMs = 120000 } = {}) {
+export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = false, timeoutMs = 120000 } = {}) {
   if (!repoDir || typeof repoDir !== 'string') {
     return { ok: false, reason: 'no-repo' };
   }
-  const status = await runGit(repoDir, ['status', '--porcelain'], execImpl);
+  const statusArgs = autoStash
+    ? ['status', '--porcelain', '--untracked-files=no']
+    : ['status', '--porcelain'];
+  const status = await runGit(repoDir, statusArgs, execImpl);
+  let stashed = false;
   if (status.ok && status.stdout.trim()) {
-    return { ok: false, reason: 'dirty', error: 'Lokale Änderungen vorhanden — Update verweigert.' };
+    if (!autoStash) {
+      return { ok: false, reason: 'dirty', error: 'Lokale Änderungen vorhanden — Update verweigert.' };
+    }
+    const stashRes = await runGit(repoDir, ['stash', 'push', '-m', 'sl-launcher-auto-update'], execImpl);
+    if (!stashRes.ok) {
+      return { ok: false, reason: 'dirty', error: `Lokale Änderungen konnten nicht gesichert werden: ${stashRes.error}` };
+    }
+    stashed = true;
   }
 
   const lockBefore = await runGit(repoDir, ['rev-parse', 'HEAD:package-lock.json'], execImpl);
   const pull = await runGit(repoDir, ['pull', '--ff-only', 'origin', 'main'], execImpl);
   if (!pull.ok) {
+    if (stashed) await runGit(repoDir, ['stash', 'pop'], execImpl);
     return { ok: false, reason: 'pull-failed', error: pull.error };
+  }
+  if (stashed) {
+    await runGit(repoDir, ['stash', 'pop'], execImpl);
   }
 
   let lockChanged = false;
@@ -105,12 +120,14 @@ export async function runUpdate(repoDir, { execImpl, npmExecImpl, timeoutMs = 12
   const lockAfter = await runGit(repoDir, ['rev-parse', 'HEAD:package-lock.json'], execImpl);
   if (lockBefore.ok && lockAfter.ok && lockBefore.stdout !== lockAfter.stdout) {
     lockChanged = true;
+    const npmBin = npmExecImpl ? 'npm' : (process.platform === 'win32' ? 'npm.cmd' : 'npm');
     const npmExec = npmExecImpl || ((file, argv, options) => execFileAsync(file, argv, options));
     try {
-      const { stdout } = await npmExec('npm', ['install', '--no-audit', '--no-fund'], {
+      const { stdout } = await npmExec(npmBin, ['install', '--no-audit', '--no-fund'], {
         cwd: repoDir,
         timeout: timeoutMs,
         windowsHide: true,
+        ...(npmExecImpl ? {} : { shell: process.platform === 'win32' }),
       });
       npmResult = { ok: true, output: String(stdout || '').slice(-400) };
     } catch (error) {

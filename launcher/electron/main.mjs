@@ -108,13 +108,17 @@ function dataDir() {
   return path.join(userDataDir, 'runtime-data');
 }
 
-async function startWebappServerInProcess(_repoDir, webappUrl) {
+async function startWebappServerInProcess(repoDir, webappUrl) {
   try {
     await mkdir(dataDir(), { recursive: true });
-    // Bundled career-server derives defaultRoot from its module dir — inside
-    // the bundle that is launcher/dist-bundle, NOT the asar root. Pin it.
+    // Prefer live repoDir when present (so git pull updates take effect immediately),
+    // otherwise fall back to the self-contained packaged root.
+    const packagedRoot = path.resolve(path.dirname(currentModulePath), '..', '..');
+    const serverRoot = repoDir && existsSync(path.join(repoDir, 'index.html'))
+      ? repoDir
+      : packagedRoot;
     const server = createCareerServer({
-      root: path.resolve(path.dirname(currentModulePath), '..', '..'),
+      root: serverRoot,
       statePath: path.join(dataDir(), 'shared-state.json'),
       resultsPath: path.join(dataDir(), 'results-autosave.json'),
       authPath: path.join(dataDir(), 'accounts.json'),
@@ -379,15 +383,23 @@ if (!gotLock) {
     });
 
     ipcMain.handle('launcher:update:run', async () => {
-      const config = await readConfig();
-      const repoDir = resolveRepoDir(config);
-      const result = await (await createStageRunner({ repoDir })).runUpdate();
-      if (result.ok && serverStartedByLauncher) {
-        stopWebappServerInProcess();
-        const restart = await startWebappServerInProcess(repoDir, config.webappUrl || DEFAULT_WEBAPP_URL);
-        return { ...result, restarted: Boolean(restart.ok) };
+      try {
+        const config = await readConfig();
+        const repoDir = resolveRepoDir(config);
+        if (!repoDir) {
+          return { ok: false, reason: 'no-repo', error: 'Kein Git-Repository konfiguriert — öffne die Einstellungen und gib den Repo-Pfad an.' };
+        }
+        const result = await createStageRunner({ repoDir }).runUpdate({ autoStash: true });
+        if (result.ok && serverStartedByLauncher) {
+          stopWebappServerInProcess();
+          const restart = await startWebappServerInProcess(repoDir, config.webappUrl || DEFAULT_WEBAPP_URL);
+          return { ...result, restarted: Boolean(restart.ok) };
+        }
+        return result;
+      } catch (error) {
+        log(`update failed: ${String(error?.message || error)}`);
+        return { ok: false, reason: 'exception', error: String(error?.message || error).slice(0, 180) };
       }
-      return result;
     });
 
     ipcMain.handle('launcher:webapp:open', async () => {
