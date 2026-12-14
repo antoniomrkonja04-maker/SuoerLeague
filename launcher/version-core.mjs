@@ -85,6 +85,23 @@ export async function checkRemoteVersion(repoDir, { execImpl, fetchFirst = true 
  * Guarded auto-update: fast-forward pull only, then npm install when the
  * lockfile changed. Refuses to run on dirty worktrees to avoid clobbering.
  */
+const RUNTIME_GENERATED_PATHS = [
+  'fifa16-broadcast-mod/db-sync/superleague-db-plan.json',
+];
+
+function filterNonRuntimeStatusLines(stdout = '') {
+  return String(stdout || '')
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => {
+      if (!line.trim()) return false;
+      const filePath = line.slice(3).trim().replace(/\\/g, '/');
+      if (filePath.startsWith('.tmp-')) return false;
+      if (RUNTIME_GENERATED_PATHS.some((p) => filePath === p || filePath.endsWith(`/${p}`))) return false;
+      return true;
+    });
+}
+
 export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = false, timeoutMs = 120000 } = {}) {
   if (!repoDir || typeof repoDir !== 'string') {
     return { ok: false, reason: 'no-repo' };
@@ -93,8 +110,10 @@ export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = fa
     ? ['status', '--porcelain', '--untracked-files=no']
     : ['status', '--porcelain'];
   const status = await runGit(repoDir, statusArgs, execImpl);
+  const allDirtyLines = status.ok ? String(status.stdout || '').split(/\r?\n/).filter((l) => l.trim()) : [];
+  const realDirtyLines = filterNonRuntimeStatusLines(status.ok ? status.stdout : '');
   let stashed = false;
-  if (status.ok && status.stdout.trim()) {
+  if (realDirtyLines.length > 0) {
     if (!autoStash) {
       return { ok: false, reason: 'dirty', error: 'Lokale Änderungen vorhanden — Update verweigert.' };
     }
@@ -103,6 +122,9 @@ export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = fa
       return { ok: false, reason: 'dirty', error: `Lokale Änderungen konnten nicht gesichert werden: ${stashRes.error}` };
     }
     stashed = true;
+  } else if (allDirtyLines.length > 0) {
+    // Only runtime-generated files (like superleague-db-plan.json) changed: reset them before ff-only pull
+    await runGit(repoDir, ['checkout', '--', ...RUNTIME_GENERATED_PATHS], execImpl);
   }
 
   const lockBefore = await runGit(repoDir, ['rev-parse', 'HEAD:package-lock.json'], execImpl);
