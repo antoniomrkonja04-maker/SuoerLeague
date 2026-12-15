@@ -12,7 +12,13 @@ import {
   updateCareerSettings,
 } from './career-phase-core.mjs';
 import { renderFullscreenSetupWizard } from './setup-wizard-view.mjs';
-import { mountDropdownMenus, mountReactBitsFx, updateOdometerCounter } from './react-bits-fx.mjs';
+import {
+  mountDropdownMenus,
+  mountLiquidGlassSignIn,
+  mountReactBitsFx,
+  renderLgsRollText,
+  updateOdometerCounter,
+} from './react-bits-fx.mjs';
 import {
   evaluateContractDemand,
   evaluatePreseasonBiddingDay,
@@ -760,31 +766,39 @@ function renderTitleJoinWizard(league, hasSavedLeague) {
 
   if (effectiveStep === 1) {
     const isReg = joinWizardAuthTab !== 'login';
+    const ctaText = joinWizardBusy ? 'BITTE WARTEN…' : (isReg ? 'KONTO ERSTELLEN & WEITER' : 'ANMELDEN & WEITER');
     bodyHtml = `
-      <div class="sl-wiz-tabs" role="tablist">
-        <button type="button" class="sl-wiz-tab ${isReg ? 'is-active' : ''}" data-action="switch-wizard-auth-tab" data-tab="register">Neues Konto erstellen</button>
-        <button type="button" class="sl-wiz-tab ${!isReg ? 'is-active' : ''}" data-action="switch-wizard-auth-tab" data-tab="login">Anmelden</button>
-      </div>
-      <p class="sl-wiz-sub">${isReg
-        ? 'Erstelle dein persönliches Manager-Konto. Dein Verein & Club-Logo bleiben dauerhaft an dein Konto gebunden.'
+      <p class="lgs__brand"><span aria-hidden="true" class="lgs__logo"></span>SUPER LEAGUE · MANAGER-KONTO</p>
+      <h4 class="lgs__title">${isReg ? 'Neues Konto erstellen' : 'Anmelden'}</h4>
+      <p class="lgs__sub">${isReg
+        ? 'Erstelle dein persönliches Manager-Konto. Dein Verein &amp; Club-Logo bleiben dauerhaft an dein Konto gebunden.'
         : 'Melde dich mit deinem bestehenden Manager-Konto an, um direkt zu deinem Verein zurückzukehren.'}</p>
-      <form id="wizard-auth-form" class="sl-wiz-form" data-mode="${isReg ? 'register' : 'login'}">
-        <div class="sl-join-field">
-          <label for="wiz-username">Benutzername</label>
-          <input id="wiz-username" name="username" type="text" placeholder="z. B. Lukas" minlength="3" maxlength="24" autocomplete="username" required>
-        </div>
-        <div class="sl-join-field">
-          <label for="wiz-password">Passwort</label>
-          <input id="wiz-password" name="password" type="password" placeholder="Mindestens 4 Zeichen" minlength="4" maxlength="72" autocomplete="${isReg ? 'new-password' : 'current-password'}" required>
-        </div>
-        ${isReg ? `
-          <div class="sl-join-field">
-            <label for="wiz-password-confirm">Passwort wiederholen</label>
-            <input id="wiz-password-confirm" name="passwordConfirm" type="password" placeholder="Passwort bestätigen" minlength="4" maxlength="72" autocomplete="new-password" required>
+
+      <div class="lgs__modes" role="radiogroup" aria-label="Konto-Modus wählen">
+        <span class="lgs__drop" aria-hidden="true"></span>
+        <button type="button" role="radio" aria-checked="${isReg ? 'true' : 'false'}" class="sl-wiz-tab lgs__mode ${isReg ? 'is-active' : ''}" data-action="switch-wizard-auth-tab" data-tab="register">Neues Konto erstellen</button>
+        <button type="button" role="radio" aria-checked="${!isReg ? 'true' : 'false'}" class="sl-wiz-tab lgs__mode ${!isReg ? 'is-active' : ''}" data-action="switch-wizard-auth-tab" data-tab="login">Anmelden</button>
+      </div>
+
+      <form id="wizard-auth-form" class="sl-wiz-form lgs__form" data-mode="${isReg ? 'register' : 'login'}">
+        <label class="lgs__field" for="wiz-username">
+          <span class="lgs__label">Benutzername</span>
+          <input id="wiz-username" class="lgs__input" name="username" type="text" placeholder="z. B. Lukas" minlength="3" maxlength="24" autocomplete="username" required>
+        </label>
+        <label class="lgs__field" for="wiz-password">
+          <span class="lgs__label">Passwort</span>
+          <input id="wiz-password" class="lgs__input" name="password" type="password" placeholder="Mindestens 4 Zeichen" minlength="4" maxlength="72" autocomplete="${isReg ? 'new-password' : 'current-password'}" required>
+        </label>
+        <div class="lgs__more" data-open="${isReg ? 'true' : 'false'}">
+          <div>
+            <label class="lgs__field" for="wiz-password-confirm">
+              <span class="lgs__label">Passwort wiederholen</span>
+              <input id="wiz-password-confirm" class="lgs__input" name="passwordConfirm" type="password" placeholder="Passwort bestätigen" minlength="4" maxlength="72" autocomplete="new-password" ${isReg ? 'required' : 'disabled tabIndex="-1"'}>
+            </label>
           </div>
-        ` : ''}
-        <button type="submit" class="liquid-glass-btn sl-join-submit" ${joinWizardBusy ? 'disabled' : ''}>
-          <span class="sl-cta-main">${joinWizardBusy ? 'BITTE WARTEN…' : (isReg ? 'KONTO ERSTELLEN &amp; WEITER' : 'ANMELDEN &amp; WEITER')}</span>
+        </div>
+        <button type="submit" class="lgs__submit" ${joinWizardBusy ? 'disabled' : ''}>
+          ${renderLgsRollText(ctaText)}
         </button>
       </form>
     `;
@@ -933,15 +947,26 @@ function renderTitleJoinWizard(league, hasSavedLeague) {
 
   return `
     <div class="sl-wizard-modal-backdrop" role="presentation">
-      <div class="sl-join-drawer sl-online-wizard" role="dialog" aria-modal="true" aria-label="Online-Setup und Beitritt" data-testid="online-join-wizard">
-        <div class="sl-join-drawer-head">
-          <h3>Online-Setup · Konto &amp; Einladungs-Code</h3>
-          ${canCloseDrawer ? '<button type="button" class="sl-join-close" data-action="close-title-join" aria-label="Schließen">×</button>' : ''}
+      <div class="lgs lgs--dusk sl-online-wizard-shell" role="dialog" aria-modal="true" aria-label="Online-Setup und Beitritt" data-testid="online-join-wizard">
+        <div class="lgs__aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="lgs__lines" aria-hidden="true"></div>
+        <div class="sl-join-drawer sl-online-wizard lgs__panel">
+          <svg width="0" height="0" class="lgs__defs" aria-hidden="true">
+            <filter id="sl-wiz-lgs-lens" x="0" y="0" width="460" height="520" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+              <feImage href="" x="0" y="0" width="460" height="520" result="map"/>
+              <feDisplacementMap in="SourceGraphic" in2="map" scale="-56" xChannelSelector="R" yChannelSelector="B"/>
+            </filter>
+          </svg>
+          <span class="lgs__rim" aria-hidden="true"></span>
+          <div class="sl-join-drawer-head">
+            <h3>Online-Setup · Konto &amp; Einladungs-Code</h3>
+            ${canCloseDrawer ? '<button type="button" class="sl-join-close" data-action="close-title-join" aria-label="Schließen">×</button>' : ''}
+          </div>
+          ${stepperHtml}
+          ${inviteHintHtml}
+          ${errorHtml}
+          ${bodyHtml}
         </div>
-        ${stepperHtml}
-        ${inviteHintHtml}
-        ${errorHtml}
-        ${bodyHtml}
       </div>
     </div>
   `;
@@ -1087,6 +1112,8 @@ function renderTitleScreen(force = false) {
     mountCrystalStarball3D(titleBallMount, { variant: 'title' });
     setAllCrystalStarballsButtonOpen(titleJoinModalOpen);
   }
+  mountLiquidGlassSignIn(titleRoot, { stateKey: 'webapp-join-lgs' });
+  mountDropdownMenus(titleRoot);
 }
 function activeManager() {
   if (isLockedOnlineMember() && authState.account?.teamId) {

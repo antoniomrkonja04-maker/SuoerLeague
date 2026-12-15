@@ -556,34 +556,57 @@
     </div>
   </div>
 
-  <!-- Manager Auth Modal -->
+  <!-- Manager Auth Modal (Liquid Glass Sign-in Design) -->
   <div id="auth-modal" class="sl-modal-backdrop" hidden>
-    <div class="sl-modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-      <div class="sl-modal-head">
-        <div>
-          <span class="sl-card-kicker">MANAGER-KONTO</span>
-          <h2 id="auth-modal-title">In Super League anmelden</h2>
+    <div id="auth-lgs-shell" class="lgs lgs--dusk sl-modal-lgs" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="lgs__aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="lgs__lines" aria-hidden="true"></div>
+
+      <div id="auth-lgs-panel" class="lgs__panel">
+        <svg width="0" height="0" class="lgs__defs" aria-hidden="true">
+          <filter id="launcher-lgs-lens" x="0" y="0" width="420" height="460" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+            <feImage id="launcher-lgs-lens-img" href="" x="0" y="0" width="420" height="460" result="map"/>
+            <feDisplacementMap in="SourceGraphic" in2="map" scale="-56" xChannelSelector="R" yChannelSelector="B"/>
+          </filter>
+        </svg>
+        <span class="lgs__rim" aria-hidden="true"></span>
+
+        <div class="lgs__head-row">
+          <div>
+            <p class="lgs__brand"><span aria-hidden="true" class="lgs__logo"></span>SUPER LEAGUE</p>
+            <h2 id="auth-modal-title" class="lgs__title">Anmelden</h2>
+            <p id="auth-modal-sub" class="lgs__sub">Melde dich mit deinem Manager-Konto an.</p>
+          </div>
+          <button type="button" id="btn-close-auth" class="sl-icon-btn" aria-label="Dialog schließen">x</button>
         </div>
-        <button type="button" id="btn-close-auth" class="sl-icon-btn" aria-label="Dialog schließen">x</button>
-      </div>
 
-      <div class="sl-auth-tabs" role="tablist">
-        <button type="button" id="tab-auth-login" class="sl-auth-tab is-active">Anmelden</button>
-        <button type="button" id="tab-auth-register" class="sl-auth-tab">Registrieren</button>
-      </div>
+        <div id="auth-modes-track" class="lgs__modes" role="radiogroup" aria-label="Anmelden oder Registrieren">
+          <span id="auth-modes-drop" class="lgs__drop" aria-hidden="true"></span>
+          <button type="button" id="tab-auth-login" role="radio" aria-checked="true" class="lgs__mode is-active">Anmelden</button>
+          <button type="button" id="tab-auth-register" role="radio" aria-checked="false" class="lgs__mode">Registrieren</button>
+        </div>
 
-      <form id="auth-form" class="sl-auth-form">
-        <label class="sl-field">
-          <span>Manager-Name</span>
-          <input id="auth-username" type="text" required minlength="2" maxlength="32" autocomplete="username" placeholder="z. B. Antonio">
-        </label>
-        <label class="sl-field">
-          <span>Passwort</span>
-          <input id="auth-password" type="password" required minlength="4" maxlength="128" autocomplete="current-password" placeholder="Mindestens 4 Zeichen">
-        </label>
-        <p id="auth-error" class="sl-auth-error" hidden></p>
-        <button type="submit" id="btn-auth-submit" class="sl-cta-gold sl-cta-compact">ANMELDEN</button>
-      </form>
+        <form id="auth-form" class="lgs__form">
+          <label class="lgs__field">
+            <span class="lgs__label">Manager-Name</span>
+            <input id="auth-username" class="lgs__input" type="text" required minlength="2" maxlength="32" autocomplete="username" placeholder="z. B. Antonio">
+          </label>
+          <label class="lgs__field">
+            <span class="lgs__label">Passwort</span>
+            <input id="auth-password" class="lgs__input" type="password" required minlength="4" maxlength="128" autocomplete="current-password" placeholder="Mindestens 4 Zeichen">
+          </label>
+          <div id="auth-confirm-wrap" class="lgs__more">
+            <div>
+              <label class="lgs__field">
+                <span class="lgs__label">Passwort wiederholen</span>
+                <input id="auth-password-confirm" class="lgs__input" type="password" minlength="4" maxlength="128" autocomplete="new-password" placeholder="Passwort bestätigen" disabled tabIndex="-1">
+              </label>
+            </div>
+          </div>
+          <p id="auth-error" class="lgs__error" hidden></p>
+          <button type="submit" id="btn-auth-submit" class="lgs__submit">Anmelden</button>
+        </form>
+      </div>
     </div>
   </div>
 

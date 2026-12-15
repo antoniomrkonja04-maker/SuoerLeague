@@ -198,6 +198,7 @@ test('Unified Epic Launcher UI exposes all 5 views, auth modal, match controls, 
   }
   assert.ok(html.includes('id="webapp-viewport"'), 'Missing embedded webapp viewport');
   assert.ok(html.includes('id="auth-modal"'), 'Missing manager login modal');
+  assert.ok(html.includes('lgs__panel') && html.includes('lgs__drop'), 'Missing Liquid Glass Sign-in panel & spring droplet');
   assert.ok(html.includes('id="btn-match-launch"'), 'Missing match launch CTA');
   assert.ok(html.includes('sl-switch'), 'Missing custom switch UI');
   assert.ok(css.includes('.rb-dd-menu'), 'Missing Glass Blur DropdownMenu styles');

@@ -545,6 +545,123 @@ export function ensureGlobalDropdownObserver() {
   globalDropdownObserver.observe(document.body, { childList: true, subtree: true });
 }
 
+// ---------------------------------------------------------------------------
+// Liquid Glass Sign-in FX (21st.dev LiquidGlassSignIn visual parity)
+// ---------------------------------------------------------------------------
+const lgsLastDropState = new Map();
+
+export function renderLgsRollText(label = '') {
+  const chars = Array.from(String(label ?? ''));
+  const spans = chars
+    .map((ch, idx) => `<span style="--i:${idx}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`)
+    .join('');
+  return `<span class="lgs__roll" aria-hidden="true">${spans}</span><span class="sr-only">${esc(label)}</span>`;
+}
+
+function buildLensDisplacementMap(w, h, bezel = 20) {
+  const r = 30;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="x" x1="0" x2="1"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#000"/></linearGradient><linearGradient id="y" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00f"/><stop offset="1" stop-color="#000"/></linearGradient><filter id="b"><feGaussianBlur stdDeviation="${(bezel / 2.4).toFixed(2)}"/></filter></defs><rect width="${w}" height="${h}" fill="#000"/><rect width="${w}" height="${h}" rx="${r}" fill="url(#x)"/><rect width="${w}" height="${h}" rx="${r}" fill="url(#y)" style="mix-blend-mode:difference"/><rect x="${bezel}" y="${bezel}" width="${Math.max(1, w - bezel * 2)}" height="${Math.max(1, h - bezel * 2)}" rx="${r - 8}" fill="#808080" filter="url(#b)"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+export function mountLiquidGlassSignIn(container, { stateKey = 'webapp-lgs' } = {}) {
+  if (!container || typeof window === 'undefined' || typeof container.querySelectorAll !== 'function') {
+    return () => {};
+  }
+  const panels = Array.from(container.querySelectorAll('.lgs__panel'));
+  const cleanups = [];
+  const reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const canRefract = typeof CSS !== 'undefined'
+    && CSS.supports('backdrop-filter', 'url(#x) blur(1px)')
+    && /Chrome\//.test(navigator.userAgent)
+    && !/Edg\/|OPR\//.test(navigator.userAgent);
+
+  for (const panel of panels) {
+    // 1. Pointer rim light (--mx / --my)
+    const onMove = (ev) => {
+      const r = panel.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      panel.style.setProperty('--mx', `${(((ev.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+      panel.style.setProperty('--my', `${(((ev.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+    };
+    panel.addEventListener('pointermove', onMove, { passive: true });
+    cleanups.push(() => panel.removeEventListener('pointermove', onMove));
+
+    // 2. Chromium SVG lens refraction rim
+    if (canRefract && typeof ResizeObserver !== 'undefined') {
+      const svgFilter = panel.querySelector('.lgs__defs filter');
+      const feImg = svgFilter?.querySelector('feImage');
+      if (svgFilter && feImg && svgFilter.id) {
+        const applySize = () => {
+          const w = Math.round(panel.offsetWidth);
+          const h = Math.round(panel.offsetHeight);
+          if (w < 40 || h < 40) return;
+          svgFilter.setAttribute('width', String(w));
+          svgFilter.setAttribute('height', String(h));
+          feImg.setAttribute('width', String(w));
+          feImg.setAttribute('height', String(h));
+          feImg.setAttribute('href', buildLensDisplacementMap(w, h));
+          panel.style.backdropFilter = `url(#${svgFilter.id}) blur(2px) saturate(1.6) brightness(1.04)`;
+        };
+        applySize();
+        const ro = new ResizeObserver(applySize);
+        ro.observe(panel);
+        cleanups.push(() => ro.disconnect());
+      }
+    }
+
+    // 3. Spring-animated glass droplet inside .lgs__modes
+    const track = panel.querySelector('.lgs__modes');
+    const drop = track?.querySelector('.lgs__drop');
+    const buttons = track ? Array.from(track.querySelectorAll('.lgs__mode')) : [];
+    const activeBtn = buttons.find((b) => b.classList.contains('is-active') || b.getAttribute('aria-checked') === 'true') || buttons[0];
+    if (track && drop && activeBtn) {
+      const tx = activeBtn.offsetLeft;
+      const tw = activeBtn.offsetWidth;
+      const prev = lgsLastDropState.get(stateKey);
+      if (reduced || !prev || (Math.abs(prev.x - tx) < 1 && Math.abs(prev.w - tw) < 1)) {
+        drop.style.width = `${tw}px`;
+        drop.style.transform = `translateX(${tx}px) scale(1, 1)`;
+        lgsLastDropState.set(stateKey, { x: tx, w: tw });
+      } else {
+        const s = { x: prev.x, w: prev.w, vx: 0, tx, tw, raf: 0 };
+        const paint = () => {
+          const v = Math.abs(s.vx);
+          drop.style.width = `${s.w.toFixed(2)}px`;
+          drop.style.transform = `translateX(${s.x.toFixed(2)}px) scale(${(1 + Math.min(0.22, v / 2600)).toFixed(3)}, ${(1 - Math.min(0.12, v / 4200)).toFixed(3)})`;
+        };
+        paint();
+        let last = performance.now();
+        const tick = (now) => {
+          const dt = Math.min(0.032, (now - last) / 1000);
+          last = now;
+          s.vx += (-(s.x - s.tx) * 480 - s.vx * 28) * dt;
+          s.x += s.vx * dt;
+          s.w += (s.tw - s.w) * Math.min(1, dt * 14);
+          paint();
+          lgsLastDropState.set(stateKey, { x: s.x, w: s.w });
+          if (Math.abs(s.x - s.tx) < 0.25 && Math.abs(s.vx) < 2) {
+            drop.style.width = `${s.tw}px`;
+            drop.style.transform = `translateX(${s.tx}px) scale(1, 1)`;
+            lgsLastDropState.set(stateKey, { x: s.tx, w: s.tw });
+            s.raf = 0;
+            return;
+          }
+          s.raf = requestAnimationFrame(tick);
+        };
+        s.raf = requestAnimationFrame(tick);
+        cleanups.push(() => { if (s.raf) cancelAnimationFrame(s.raf); });
+      }
+    }
+  }
+
+  return () => {
+    for (const fn of cleanups) {
+      try { fn(); } catch { /* ignore */ }
+    }
+  };
+}
+
 if (typeof document !== 'undefined') {
   queueMicrotask(() => {
     if (document.body) {

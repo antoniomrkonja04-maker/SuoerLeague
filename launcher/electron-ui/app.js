@@ -181,13 +181,19 @@
     settingsStatus: $('settings-status'),
 
     authModal: $('auth-modal'),
+    authLgsPanel: $('auth-lgs-panel'),
     authModalTitle: $('auth-modal-title'),
+    authModalSub: $('auth-modal-sub'),
     btnCloseAuth: $('btn-close-auth'),
+    authModesTrack: $('auth-modes-track'),
+    authModesDrop: $('auth-modes-drop'),
     tabAuthLogin: $('tab-auth-login'),
     tabAuthRegister: $('tab-auth-register'),
     authForm: $('auth-form'),
     authUsername: $('auth-username'),
     authPassword: $('auth-password'),
+    authConfirmWrap: $('auth-confirm-wrap'),
+    authPasswordConfirm: $('auth-password-confirm'),
     authError: $('auth-error'),
     btnAuthSubmit: $('btn-auth-submit'),
 
@@ -338,19 +344,98 @@
     }
   }
 
-  function setAuthMode(mode) {
-    state.authMode = mode === 'register' ? 'register' : 'login';
-    els.tabAuthLogin.classList.toggle('is-active', state.authMode === 'login');
-    els.tabAuthRegister.classList.toggle('is-active', state.authMode === 'register');
-    els.authModalTitle.textContent = state.authMode === 'register' ? 'Neues Manager-Konto' : 'In Super League anmelden';
-    els.btnAuthSubmit.textContent = state.authMode === 'register' ? 'REGISTRIEREN' : 'ANMELDEN';
+  const lgsSpring = { x: 0, w: 0, vx: 0, tx: 0, tw: 0, raf: 0 };
+  let lgsSquishCount = 0;
+
+  function renderBtnRollLabel(text) {
+    const spans = Array.from(String(text || '')).map((ch, i) => {
+      const s = document.createElement('span');
+      s.style.setProperty('--i', String(i));
+      s.textContent = ch === ' ' ? '\u00a0' : ch;
+      return s;
+    });
+    const roll = document.createElement('span');
+    roll.className = 'lgs__roll';
+    roll.append(...spans);
+    els.btnAuthSubmit.replaceChildren(roll);
+  }
+
+  function aimAuthDroplet(jump = false) {
+    const targetBtn = state.authMode === 'register' ? els.tabAuthRegister : els.tabAuthLogin;
+    const drop = els.authModesDrop;
+    if (!targetBtn || !drop) return;
+    lgsSpring.tx = targetBtn.offsetLeft;
+    lgsSpring.tw = targetBtn.offsetWidth;
+    if (jump || lgsSpring.tw <= 0) {
+      lgsSpring.x = lgsSpring.tx;
+      lgsSpring.w = lgsSpring.tw;
+      lgsSpring.vx = 0;
+      drop.style.width = `${lgsSpring.w}px`;
+      drop.style.transform = `translateX(${lgsSpring.x}px)`;
+      return;
+    }
+    if (lgsSpring.raf) return;
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.032, (now - last) / 1000);
+      last = now;
+      lgsSpring.vx += (-(lgsSpring.x - lgsSpring.tx) * 480 - lgsSpring.vx * 28) * dt;
+      lgsSpring.x += lgsSpring.vx * dt;
+      lgsSpring.w += (lgsSpring.tw - lgsSpring.w) * Math.min(1, dt * 14);
+      const v = Math.abs(lgsSpring.vx);
+      drop.style.width = `${lgsSpring.w.toFixed(2)}px`;
+      drop.style.transform = `translateX(${lgsSpring.x.toFixed(2)}px) scale(${(1 + Math.min(0.22, v / 2600)).toFixed(3)}, ${(1 - Math.min(0.12, v / 4200)).toFixed(3)})`;
+      if (Math.abs(lgsSpring.x - lgsSpring.tx) < 0.25 && Math.abs(lgsSpring.vx) < 2) {
+        lgsSpring.x = lgsSpring.tx;
+        lgsSpring.w = lgsSpring.tw;
+        lgsSpring.vx = 0;
+        drop.style.width = `${lgsSpring.tw}px`;
+        drop.style.transform = `translateX(${lgsSpring.tx}px) scale(1, 1)`;
+        lgsSpring.raf = 0;
+        return;
+      }
+      lgsSpring.raf = requestAnimationFrame(tick);
+    };
+    lgsSpring.raf = requestAnimationFrame(tick);
+  }
+
+  els.authLgsPanel?.addEventListener('pointermove', (ev) => {
+    const r = els.authLgsPanel.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    els.authLgsPanel.style.setProperty('--mx', `${(((ev.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+    els.authLgsPanel.style.setProperty('--my', `${(((ev.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+  }, { passive: true });
+
+  function setAuthMode(mode, { jump = false } = {}) {
+    const isReg = mode === 'register';
+    state.authMode = isReg ? 'register' : 'login';
+    els.tabAuthLogin.classList.toggle('is-active', !isReg);
+    els.tabAuthRegister.classList.toggle('is-active', isReg);
+    els.tabAuthLogin.setAttribute('aria-checked', String(!isReg));
+    els.tabAuthRegister.setAttribute('aria-checked', String(isReg));
+    els.authModalTitle.textContent = isReg ? 'Neues Manager-Konto' : 'Anmelden';
+    if (els.authModalSub) {
+      els.authModalSub.textContent = isReg
+        ? 'Erstelle dein Manager-Konto für alle Online-Ligen.'
+        : 'Melde dich mit deinem Manager-Konto an.';
+    }
+    if (els.authConfirmWrap && els.authPasswordConfirm) {
+      els.authConfirmWrap.dataset.open = isReg ? 'true' : 'false';
+      els.authPasswordConfirm.disabled = !isReg;
+      els.authPasswordConfirm.required = isReg;
+      els.authPasswordConfirm.tabIndex = isReg ? 0 : -1;
+      if (!isReg) els.authPasswordConfirm.value = '';
+    }
+    els.authPassword.setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+    renderBtnRollLabel(isReg ? 'Registrieren' : 'Anmelden');
     els.authError.hidden = true;
+    requestAnimationFrame(() => aimAuthDroplet(jump));
   }
 
   function openAuthModal(mode = 'login') {
-    setAuthMode(mode);
     els.authModal.hidden = false;
     syncWebappViewBounds(false);
+    setAuthMode(mode, { jump: true });
     els.authUsername.focus();
   }
 
@@ -367,9 +452,15 @@
   els.authForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     els.authError.hidden = true;
-    els.btnAuthSubmit.disabled = true;
     const username = els.authUsername.value.trim();
     const password = els.authPassword.value;
+    if (state.authMode === 'register' && els.authPasswordConfirm && password !== els.authPasswordConfirm.value) {
+      els.authError.textContent = 'Die beiden Passwörter stimmen nicht überein.';
+      els.authError.hidden = false;
+      return;
+    }
+    els.btnAuthSubmit.disabled = true;
+    renderBtnRollLabel(state.authMode === 'register' ? 'Erstelle Konto…' : 'Melde an…');
     try {
       const res = state.authMode === 'register'
         ? await api.authRegister(username, password)
@@ -378,15 +469,20 @@
         els.authError.textContent = res?.error || 'Anmeldung fehlgeschlagen.';
         els.authError.hidden = false;
       } else {
+        lgsSquishCount += 1;
+        if (els.authLgsPanel) els.authLgsPanel.dataset.squish = lgsSquishCount % 2 ? 'a' : 'b';
         await refreshAuthMe();
-        closeAuthModal();
-        showToast(`Willkommen, @${username}! Sitzung mit Karriere synchronisiert.`, 'ok');
+        window.setTimeout(() => {
+          closeAuthModal();
+          showToast(`Willkommen, @${username}! Sitzung mit Karriere synchronisiert.`, 'ok');
+        }, 340);
       }
     } catch (err) {
       els.authError.textContent = String(err?.message || err || 'Fehler');
       els.authError.hidden = false;
     } finally {
       els.btnAuthSubmit.disabled = false;
+      renderBtnRollLabel(state.authMode === 'register' ? 'Registrieren' : 'Anmelden');
     }
   });
 
