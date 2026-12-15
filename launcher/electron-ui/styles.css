@@ -184,33 +184,21 @@ body {
 .sl-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 6px 8px 14px;
+  padding: 6px 10px 14px;
   border-bottom: 1px solid var(--sl-line);
-}
-
-.sl-brand-crest {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  color: var(--sl-gold);
-  background: linear-gradient(145deg, rgba(226, 192, 124, 0.16), rgba(143, 176, 212, 0.08));
-  border: 1px solid var(--sl-gold-line);
-  flex-shrink: 0;
 }
 
 .sl-brand-copy {
   display: flex;
   flex-direction: column;
+  gap: 3px;
   min-width: 0;
 }
 
 .sl-wordmark {
   font-family: 'Panchang', 'Clash Display', sans-serif;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 14.5px;
   letter-spacing: 0.06em;
   background-image: linear-gradient(175deg, #fdf6e8 0%, #f0d49a 40%, var(--sl-gold) 70%, #b98f4e 100%);
   -webkit-background-clip: text;
@@ -641,10 +629,10 @@ body {
 }
 
 .sl-hero-copy {
-  max-width: 640px;
+  max-width: 760px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .sl-hero-heading {
@@ -686,57 +674,6 @@ body {
   align-items: center;
   gap: 12px;
   margin-top: 6px;
-}
-
-.sl-mode-thumbs {
-  display: flex;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-@media (max-width: 1120px) {
-  .sl-mode-thumbs {
-    display: none;
-  }
-}
-
-.sl-thumb-card {
-  width: 150px;
-  height: 190px;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid var(--sl-line-strong);
-  position: relative;
-  background: #0a1020;
-  box-shadow: 0 20px 38px -18px rgba(0, 0, 0, 0.85);
-  transition: transform 240ms var(--sl-ease), border-color 220ms ease;
-}
-
-.sl-thumb-card:hover {
-  transform: translateY(-4px) scale(1.02);
-  border-color: var(--sl-gold-line);
-}
-
-.sl-thumb-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: saturate(1.05) brightness(0.8);
-  transition: transform 300ms var(--sl-ease);
-}
-
-.sl-thumb-card:hover img {
-  transform: scale(1.06);
-}
-
-.sl-thumb-card figcaption {
-  position: absolute;
-  inset: auto 0 0 0;
-  padding: 26px 10px 9px;
-  background: linear-gradient(180deg, transparent, rgba(2, 5, 13, 0.92));
-  font: 700 10px 'Panchang', sans-serif;
-  letter-spacing: 0.08em;
-  color: var(--sl-gold-bright);
 }
 
 /* ---- React Bits StarBorder & Buttons ---- */
