@@ -48,7 +48,15 @@
         </ol>
 
         <div id="update-row" class="sl-update-row" hidden>
-          <span id="update-text" class="sl-update-text"></span>
+          <div class="sl-update-copy">
+            <div class="sl-update-head">
+              <span id="update-text" class="sl-update-text"></span>
+              <strong id="update-pct" class="sl-update-pct" hidden>0%</strong>
+            </div>
+            <div id="update-progress-wrap" class="sl-update-progress-track" hidden>
+              <span id="update-progress-fill" class="sl-update-progress-fill" style="width:0%"></span>
+            </div>
+          </div>
           <button type="button" id="update-btn" class="sl-gold-btn sl-gold-btn--small">Update &amp; Neustart</button>
         </div>
 

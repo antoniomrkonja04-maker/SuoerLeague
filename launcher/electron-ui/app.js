@@ -7,6 +7,9 @@
     stageList: document.getElementById('stage-list'),
     updateRow: document.getElementById('update-row'),
     updateText: document.getElementById('update-text'),
+    updatePct: document.getElementById('update-pct'),
+    updateProgressWrap: document.getElementById('update-progress-wrap'),
+    updateProgressFill: document.getElementById('update-progress-fill'),
     updateBtn: document.getElementById('update-btn'),
     startBtn: document.getElementById('start-btn'),
     statusLine: document.getElementById('status-line'),
@@ -126,18 +129,67 @@
     bootstrap();
   });
 
+  let updateProgressVal = 0;
+  let updateFallbackTimer = null;
+
+  function setUpdateProgress(percent, label) {
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    updateProgressVal = clamped;
+    if (els.updatePct) {
+      els.updatePct.hidden = false;
+      els.updatePct.textContent = `${clamped}%`;
+    }
+    if (els.updateProgressWrap) els.updateProgressWrap.hidden = false;
+    if (els.updateProgressFill) els.updateProgressFill.style.width = `${clamped}%`;
+    if (label && els.updateText) els.updateText.textContent = label;
+  }
+
+  function clearUpdateProgressTimer() {
+    if (updateFallbackTimer) {
+      clearInterval(updateFallbackTimer);
+      updateFallbackTimer = null;
+    }
+  }
+
   els.updateBtn.addEventListener('click', async () => {
     els.updateBtn.disabled = true;
-    els.updateText.textContent = 'Update läuft…';
-    const result = await api.updateRun();
+    setUpdateProgress(5, 'Starte Update…');
+    clearUpdateProgressTimer();
+    updateFallbackTimer = setInterval(() => {
+      if (updateProgressVal < 88) {
+        setUpdateProgress(updateProgressVal + 3);
+      }
+    }, 900);
+    let result;
+    try {
+      result = await api.updateRun();
+    } catch (err) {
+      result = { ok: false, error: String(err?.message || err || 'IPC Fehler') };
+    }
+    clearUpdateProgressTimer();
     els.updateBtn.disabled = false;
-    if (result.ok) {
-      els.updateRow.hidden = true;
-      bootstrap();
+    if (result?.ok) {
+      setUpdateProgress(100, 'Update abgeschlossen — lade neu…');
+      setTimeout(() => {
+        els.updateRow.hidden = true;
+        if (els.updatePct) els.updatePct.hidden = true;
+        if (els.updateProgressWrap) els.updateProgressWrap.hidden = true;
+        bootstrap();
+      }, 600);
     } else {
-      els.updateText.textContent = `Update fehlgeschlagen: ${result.error || result.reason || 'unbekannt'}`;
+      if (els.updatePct) els.updatePct.hidden = true;
+      if (els.updateProgressWrap) els.updateProgressWrap.hidden = true;
+      els.updateText.textContent = `Update fehlgeschlagen: ${result?.error || result?.reason || 'unbekannt'}`;
     }
   });
+
+  if (api?.onUpdateProgress) {
+    api.onUpdateProgress((payload) => {
+      if (!payload) return;
+      const pct = Math.max(updateProgressVal, Number(payload.percent) || 0);
+      setUpdateProgress(pct, payload.label || '');
+    });
+  }
 
   els.startBtn.addEventListener('click', () => api.openWebapp());
 

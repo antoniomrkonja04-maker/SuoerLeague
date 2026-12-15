@@ -16,6 +16,13 @@ function runGit(cwd, args, execImpl) {
     timeout: GIT_TIMEOUT_MS,
     windowsHide: true,
     maxBuffer: 1024 * 1024,
+    ...(execImpl ? {} : {
+      env: {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: '0',
+        GCM_INTERACTIVE: 'never',
+      },
+    }),
   }).then(
     ({ stdout }) => ({ ok: true, stdout: String(stdout || '').trim() }),
     (error) => ({ ok: false, error: String(error?.message || error || 'git failed').slice(0, 200) }),
@@ -102,10 +109,14 @@ function filterNonRuntimeStatusLines(stdout = '') {
     });
 }
 
-export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = false, timeoutMs = 120000 } = {}) {
+export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = false, timeoutMs = 120000, onProgress = null } = {}) {
   if (!repoDir || typeof repoDir !== 'string') {
     return { ok: false, reason: 'no-repo' };
   }
+  const emit = (percent, label) => {
+    try { onProgress?.({ percent, label }); } catch { /* ignore */ }
+  };
+  emit(10, 'Prüfe lokalen Git-Stand…');
   const statusArgs = autoStash
     ? ['status', '--porcelain', '--untracked-files=no']
     : ['status', '--porcelain'];
@@ -117,16 +128,19 @@ export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = fa
     if (!autoStash) {
       return { ok: false, reason: 'dirty', error: 'Lokale Änderungen vorhanden — Update verweigert.' };
     }
+    emit(22, 'Sichere lokale Änderungen…');
     const stashRes = await runGit(repoDir, ['stash', 'push', '-m', 'sl-launcher-auto-update'], execImpl);
     if (!stashRes.ok) {
       return { ok: false, reason: 'dirty', error: `Lokale Änderungen konnten nicht gesichert werden: ${stashRes.error}` };
     }
     stashed = true;
   } else if (allDirtyLines.length > 0) {
+    emit(22, 'Bereinige temporäre Runtime-Dateien…');
     // Only runtime-generated files (like superleague-db-plan.json) changed: reset them before ff-only pull
     await runGit(repoDir, ['checkout', '--', ...RUNTIME_GENERATED_PATHS], execImpl);
   }
 
+  emit(40, 'Lade neue Commits von GitHub…');
   const lockBefore = await runGit(repoDir, ['rev-parse', 'HEAD:package-lock.json'], execImpl);
   const pull = await runGit(repoDir, ['pull', '--ff-only', 'origin', 'main'], execImpl);
   if (!pull.ok) {
@@ -134,6 +148,7 @@ export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = fa
     return { ok: false, reason: 'pull-failed', error: pull.error };
   }
   if (stashed) {
+    emit(58, 'Stelle lokale Änderungen wieder her…');
     await runGit(repoDir, ['stash', 'pop'], execImpl);
   }
 
@@ -142,6 +157,7 @@ export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = fa
   const lockAfter = await runGit(repoDir, ['rev-parse', 'HEAD:package-lock.json'], execImpl);
   if (lockBefore.ok && lockAfter.ok && lockBefore.stdout !== lockAfter.stdout) {
     lockChanged = true;
+    emit(70, 'Installiere aktualisierte Pakete (npm install)…');
     const npmBin = npmExecImpl ? 'npm' : (process.platform === 'win32' ? 'npm.cmd' : 'npm');
     const npmExec = npmExecImpl || ((file, argv, options) => execFileAsync(file, argv, options));
     try {
@@ -157,6 +173,7 @@ export async function runUpdate(repoDir, { execImpl, npmExecImpl, autoStash = fa
     }
   }
 
+  emit(85, 'Update heruntergeladen — prüfe neue Version…');
   const head = await runGit(repoDir, ['rev-parse', '--short', 'HEAD'], execImpl);
   return {
     ok: true,

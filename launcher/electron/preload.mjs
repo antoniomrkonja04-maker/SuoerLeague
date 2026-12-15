@@ -14,6 +14,11 @@ contextBridge.exposeInMainWorld('slLauncher', {
     ipcRenderer.on('launcher:progress', listener);
     return () => ipcRenderer.removeListener('launcher:progress', listener);
   },
+  onUpdateProgress: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('launcher:update-progress', listener);
+    return () => ipcRenderer.removeListener('launcher:update-progress', listener);
+  },
   onBootstrapDone: (callback) => {
     const listener = (_event, payload) => callback(payload);
     ipcRenderer.on('launcher:bootstrap-done', listener);

@@ -132,7 +132,7 @@ async function startWebappServerInProcess(repoDir, webappUrl) {
     httpServer = server;
     serverStartedByLauncher = true;
     const rootGuess = path.resolve(path.dirname(currentModulePath), '..', '..');
-    const selfStatus = await fetch(`http://127.0.0.1:${port}/`).then((r) => r.status).catch(() => 0);
+    const selfStatus = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(3000) }).then((r) => r.status).catch(() => 0);
     bootLog(`serverRootGuess=${rootGuess} selfRootStatus=${selfStatus}`);
     log(`webapp server started in-process on :${port}`);
     return { ok: true };
@@ -383,17 +383,31 @@ if (!gotLock) {
     });
 
     ipcMain.handle('launcher:update:run', async () => {
+      const sendUpdateProgress = (percent, label) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('launcher:update-progress', { percent, label });
+        }
+      };
       try {
         const config = await readConfig();
         const repoDir = resolveRepoDir(config);
         if (!repoDir) {
           return { ok: false, reason: 'no-repo', error: 'Kein Git-Repository konfiguriert — öffne die Einstellungen und gib den Repo-Pfad an.' };
         }
-        const result = await createStageRunner({ repoDir }).runUpdate({ autoStash: true });
+        sendUpdateProgress(5, 'Starte Update…');
+        const result = await createStageRunner({ repoDir }).runUpdate({
+          autoStash: true,
+          onProgress: ({ percent, label }) => sendUpdateProgress(percent, label),
+        });
         if (result.ok && serverStartedByLauncher) {
+          sendUpdateProgress(92, 'Starte lokalen Server neu…');
           stopWebappServerInProcess();
           const restart = await startWebappServerInProcess(repoDir, config.webappUrl || DEFAULT_WEBAPP_URL);
+          sendUpdateProgress(100, 'Update abgeschlossen!');
           return { ...result, restarted: Boolean(restart.ok) };
+        }
+        if (result.ok) {
+          sendUpdateProgress(100, 'Update abgeschlossen!');
         }
         return result;
       } catch (error) {
