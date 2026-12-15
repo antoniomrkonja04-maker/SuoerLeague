@@ -200,6 +200,8 @@ test('Unified Epic Launcher UI exposes all 5 views, auth modal, match controls, 
   assert.ok(html.includes('id="auth-modal"'), 'Missing manager login modal');
   assert.ok(html.includes('id="btn-match-launch"'), 'Missing match launch CTA');
   assert.ok(html.includes('sl-switch'), 'Missing custom switch UI');
+  assert.ok(css.includes('.rb-dd-menu'), 'Missing Glass Blur DropdownMenu styles');
+  assert.ok(js.includes('mountLauncherDropdowns'), 'Missing DropdownMenu hydration in launcher');
   assert.equal(js.includes('/api/launch-direct'), false, 'Must use /api/launch-match instead of non-existent /api/launch-direct');
   assert.ok(js.includes('/api/launch-match'), 'Must call /api/launch-match for match and direct launch');
   assert.ok(css.includes('.sl-scroll-pane'), 'Missing scrollable view pane rule');

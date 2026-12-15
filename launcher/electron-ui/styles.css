@@ -1598,3 +1598,133 @@ body {
   border-color: rgba(253, 164, 175, 0.5);
   color: var(--sl-rose);
 }
+
+/* ---- Glass Blur DropdownMenu (21st.dev style) ---- */
+.rb-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  border: 0 !important;
+  opacity: 0.001 !important;
+  pointer-events: none !important;
+}
+
+.rb-dd {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+}
+
+.rb-dd-trigger {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--sl-line-strong);
+  background: #11111198;
+  color: var(--sl-ink);
+  font: 500 13px 'General Sans', sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.rb-dd-trigger:hover:not(:disabled) {
+  background: #111111d1;
+  border-color: var(--sl-gold-line);
+}
+
+.rb-dd-chev-wrap {
+  display: inline-flex;
+  color: var(--sl-gold);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rb-dd.is-open .rb-dd-chev-wrap {
+  transform: rotate(180deg);
+}
+
+@keyframes rbDdPanelIn {
+  0% { opacity: 0; transform: translate3d(0, -5px, 0) scale(0.95); filter: blur(10px); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+}
+
+@keyframes rbDdPanelOut {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+  100% { opacity: 0; transform: translate3d(0, -5px, 0) scale(0.95); filter: blur(10px); }
+}
+
+@keyframes rbDdItemIn {
+  0% { opacity: 0; transform: translate3d(10px, 0, 0) scale(0.95); filter: blur(10px); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+}
+
+.rb-dd-menu {
+  position: fixed;
+  z-index: 25000;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(17, 17, 17, 0.84);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 280px;
+  overflow-y: auto;
+  animation: rbDdPanelIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rb-dd-menu.is-closing {
+  animation: rbDdPanelOut 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: none;
+}
+
+.rb-dd-item {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 10px;
+  background: transparent;
+  color: #ffffff;
+  font: 500 13px 'General Sans', sans-serif;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: rbDdItemIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--rb-dd-idx, 0), 10) * 32ms);
+  transition: background 180ms ease, transform 150ms ease;
+}
+
+.rb-dd-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.rb-dd-item:active {
+  transform: scale(0.96);
+}
+
+.rb-dd-item.is-selected {
+  background: rgba(226, 192, 124, 0.14);
+  color: #f5dfab;
+}
+
+.rb-dd-item-ico {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e2c07c;
+}

@@ -404,6 +404,7 @@
     els.cfgUrl.value = cfg.webappUrl || 'http://127.0.0.1:3000';
     els.cfgRepo.value = cfg.repoPath || '';
     els.cfgHotkey.value = cfg.overlayHotkey || 'F9';
+    els.cfgHotkey.dispatchEvent(new Event('change'));
     els.cfgAutoUpdate.checked = cfg.autoUpdateOnStart !== false;
     els.cfgParsec.checked = cfg.autoOpenParsec !== false;
     els.cfgOcr.checked = cfg.autoDetectResult !== false;
@@ -870,9 +871,119 @@
     });
   }
 
+  // ---- Glass Blur DropdownMenu upgrade for all <select> elements ----
+  const CHEV_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  const CHK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  let activeMenu = null;
+
+  function closeLauncherDropdown(immediate = false) {
+    if (!activeMenu) return;
+    const { menu, wrapper, trigger, cleanup } = activeMenu;
+    activeMenu = null;
+    cleanup();
+    wrapper.classList.remove('is-open');
+    trigger.setAttribute('aria-expanded', 'false');
+    if (immediate) menu.remove();
+    else {
+      menu.classList.add('is-closing');
+      window.setTimeout(() => menu.remove(), 220);
+    }
+  }
+
+  function mountLauncherDropdowns() {
+    document.querySelectorAll('select').forEach((sel) => {
+      if (sel.dataset.rbReady === '1') return;
+      sel.dataset.rbReady = '1';
+      sel.classList.add('rb-select-native');
+      const wrap = document.createElement('div');
+      wrap.className = 'rb-dd';
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'rb-dd-trigger';
+      trigger.setAttribute('aria-expanded', 'false');
+      const lbl = document.createElement('span');
+      const chev = document.createElement('span');
+      chev.className = 'rb-dd-chev-wrap';
+      chev.innerHTML = CHEV_SVG;
+      const syncLbl = () => {
+        const opt = sel.selectedOptions?.[0] || sel.options?.[sel.selectedIndex] || sel.options?.[0];
+        lbl.textContent = (opt?.textContent || '').trim() || 'Auswählen';
+      };
+      syncLbl();
+      trigger.append(lbl, chev);
+      wrap.appendChild(trigger);
+      sel.after(wrap);
+
+      trigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeMenu?.select === sel) {
+          closeLauncherDropdown(false);
+          return;
+        }
+        closeLauncherDropdown(true);
+        const menu = document.createElement('div');
+        menu.className = 'rb-dd-menu';
+        Array.from(sel.options).forEach((opt, idx) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'rb-dd-item';
+          const selected = opt.value === sel.value;
+          if (selected) item.classList.add('is-selected');
+          item.style.setProperty('--rb-dd-idx', String(Math.min(idx, 10)));
+          const ico = document.createElement('span');
+          ico.className = 'rb-dd-item-ico';
+          ico.innerHTML = selected ? CHK_SVG : '';
+          const txt = document.createElement('span');
+          txt.textContent = opt.textContent || '';
+          item.append(ico, txt);
+          item.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            sel.value = opt.value;
+            syncLbl();
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+            closeLauncherDropdown(false);
+          });
+          menu.appendChild(item);
+        });
+        document.body.appendChild(menu);
+        const r = trigger.getBoundingClientRect();
+        menu.style.minWidth = `${Math.max(192, Math.round(r.width))}px`;
+        menu.style.left = `${Math.round(r.left)}px`;
+        menu.style.top = `${Math.round(r.bottom + 6)}px`;
+        wrap.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        const onOut = (ev) => {
+          if (!menu.contains(ev.target) && !wrap.contains(ev.target)) closeLauncherDropdown(false);
+        };
+        const onEsc = (ev) => {
+          if (ev.key === 'Escape') closeLauncherDropdown(false);
+        };
+        window.setTimeout(() => {
+          document.addEventListener('pointerdown', onOut, true);
+          document.addEventListener('keydown', onEsc, true);
+        }, 0);
+        activeMenu = {
+          select: sel,
+          menu,
+          wrapper: wrap,
+          trigger,
+          cleanup: () => {
+            document.removeEventListener('pointerdown', onOut, true);
+            document.removeEventListener('keydown', onEsc, true);
+          },
+        };
+      });
+      sel.addEventListener('change', syncLbl);
+    });
+  }
+
+  mountLauncherDropdowns();
+
   // Periodic background sync when running in Electron
   if (api) {
-    runBootstrap();
+    runBootstrap().then(() => mountLauncherDropdowns());
     window.setInterval(() => {
       refreshMatchBootstrap();
     }, 5000);

@@ -6510,3 +6510,234 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* ============================================================================
+   21st.dev Glass Blur DropdownMenu Replacement (All <select> Elements)
+   ============================================================================ */
+.rb-select-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  opacity: 0.001 !important;
+  pointer-events: none !important;
+}
+
+.rb-dd {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.rb-dd--compact {
+  width: auto;
+  min-width: 132px;
+}
+
+.rb-dd-trigger {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #11111198;
+  color: #f4f7fc;
+  font-family: var(--font-ui, 'General Sans', 'Satoshi', sans-serif);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.16s ease;
+}
+
+.rb-dd-trigger:hover:not(:disabled) {
+  background: #111111d1;
+  border-color: rgba(226, 192, 124, 0.36);
+}
+
+.rb-dd-trigger:focus-visible {
+  outline: none;
+  border-color: rgba(226, 192, 124, 0.62);
+}
+
+.rb-dd-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rb-dd-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rb-dd-chev-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: rgba(226, 192, 124, 0.88);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rb-dd.is-open .rb-dd-chev-wrap {
+  transform: rotate(180deg);
+}
+
+@keyframes rbDdPanelIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(0.95);
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes rbDdPanelOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(0.95);
+    filter: blur(10px);
+  }
+}
+
+@keyframes rbDdItemIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(10px, 0, 0) scale(0.95);
+    filter: blur(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+.rb-dd-menu {
+  position: fixed;
+  z-index: 25000;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(17, 17, 17, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 280px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  animation: rbDdPanelIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rb-dd-menu.is-closing {
+  animation: rbDdPanelOut 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: none;
+}
+
+.rb-dd-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rb-dd-menu::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+.rb-dd-item {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 10px;
+  background: transparent;
+  color: #ffffff;
+  font-family: var(--font-ui, 'General Sans', 'Satoshi', sans-serif);
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: rbDdItemIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--rb-dd-idx, 0), 10) * 32ms);
+  transition: background 0.2s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.rb-dd-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.rb-dd-item:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.rb-dd-item.is-selected {
+  background: rgba(226, 192, 124, 0.14);
+  color: #f5dfab;
+}
+
+.rb-dd-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rb-dd-item-ico {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #e2c07c;
+}
+
+.rb-dd-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rb-dd-empty {
+  padding: 9px 12px;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 0.78rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-dd-menu,
+  .rb-dd-item,
+  .rb-dd-chev-wrap {
+    animation: none !important;
+    transition: none !important;
+  }
+}

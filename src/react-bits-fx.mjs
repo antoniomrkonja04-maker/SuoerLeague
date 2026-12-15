@@ -260,5 +260,296 @@ export function mountReactBitsFx(container) {
     }
   };
   activeCleanups.set(container, teardown);
+
+  if (typeof document !== 'undefined') {
+    mountDropdownMenus(container);
+    if (container !== document.body && document.body) {
+      mountDropdownMenus(document.body);
+    }
+    ensureGlobalDropdownObserver();
+  }
   return teardown;
+}
+
+const CHEVRON_SVG = '<svg class="rb-dd-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const CHECK_SVG = '<svg class="rb-dd-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+let activePortalState = null;
+let globalDropdownObserver = null;
+
+function closeActiveDropdownPortal({ immediate = false } = {}) {
+  if (!activePortalState) return;
+  const { menu, trigger, wrapper, cleanupListeners } = activePortalState;
+  activePortalState = null;
+  cleanupListeners();
+  trigger?.setAttribute('aria-expanded', 'false');
+  wrapper?.classList.remove('is-open');
+  if (!menu) return;
+  if (immediate) {
+    menu.remove();
+    return;
+  }
+  menu.classList.add('is-closing');
+  window.setTimeout(() => menu.remove(), 220);
+}
+
+function getSelectedLabel(select) {
+  if (!select) return 'Menu';
+  const opt = select.selectedOptions?.[0] || select.options?.[select.selectedIndex] || select.options?.[0];
+  return (opt?.textContent || opt?.label || 'Auswählen').trim() || 'Auswählen';
+}
+
+function wrapSelectValueProperty(select, onSync) {
+  if (!select || select.dataset.rbValueHooked === '1') return;
+  const protoDesc = typeof HTMLSelectElement !== 'undefined'
+    ? Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')
+    : null;
+  if (!protoDesc?.get || !protoDesc?.set) return;
+  select.dataset.rbValueHooked = '1';
+  try {
+    Object.defineProperty(select, 'value', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return protoDesc.get.call(this);
+      },
+      set(val) {
+        protoDesc.set.call(this, val);
+        onSync();
+      },
+    });
+  } catch { /* ignore read-only */ }
+}
+
+function openDropdownForSelect(select, wrapper, trigger, onSync) {
+  if (select.disabled) return;
+  if (activePortalState?.select === select) {
+    closeActiveDropdownPortal();
+    return;
+  }
+  closeActiveDropdownPortal({ immediate: true });
+
+  const menu = document.createElement('div');
+  menu.className = 'rb-dd-menu';
+  menu.setAttribute('role', 'listbox');
+  const reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (reduced) menu.classList.add('is-reduced');
+
+  const options = Array.from(select.options || []);
+  const selectedVal = select.value;
+
+  if (!options.length) {
+    const empty = document.createElement('div');
+    empty.className = 'rb-dd-empty';
+    empty.textContent = 'Keine Optionen';
+    menu.appendChild(empty);
+  } else {
+    options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rb-dd-item';
+      btn.setAttribute('role', 'option');
+      const isSelected = opt.value === selectedVal && opt.selected !== false;
+      btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      if (isSelected) btn.classList.add('is-selected');
+      if (opt.disabled) {
+        btn.disabled = true;
+        btn.classList.add('is-disabled');
+      }
+      btn.style.setProperty('--rb-dd-idx', String(Math.min(idx, 12)));
+
+      const icoSpan = document.createElement('span');
+      icoSpan.className = 'rb-dd-item-ico';
+      icoSpan.innerHTML = isSelected ? CHECK_SVG : '';
+
+      const txtSpan = document.createElement('span');
+      txtSpan.className = 'rb-dd-item-label';
+      txtSpan.textContent = (opt.textContent || opt.label || '').trim();
+
+      btn.append(icoSpan, txtSpan);
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (opt.disabled) return;
+        select.value = opt.value;
+        opt.selected = true;
+        onSync();
+        select.dispatchEvent(new Event('input', { bubbles: true }));
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        closeActiveDropdownPortal();
+        trigger.focus({ preventScroll: true });
+      });
+      menu.appendChild(btn);
+    });
+  }
+
+  document.body.appendChild(menu);
+
+  const rect = trigger.getBoundingClientRect();
+  const margin = 8;
+  const menuWidth = Math.max(Math.round(rect.width), 192);
+  const left = Math.max(margin, Math.min(window.innerWidth - menuWidth - margin, Math.round(rect.left)));
+  menu.style.minWidth = `${menuWidth}px`;
+  menu.style.maxWidth = `${Math.max(menuWidth, 340)}px`;
+  menu.style.left = `${left}px`;
+
+  const estHeight = Math.min(280, Math.max(52, options.length * 38 + 12));
+  const spaceBelow = window.innerHeight - rect.bottom - margin;
+  const spaceAbove = rect.top - margin;
+  if (spaceBelow < estHeight && spaceAbove > spaceBelow) {
+    menu.style.top = 'auto';
+    menu.style.bottom = `${Math.round(window.innerHeight - rect.top + 6)}px`;
+    menu.classList.add('is-above');
+  } else {
+    menu.style.top = `${Math.round(rect.bottom + 6)}px`;
+    menu.style.bottom = 'auto';
+  }
+
+  wrapper.classList.add('is-open');
+  trigger.setAttribute('aria-expanded', 'true');
+
+  const onOutside = (ev) => {
+    if (menu.contains(ev.target) || wrapper.contains(ev.target)) return;
+    closeActiveDropdownPortal();
+  };
+  const onKeyDown = (ev) => {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeActiveDropdownPortal();
+      trigger.focus({ preventScroll: true });
+    }
+  };
+  const onScrollOrResize = (ev) => {
+    if (ev.type === 'scroll' && ev.target && menu.contains(ev.target)) return;
+    closeActiveDropdownPortal({ immediate: true });
+  };
+
+  window.setTimeout(() => {
+    document.addEventListener('pointerdown', onOutside, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    window.addEventListener('scroll', onScrollOrResize, true);
+  }, 0);
+
+  activePortalState = {
+    select,
+    menu,
+    trigger,
+    wrapper,
+    cleanupListeners: () => {
+      document.removeEventListener('pointerdown', onOutside, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('resize', onScrollOrResize);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+    },
+  };
+}
+
+export function upgradeSelectElement(select) {
+  if (!select || select.tagName !== 'SELECT' || typeof document === 'undefined') return null;
+  if (select.multiple || select.hasAttribute('hidden') || select.dataset.rbNoDropdown === '1') return null;
+  if (select.dataset.rbDropdownReady === '1') {
+    const existingTrigger = select.nextElementSibling?.classList?.contains('rb-dd')
+      ? select.nextElementSibling.querySelector('.rb-dd-trigger')
+      : null;
+    if (existingTrigger) {
+      const lbl = existingTrigger.querySelector('.rb-dd-label');
+      if (lbl) lbl.textContent = getSelectedLabel(select);
+      existingTrigger.disabled = Boolean(select.disabled);
+      return select.nextElementSibling;
+    }
+  }
+
+  select.dataset.rbDropdownReady = '1';
+  select.classList.add('rb-select-native');
+  select.tabIndex = -1;
+
+  const wrapper = document.createElement('div');
+  wrapper.className = 'rb-dd';
+  if (select.classList.contains('sd-filter-select')) wrapper.classList.add('rb-dd--compact');
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'rb-dd-trigger';
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.disabled = Boolean(select.disabled);
+
+  const labelEl = document.createElement('span');
+  labelEl.className = 'rb-dd-label';
+  labelEl.textContent = getSelectedLabel(select);
+
+  const chevWrap = document.createElement('span');
+  chevWrap.className = 'rb-dd-chev-wrap';
+  chevWrap.innerHTML = CHEVRON_SVG;
+
+  trigger.append(labelEl, chevWrap);
+  wrapper.appendChild(trigger);
+  select.after(wrapper);
+
+  const sync = () => {
+    labelEl.textContent = getSelectedLabel(select);
+    trigger.disabled = Boolean(select.disabled);
+    wrapper.classList.toggle('is-disabled', Boolean(select.disabled));
+    wrapper.hidden = Boolean(select.hidden);
+  };
+
+  trigger.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openDropdownForSelect(select, wrapper, trigger, sync);
+  });
+
+  select.addEventListener('change', sync);
+  wrapSelectValueProperty(select, sync);
+
+  if (typeof MutationObserver !== 'undefined') {
+    const obs = new MutationObserver(() => sync());
+    obs.observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] });
+  }
+
+  return wrapper;
+}
+
+export function mountDropdownMenus(root = typeof document !== 'undefined' ? document.body : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  const selects = Array.from(root.querySelectorAll('select'));
+  for (const sel of selects) {
+    upgradeSelectElement(sel);
+  }
+}
+
+export function ensureGlobalDropdownObserver() {
+  if (globalDropdownObserver || typeof document === 'undefined' || typeof MutationObserver === 'undefined' || !document.body) {
+    return;
+  }
+  let scheduled = false;
+  globalDropdownObserver = new MutationObserver((mutations) => {
+    let sawRelevant = false;
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.nodeType === 1 && (node.tagName === 'SELECT' || node.querySelector?.('select'))) {
+          sawRelevant = true;
+          break;
+        }
+      }
+      if (sawRelevant) break;
+    }
+    if (!sawRelevant || scheduled) return;
+    scheduled = true;
+    queueMicrotask(() => {
+      scheduled = false;
+      mountDropdownMenus(document.body);
+    });
+  });
+  globalDropdownObserver.observe(document.body, { childList: true, subtree: true });
+}
+
+if (typeof document !== 'undefined') {
+  queueMicrotask(() => {
+    if (document.body) {
+      mountDropdownMenus(document.body);
+      ensureGlobalDropdownObserver();
+    }
+  });
 }

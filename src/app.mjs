@@ -12,7 +12,7 @@ import {
   updateCareerSettings,
 } from './career-phase-core.mjs';
 import { renderFullscreenSetupWizard } from './setup-wizard-view.mjs';
-import { mountReactBitsFx, updateOdometerCounter } from './react-bits-fx.mjs';
+import { mountDropdownMenus, mountReactBitsFx, updateOdometerCounter } from './react-bits-fx.mjs';
 import {
   evaluateContractDemand,
   evaluatePreseasonBiddingDay,
@@ -10881,6 +10881,7 @@ checkIncomingVibration();
 initStadiumTitleMotion();
 triggerTitleEntranceSpring();
 render();
+if (typeof document !== 'undefined' && document.body) mountDropdownMenus(document.body);
 startSyncCountdownTicker();
 initializeSharedState();
 document.addEventListener('visibilitychange', () => {
