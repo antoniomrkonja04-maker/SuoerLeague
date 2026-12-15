@@ -224,7 +224,7 @@ export async function loadConfig(configPath) {
     }
     const exePath = typeof raw.exePath === 'string' ? raw.exePath.trim() : '';
     const urlCheck = typeof raw.webappUrl === 'string' ? validateWebappUrl(raw.webappUrl) : { valid: false };
-    return {
+    const cfg = {
       exePath,
       webappUrl: urlCheck.valid ? urlCheck.url : DEFAULT_WEBAPP_URL,
       repoPath: typeof raw.repoPath === 'string' ? raw.repoPath.trim() : '',
@@ -234,6 +234,10 @@ export async function loadConfig(configPath) {
       borderlessFullscreen: raw.borderlessFullscreen !== false,
       overlayHotkey: sanitizeOverlayHotkey(raw.overlayHotkey),
     };
+    if (raw.autoUpdateOnStart === false) {
+      cfg.autoUpdateOnStart = false;
+    }
+    return cfg;
   } catch {
     return { ...DEFAULT_CONFIG };
   }
@@ -251,6 +255,9 @@ export async function saveConfig(configPath, nextConfig) {
     borderlessFullscreen: nextConfig?.borderlessFullscreen !== false,
     overlayHotkey: sanitizeOverlayHotkey(nextConfig?.overlayHotkey),
   };
+  if (nextConfig?.autoUpdateOnStart === false) {
+    normalized.autoUpdateOnStart = false;
+  }
   await mkdir(path.dirname(configPath), { recursive: true });
   const tempPath = `${configPath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
   await writeFile(tempPath, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8');
@@ -272,6 +279,7 @@ export function buildPublicConfig(config, { protocolRegistered = false } = {}) {
     autoDetectResult: config?.autoDetectResult !== false,
     instantFinalizeResult: config?.instantFinalizeResult !== false,
     borderlessFullscreen: config?.borderlessFullscreen !== false,
+    autoUpdateOnStart: config?.autoUpdateOnStart !== false,
     overlayHotkey: sanitizeOverlayHotkey(config?.overlayHotkey),
   };
 }

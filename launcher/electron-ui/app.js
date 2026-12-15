@@ -1,33 +1,273 @@
-// Launcher renderer (Electron): stage progress, version line, update flow, settings.
+// Super League Unified Desktop Launcher — Renderer Controller
 (() => {
+  'use strict';
+
   const api = window.slLauncher;
 
-  const els = {
-    versionLine: document.getElementById('version-line'),
-    stageList: document.getElementById('stage-list'),
-    updateRow: document.getElementById('update-row'),
-    updateText: document.getElementById('update-text'),
-    updatePct: document.getElementById('update-pct'),
-    updateProgressWrap: document.getElementById('update-progress-wrap'),
-    updateProgressFill: document.getElementById('update-progress-fill'),
-    updateBtn: document.getElementById('update-btn'),
-    startBtn: document.getElementById('start-btn'),
-    statusLine: document.getElementById('status-line'),
-    serverLine: document.getElementById('server-line'),
-    syncLine: document.getElementById('sync-line'),
-    viewHero: document.getElementById('view-hero'),
-    viewSettings: document.getElementById('view-settings'),
-    settingsToggle: document.getElementById('settings-toggle'),
-    settingsBack: document.getElementById('settings-back'),
-    settingsSave: document.getElementById('settings-save'),
-    settingsStatus: document.getElementById('settings-status'),
-    cfgRepo: document.getElementById('cfg-repo'),
-    cfgExe: document.getElementById('cfg-exe'),
-    cfgUrl: document.getElementById('cfg-url'),
+  const VIEW_TITLES = {
+    home: { eyebrow: 'UNIFIED DESKTOP LAUNCHER', title: 'Home' },
+    karriere: { eyebrow: 'EINGEBETTETE WEB-APP', title: 'Karriere' },
+    match: { eyebrow: 'FIFA 16 & PARSEC ENGINE', title: 'Match Control' },
+    updates: { eyebrow: 'GITHUB WEB-SYNCHRONISATION', title: 'Updates & Version' },
+    settings: { eyebrow: 'SYSTEM & SPIELPFAD', title: 'Einstellungen' },
   };
 
+  const LOBBY_STATUS_LABEL = {
+    open: 'LOBBY OFFEN',
+    ready: 'BEIDE BEREIT',
+    live: 'LIVE · SPIEL LÄUFT',
+    result_pending: 'ERGEBNIS OFFEN',
+    disputed: 'STRITTIG',
+    completed: 'ABGESCHLOSSEN',
+  };
+
+  const state = {
+    activeTab: 'home',
+    bootDone: false,
+    config: {
+      exePath: '',
+      exeName: '',
+      exeValid: false,
+      webappUrl: 'http://127.0.0.1:3000',
+      repoPath: '',
+      autoOpenParsec: true,
+      autoDetectResult: true,
+      instantFinalizeResult: true,
+      borderlessFullscreen: true,
+      autoUpdateOnStart: true,
+      overlayHotkey: 'F9',
+      protocolRegistered: false,
+    },
+    auth: {
+      authenticated: false,
+      account: null,
+      claimedTeam: null,
+    },
+    authMode: 'login',
+    matchStatus: null,
+    selectedLobbyId: '',
+    resultSide: 'home',
+    updatePct: 0,
+    versionData: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    navBtns: Array.from(document.querySelectorAll('.sl-nav-btn[data-nav]')),
+    views: {
+      home: $('view-home'),
+      karriere: $('view-karriere'),
+      match: $('view-match'),
+      updates: $('view-updates'),
+      settings: $('view-settings'),
+    },
+    topbarEyebrow: $('topbar-eyebrow'),
+    topbarTitle: $('topbar-title'),
+    navServerDot: $('nav-server-dot'),
+    navLobbyBadge: $('nav-lobby-badge'),
+    navUpdateBadge: $('nav-update-badge'),
+    sidebarVersion: $('sidebar-version'),
+    sidebarMatchStatus: $('sidebar-match-status'),
+    chipServer: $('chip-server'),
+    chipServerText: $('chip-server-text'),
+    btnTopOverlay: $('btn-top-overlay'),
+    topOverlayText: $('top-overlay-text'),
+    btnOpenAuth: $('btn-open-auth'),
+    profileAvatar: $('profile-avatar'),
+    profileName: $('profile-name'),
+    profileSub: $('profile-sub'),
+    btnAuthLogout: $('btn-auth-logout'),
+
+    homePlayBtn: $('home-play-btn'),
+    homeBrowserBtn: $('home-browser-btn'),
+    homeMatchTabBtn: $('home-match-tab-btn'),
+    homeUpdateBanner: $('home-update-banner'),
+    homeUpdateLabel: $('home-update-label'),
+    homeUpdatePct: $('home-update-pct'),
+    homeUpdateFill: $('home-update-fill'),
+    homeActiveLobby: $('home-active-lobby'),
+    homeLobbyPill: $('home-lobby-pill'),
+    homeLobbyTeams: $('home-lobby-teams'),
+    homeLobbyMeta: $('home-lobby-meta'),
+    homeQuickLaunch: $('home-quick-launch'),
+    homeOpenLobbyCtrl: $('home-open-lobby-ctrl'),
+    homeCardServerTitle: $('home-card-server-title'),
+    homeCardServerDesc: $('home-card-server-desc'),
+    homeCardFifaTitle: $('home-card-fifa-title'),
+    homeCardFifaDesc: $('home-card-fifa-desc'),
+    homeCardUpdateTitle: $('home-card-update-title'),
+    homeCardUpdateDesc: $('home-card-update-desc'),
+    stageList: $('stage-list'),
+    statusLine: $('status-line'),
+
+    karriereUrlDisplay: $('karriere-url-display'),
+    btnKarriereReload: $('btn-karriere-reload'),
+    btnKarriereExternal: $('btn-karriere-external'),
+    webappViewport: $('webapp-viewport'),
+
+    matchExeBanner: $('match-exe-banner'),
+    btnMatchPickExeBanner: $('btn-match-pick-exe-banner'),
+    matchLobbySwitcherWrap: $('match-lobby-switcher-wrap'),
+    matchLobbySwitcher: $('match-lobby-switcher'),
+    matchActiveBlock: $('match-active-block'),
+    matchEmptyBlock: $('match-empty-block'),
+    matchStatusPill: $('match-status-pill'),
+    matchRoundTag: $('match-round-tag'),
+    matchDeeplinkTag: $('match-deeplink-tag'),
+    matchRoomCodeBtn: $('match-room-code-btn'),
+    matchRoomCodeVal: $('match-room-code-val'),
+    matchHomeTeam: $('match-home-team'),
+    matchHomeReady: $('match-home-ready'),
+    matchHomeMgr: $('match-home-mgr'),
+    matchAwayTeam: $('match-away-team'),
+    matchAwayReady: $('match-away-ready'),
+    matchAwayMgr: $('match-away-mgr'),
+    matchVsBadge: $('match-vs-badge'),
+    matchFinalScore: $('match-final-score'),
+    btnMatchLaunch: $('btn-match-launch'),
+    btnMatchLaunchLabel: $('btn-match-launch-label'),
+    matchLaunchHint: $('match-launch-hint'),
+    btnMatchDirect: $('btn-match-direct'),
+    btnMatchRefresh: $('btn-match-refresh'),
+    matchExePill: $('match-exe-pill'),
+    matchExeName: $('match-exe-name'),
+    matchExePath: $('match-exe-path'),
+    btnMatchPickExe: $('btn-match-pick-exe'),
+    btnMatchOverlay: $('btn-match-overlay'),
+    btnMatchBorderless: $('btn-match-borderless'),
+    btnMatchSyncDb: $('btn-match-sync-db'),
+    btnMatchRestoreKo: $('btn-match-restore-ko'),
+    btnSideHome: $('btn-side-home'),
+    btnSideAway: $('btn-side-away'),
+    matchOcrStatus: $('match-ocr-status'),
+    matchOcrDiag: $('match-ocr-diag'),
+    btnMatchScanOcr: $('btn-match-scan-ocr'),
+    matchResultForm: $('match-result-form'),
+    lblScoreHome: $('lbl-score-home'),
+    lblScoreAway: $('lbl-score-away'),
+    inputScoreHome: $('input-score-home'),
+    inputScoreAway: $('input-score-away'),
+    inputScorersNote: $('input-scorers-note'),
+    btnSubmitResult: $('btn-submit-result'),
+
+    updatesModeBadge: $('updates-mode-badge'),
+    updatesLocalVal: $('updates-local-val'),
+    updatesRemoteVal: $('updates-remote-val'),
+    updatesSummary: $('updates-summary'),
+    updatesProgressWrap: $('updates-progress-wrap'),
+    updatesProgressLabel: $('updates-progress-label'),
+    updatesProgressPct: $('updates-progress-pct'),
+    updatesProgressFill: $('updates-progress-fill'),
+    btnUpdatesCheck: $('btn-updates-check'),
+    btnUpdatesRun: $('btn-updates-run'),
+
+    settingsForm: $('settings-form'),
+    btnRegisterProtocol: $('btn-register-protocol'),
+    cfgExe: $('cfg-exe'),
+    btnCfgPickExe: $('btn-cfg-pick-exe'),
+    cfgUrl: $('cfg-url'),
+    cfgRepo: $('cfg-repo'),
+    cfgHotkey: $('cfg-hotkey'),
+    cfgAutoUpdate: $('cfg-auto-update'),
+    cfgParsec: $('cfg-parsec'),
+    cfgOcr: $('cfg-ocr'),
+    cfgInstantFinalize: $('cfg-instant-finalize'),
+    cfgBorderless: $('cfg-borderless'),
+    btnSettingsSave: $('btn-settings-save'),
+    settingsStatus: $('settings-status'),
+
+    authModal: $('auth-modal'),
+    authModalTitle: $('auth-modal-title'),
+    btnCloseAuth: $('btn-close-auth'),
+    tabAuthLogin: $('tab-auth-login'),
+    tabAuthRegister: $('tab-auth-register'),
+    authForm: $('auth-form'),
+    authUsername: $('auth-username'),
+    authPassword: $('auth-password'),
+    authError: $('auth-error'),
+    btnAuthSubmit: $('btn-auth-submit'),
+
+    toastContainer: $('toast-container'),
+  };
+
+  function showToast(message, tone = 'info', durationMs = 3800) {
+    if (!els.toastContainer || !message) return;
+    const node = document.createElement('div');
+    node.className = `sl-toast ${tone === 'ok' ? 'is-ok' : (tone === 'error' ? 'is-error' : '')}`;
+    node.textContent = String(message);
+    els.toastContainer.appendChild(node);
+    while (els.toastContainer.children.length > 4) {
+      els.toastContainer.firstElementChild.remove();
+    }
+    window.setTimeout(() => node.remove(), durationMs);
+  }
+
+  // React Bits Spotlight hover coords
+  document.addEventListener('pointermove', (event) => {
+    const card = event.target?.closest?.('[data-rb-spotlight]');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--rb-spot-x', `${Math.round(event.clientX - rect.left)}px`);
+    card.style.setProperty('--rb-spot-y', `${Math.round(event.clientY - rect.top)}px`);
+  }, { passive: true });
+
+  // ---- WebContentsView geometry sync ----
+  function syncWebappViewBounds(forceReload = false) {
+    if (!api?.webappView) return;
+    const modalOpen = !els.authModal.hidden;
+    const shouldShow = state.activeTab === 'karriere' && !modalOpen;
+    if (!shouldShow) {
+      api.webappView({ visible: false });
+      return;
+    }
+    const rect = els.webappViewport.getBoundingClientRect();
+    if (rect.width < 100 || rect.height < 100) return;
+    api.webappView({
+      visible: true,
+      url: state.config.webappUrl,
+      forceReload,
+      bounds: {
+        x: Math.round(rect.left),
+        y: Math.round(rect.top),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+      },
+    });
+  }
+
+  if (typeof ResizeObserver !== 'undefined' && els.webappViewport) {
+    const ro = new ResizeObserver(() => {
+      if (state.activeTab === 'karriere') syncWebappViewBounds(false);
+    });
+    ro.observe(els.webappViewport);
+  }
+  window.addEventListener('resize', () => {
+    if (state.activeTab === 'karriere') syncWebappViewBounds(false);
+  });
+
+  function switchTab(tabName) {
+    if (!els.views[tabName]) return;
+    state.activeTab = tabName;
+    for (const [key, pane] of Object.entries(els.views)) {
+      pane.hidden = key !== tabName;
+    }
+    for (const btn of els.navBtns) {
+      btn.classList.toggle('is-active', btn.dataset.nav === tabName);
+    }
+    const meta = VIEW_TITLES[tabName] || VIEW_TITLES.home;
+    els.topbarEyebrow.textContent = meta.eyebrow;
+    els.topbarTitle.textContent = meta.title;
+    requestAnimationFrame(() => syncWebappViewBounds(false));
+  }
+
+  for (const btn of els.navBtns) {
+    btn.addEventListener('click', () => switchTab(btn.dataset.nav));
+  }
+
+  // ---- Stage Pipeline UI ----
   const stageRows = new Map();
-  els.stageList.querySelectorAll('.sl-stage').forEach((row) => {
+  els.stageList?.querySelectorAll('.sl-stage').forEach((row) => {
     stageRows.set(row.dataset.stage, row);
   });
 
@@ -38,171 +278,563 @@
     if (status === 'running') row.classList.add('is-running');
     if (status === 'done' || status === 'soft') row.classList.add('is-done');
     if (status === 'error') row.classList.add('is-error');
-    const lineEl = row.querySelector('[data-line]');
-    if (lineEl && line) lineEl.textContent = line;
+    const msgEl = row.querySelector('[data-line]');
+    if (msgEl && line) msgEl.textContent = line;
   }
 
-  function renderResults(results) {
-    for (const [stage, result] of Object.entries(results || {})) {
-      const status = result.ok ? (result.soft ? 'soft' : 'done') : 'error';
-      setStage(stage, status, result.line || '');
-      if (stage === 'server') {
-        els.serverLine.textContent = result.ok
-          ? `Server: ${result.started ? 'gestartet' : 'läuft'} · Ready`
-          : 'Server: nicht erreichbar';
-      }
-      if (stage === 'sync') {
-        els.syncLine.textContent = result.ok ? `Sync: ${result.soft ? 'übersprungen' : 'ok'}` : 'Sync: fehlgeschlagen';
-      }
-      if (stage === 'version' && result.check?.behind > 0) {
-        els.updateRow.hidden = false;
-        els.updateText.textContent = `${result.check.behind} Update${result.check.behind === 1 ? '' : 's'} verfügbar — ${result.check.local.hash} → ${result.check.remoteHash}`;
-      }
+  function setUpdateProgress(percent, label) {
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    state.updatePct = clamped;
+    if (els.homeUpdateBanner) els.homeUpdateBanner.hidden = false;
+    if (els.homeUpdatePct) els.homeUpdatePct.textContent = `${clamped}%`;
+    if (els.homeUpdateFill) els.homeUpdateFill.style.width = `${clamped}%`;
+    if (label && els.homeUpdateLabel) els.homeUpdateLabel.textContent = label;
+
+    if (els.updatesProgressWrap) els.updatesProgressWrap.hidden = false;
+    if (els.updatesProgressPct) els.updatesProgressPct.textContent = `${clamped}%`;
+    if (els.updatesProgressFill) els.updatesProgressFill.style.width = `${clamped}%`;
+    if (label && els.updatesProgressLabel) els.updatesProgressLabel.textContent = label;
+  }
+
+  function hideUpdateProgressSoon() {
+    window.setTimeout(() => {
+      if (els.homeUpdateBanner) els.homeUpdateBanner.hidden = true;
+      if (els.updatesProgressWrap) els.updatesProgressWrap.hidden = true;
+      state.updatePct = 0;
+    }, 900);
+  }
+
+  // ---- Auth Modal & Profile ----
+  function renderAuthProfile() {
+    const acc = state.auth.account;
+    const team = state.auth.claimedTeam;
+    if (state.auth.authenticated && acc) {
+      els.profileAvatar.textContent = String(acc.username || 'SL').slice(0, 2).toUpperCase();
+      els.profileName.textContent = `@${acc.username}`;
+      const roleLabel = acc.role === 'host' ? 'HOST' : 'MITSPIELER';
+      els.profileSub.textContent = team?.name ? `${roleLabel} · ${team.name}` : roleLabel;
+      els.btnAuthLogout.hidden = false;
+    } else {
+      els.profileAvatar.textContent = 'SL';
+      els.profileName.textContent = 'Manager anmelden';
+      els.profileSub.textContent = 'Klicke für Login / Konto';
+      els.btnAuthLogout.hidden = true;
     }
   }
 
+  async function refreshAuthMe() {
+    if (!api?.authMe) return;
+    const res = await api.authMe();
+    if (res?.ok) {
+      state.auth = {
+        authenticated: Boolean(res.authenticated),
+        account: res.account || null,
+        claimedTeam: res.claimedTeam || null,
+      };
+      renderAuthProfile();
+    }
+  }
+
+  function setAuthMode(mode) {
+    state.authMode = mode === 'register' ? 'register' : 'login';
+    els.tabAuthLogin.classList.toggle('is-active', state.authMode === 'login');
+    els.tabAuthRegister.classList.toggle('is-active', state.authMode === 'register');
+    els.authModalTitle.textContent = state.authMode === 'register' ? 'Neues Manager-Konto' : 'In Super League anmelden';
+    els.btnAuthSubmit.textContent = state.authMode === 'register' ? 'REGISTRIEREN' : 'ANMELDEN';
+    els.authError.hidden = true;
+  }
+
+  function openAuthModal(mode = 'login') {
+    setAuthMode(mode);
+    els.authModal.hidden = false;
+    syncWebappViewBounds(false);
+    els.authUsername.focus();
+  }
+
+  function closeAuthModal() {
+    els.authModal.hidden = true;
+    syncWebappViewBounds(false);
+  }
+
+  els.btnOpenAuth.addEventListener('click', () => openAuthModal('login'));
+  els.btnCloseAuth.addEventListener('click', closeAuthModal);
+  els.tabAuthLogin.addEventListener('click', () => setAuthMode('login'));
+  els.tabAuthRegister.addEventListener('click', () => setAuthMode('register'));
+
+  els.authForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    els.authError.hidden = true;
+    els.btnAuthSubmit.disabled = true;
+    const username = els.authUsername.value.trim();
+    const password = els.authPassword.value;
+    try {
+      const res = state.authMode === 'register'
+        ? await api.authRegister(username, password)
+        : await api.authLogin(username, password);
+      if (!res?.ok) {
+        els.authError.textContent = res?.error || 'Anmeldung fehlgeschlagen.';
+        els.authError.hidden = false;
+      } else {
+        await refreshAuthMe();
+        closeAuthModal();
+        showToast(`Willkommen, @${username}! Sitzung mit Karriere synchronisiert.`, 'ok');
+      }
+    } catch (err) {
+      els.authError.textContent = String(err?.message || err || 'Fehler');
+      els.authError.hidden = false;
+    } finally {
+      els.btnAuthSubmit.disabled = false;
+    }
+  });
+
+  els.btnAuthLogout.addEventListener('click', async () => {
+    await api.authLogout();
+    await refreshAuthMe();
+    showToast('Manager abgemeldet.', 'info');
+  });
+
+  // ---- Config & Settings ----
+  function renderConfig() {
+    const cfg = state.config;
+    els.karriereUrlDisplay.textContent = cfg.webappUrl || 'http://127.0.0.1:3000';
+    els.cfgExe.value = cfg.exePath || '';
+    els.cfgUrl.value = cfg.webappUrl || 'http://127.0.0.1:3000';
+    els.cfgRepo.value = cfg.repoPath || '';
+    els.cfgHotkey.value = cfg.overlayHotkey || 'F9';
+    els.cfgAutoUpdate.checked = cfg.autoUpdateOnStart !== false;
+    els.cfgParsec.checked = cfg.autoOpenParsec !== false;
+    els.cfgOcr.checked = cfg.autoDetectResult !== false;
+    els.cfgInstantFinalize.checked = cfg.instantFinalizeResult !== false;
+    els.cfgBorderless.checked = cfg.borderlessFullscreen !== false;
+
+    const hasExe = Boolean(cfg.exePath);
+    const exeValid = Boolean(cfg.exeValid || cfg.exePath);
+    els.matchExeBanner.hidden = exeValid;
+    els.matchExePill.textContent = cfg.exeValid ? 'EXE Bereit' : (hasExe ? 'Pfad prüfen' : 'Keine EXE');
+    els.matchExeName.textContent = cfg.exeName || (hasExe ? cfg.exePath.split(/[\\/]/).pop() : 'Spiel-EXE wählen');
+    els.matchExePath.textContent = cfg.exePath || 'Noch keine FIFA 16 .exe gewählt';
+
+    els.homeCardFifaTitle.textContent = cfg.exeValid ? (cfg.exeName || 'FIFA 16 bereit') : 'EXE noch wählen';
+    els.homeCardFifaDesc.textContent = cfg.exeValid
+      ? '1-Klick Match-Start, Squad-Pack-Export & Borderless-Modus sind aktiv.'
+      : 'Lege deine fifa16.exe in den Einstellungen oder in Match Control fest.';
+  }
+
+  async function pickExeAndSync() {
+    if (!api?.pickExe) return;
+    const res = await api.pickExe();
+    if (!res?.cancelled && res?.exePath) {
+      await loadUnifiedConfig();
+      await refreshMatchBootstrap();
+      showToast('FIFA 16 Spiel-EXE gespeichert.', 'ok');
+    }
+  }
+
+  async function loadUnifiedConfig() {
+    if (!api?.configGet) return;
+    const cfg = await api.configGet();
+    state.config = { ...state.config, ...cfg };
+    renderConfig();
+  }
+
+  els.btnCfgPickExe.addEventListener('click', pickExeAndSync);
+  els.btnMatchPickExe.addEventListener('click', pickExeAndSync);
+  els.btnMatchPickExeBanner.addEventListener('click', pickExeAndSync);
+
+  els.settingsForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    els.settingsStatus.textContent = 'Speichere…';
+    const patch = {
+      exePath: els.cfgExe.value.trim(),
+      webappUrl: els.cfgUrl.value.trim(),
+      repoPath: els.cfgRepo.value.trim(),
+      overlayHotkey: els.cfgHotkey.value,
+      autoUpdateOnStart: els.cfgAutoUpdate.checked,
+      autoOpenParsec: els.cfgParsec.checked,
+      autoDetectResult: els.cfgOcr.checked,
+      instantFinalizeResult: els.cfgInstantFinalize.checked,
+      borderlessFullscreen: els.cfgBorderless.checked,
+    };
+    const next = await api.configSet(patch);
+    state.config = { ...state.config, ...next };
+    await api.matchRequest('POST', '/api/config', patch);
+    renderConfig();
+    els.settingsStatus.textContent = 'Gespeichert!';
+    showToast('Einstellungen gespeichert.', 'ok');
+    refreshVersion();
+    refreshMatchBootstrap();
+    if (state.activeTab === 'karriere') syncWebappViewBounds(true);
+  });
+
+  els.btnRegisterProtocol.addEventListener('click', async () => {
+    const res = await api.matchRequest('POST', '/api/register-protocol', {});
+    showToast(res?.protocolRegistered ? 'superleague:// Protokoll aktiv.' : 'Protokoll-Registrierung abgeschlossen.', res?.ok ? 'ok' : 'error');
+  });
+
+  // ---- Version & Updates ----
   async function refreshVersion() {
-    if (!api) return;
+    if (!api?.versionCheck) return;
     try {
       const res = await api.versionCheck();
-      els.versionLine.textContent = res.line || 'Version unbekannt';
-      if (res.check?.ok && res.check.behind > 0) {
-        els.updateRow.hidden = false;
-        els.updateText.textContent = `${res.check.behind} Update${res.check.behind === 1 ? '' : 's'} verfügbar — ${res.check.local.hash} → ${res.check.remoteHash}`;
-      }
+      state.versionData = res;
+      const c = res?.check;
+      const localLabel = c?.local?.hash || c?.localShort || (res.mode === 'web' ? 'Basis' : '?');
+      const remoteLabel = c?.remoteHash || c?.remoteShort || '?';
+      els.sidebarVersion.textContent = res.line || localLabel;
+      els.updatesLocalVal.textContent = localLabel;
+      els.updatesRemoteVal.textContent = c?.ok ? remoteLabel : 'Offline';
+      els.updatesModeBadge.textContent = res.mode === 'git' ? 'GIT-SYNC AKTIV' : 'GITHUB WEB-AUTO-UPDATE';
+
+      const behind = c?.ok && c.behind > 0;
+      els.navUpdateBadge.hidden = !behind;
+      els.homeCardUpdateTitle.textContent = behind ? 'Update verfügbar' : `Version ${localLabel}`;
+      els.homeCardUpdateDesc.textContent = behind
+        ? `Neu auf GitHub: ${localLabel} -> ${remoteLabel}.`
+        : 'Aktuellste Web-Version aktiv (automatische Prüfung bei jedem Start).';
+      els.updatesSummary.textContent = res.line || 'Bereit.';
     } catch {
-      els.versionLine.textContent = 'Version unbekannt';
+      els.sidebarVersion.textContent = 'Unbekannt';
     }
   }
 
-  async function bootstrap() {
-    els.startBtn.disabled = true;
-    els.statusLine.textContent = 'Setup läuft…';
-    setStage('version', 'running', 'Prüfe…');
-    setStage('server', 'running', 'Prüfe…');
-    setStage('sync', 'running', 'Prüfe…');
-    setStage('ready', 'running', 'Prüfe…');
+  async function runManualUpdate() {
+    els.btnUpdatesRun.disabled = true;
+    setUpdateProgress(6, 'Starte Update…');
+    try {
+      const res = await api.updateRun();
+      if (res?.ok) {
+        setUpdateProgress(100, `Update aktiv (${res.newHash || res.shortSha || 'aktuell'}).`);
+        showToast('Web-App erfolgreich aktualisiert & neu geladen!', 'ok');
+        await refreshVersion();
+        if (state.activeTab === 'karriere') syncWebappViewBounds(true);
+      } else {
+        showToast(`Update fehlgeschlagen: ${res?.error || res?.reason || 'Fehler'}`, 'error');
+      }
+    } finally {
+      els.btnUpdatesRun.disabled = false;
+      hideUpdateProgressSoon();
+    }
+  }
+
+  els.btnUpdatesCheck.addEventListener('click', refreshVersion);
+  els.btnUpdatesRun.addEventListener('click', runManualUpdate);
+
+  // ---- Match Control UI & Polling ----
+  function getActiveLobby() {
+    const ms = state.matchStatus;
+    if (!ms) return null;
+    const lobbies = Array.isArray(ms.lobbies) ? ms.lobbies : [];
+    if (state.selectedLobbyId) {
+      const found = lobbies.find((l) => l.id === state.selectedLobbyId);
+      if (found) return found;
+    }
+    return ms.activeLobby || lobbies[0] || null;
+  }
+
+  function renderMatchControl() {
+    const ms = state.matchStatus;
+    if (!ms) return;
+    const lobbies = Array.isArray(ms.lobbies) ? ms.lobbies : [];
+    const active = getActiveLobby();
+
+    els.navServerDot.classList.toggle('is-online', Boolean(ms.webappConnected));
+    els.chipServer.classList.toggle('is-ok', Boolean(ms.webappConnected));
+    els.chipServer.classList.toggle('is-warn', !ms.webappConnected);
+    els.chipServerText.textContent = ms.webappConnected ? 'Karriere Verbunden' : 'Server Getrennt';
+    els.sidebarMatchStatus.textContent = active ? `${active.homeTeamName} vs ${active.awayTeamName}` : (ms.webappConnected ? 'Bereit' : 'Offline');
+    els.navLobbyBadge.hidden = !active;
+
+    els.homeCardServerTitle.textContent = ms.webappConnected ? 'Online & Bereit' : 'Verbindung prüfen';
+    els.homeCardServerDesc.textContent = ms.webappConnected
+      ? `Aktiv auf ${state.config.webappUrl}`
+      : (ms.serverError || 'Karriere-Server läuft nicht oder URL falsch.');
+
+    // Topbar & Control Overlay state
+    const overlayOn = Boolean(ms.overlay?.running);
+    els.btnTopOverlay.classList.toggle('is-active', overlayOn);
+    els.topOverlayText.textContent = overlayOn ? `Overlay Aktiv (${ms.overlay.hotkey || 'F9'})` : `${ms.overlay?.hotkey || 'F9'} Overlay: Aus`;
+    els.btnMatchOverlay.textContent = overlayOn ? 'In-Game Overlay stoppen' : `In-Game Overlay starten (${state.config.overlayHotkey || 'F9'})`;
+
+    // Lobby switcher
+    if (lobbies.length > 1) {
+      els.matchLobbySwitcherWrap.hidden = false;
+      els.matchLobbySwitcher.innerHTML = '';
+      for (const l of lobbies) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `sl-lobby-tab ${active?.id === l.id ? 'is-active' : ''}`;
+        b.textContent = `${l.homeTeamName || 'Heim'} vs ${l.awayTeamName || 'Gast'} (${l.code})`;
+        b.addEventListener('click', () => {
+          state.selectedLobbyId = l.id;
+          renderMatchControl();
+        });
+        els.matchLobbySwitcher.appendChild(b);
+      }
+    } else {
+      els.matchLobbySwitcherWrap.hidden = true;
+    }
+
+    // Home Quick Match Strip
+    if (active) {
+      els.homeActiveLobby.hidden = false;
+      els.homeLobbyPill.textContent = LOBBY_STATUS_LABEL[active.status] || 'LOBBY';
+      els.homeLobbyTeams.textContent = `${active.homeTeamName || 'Heim'} vs. ${active.awayTeamName || 'Gast'}`;
+      els.homeLobbyMeta.textContent = `Raumcode ${active.code} · Bereit für 1-Klick Match-Start`;
+    } else {
+      els.homeActiveLobby.hidden = true;
+    }
+
+    if (active) {
+      els.matchActiveBlock.hidden = false;
+      els.matchEmptyBlock.hidden = true;
+      els.matchStatusPill.textContent = LOBBY_STATUS_LABEL[active.status] || 'LOBBY OFFEN';
+      els.matchRoomCodeVal.textContent = active.code || 'SL-0000';
+      if (active.round) {
+        els.matchRoundTag.hidden = false;
+        els.matchRoundTag.textContent = `SPIELTAG ${active.round}`;
+      } else {
+        els.matchRoundTag.hidden = true;
+      }
+      els.matchHomeTeam.textContent = active.homeTeamName || 'Heimteam';
+      els.matchAwayTeam.textContent = active.awayTeamName || 'Gastteam';
+      els.matchHomeMgr.textContent = active.homeManagerName || 'Heim-Manager';
+      els.matchAwayMgr.textContent = active.awayManagerName || 'Gast-Manager';
+      els.matchHomeReady.classList.toggle('is-ready', Boolean(active.ready?.home));
+      els.matchAwayReady.classList.toggle('is-ready', Boolean(active.ready?.away));
+      els.lblScoreHome.textContent = active.homeTeamName || 'Heim';
+      els.lblScoreAway.textContent = active.awayTeamName || 'Gast';
+
+      const hasFinal = active.resultProposal?.homeScore !== undefined && active.status === 'completed';
+      els.matchVsBadge.hidden = hasFinal;
+      els.matchFinalScore.hidden = !hasFinal;
+      if (hasFinal) {
+        els.matchFinalScore.textContent = `${active.resultProposal.homeScore} : ${active.resultProposal.awayScore}`;
+      }
+    } else {
+      els.matchActiveBlock.hidden = true;
+      els.matchEmptyBlock.hidden = false;
+    }
+
+    // OCR state
+    const ocr = ms.autoDetect;
+    if (ocr) {
+      els.matchOcrStatus.textContent = ocr.watching ? 'Auto-OCR überwacht Endscreen…' : (ocr.lastDetectedScore ? `Erkannt: ${ocr.lastDetectedScore.homeScore}:${ocr.lastDetectedScore.awayScore}` : 'Auto-OCR bereit');
+      if (ocr.lastDetectedScore && !els.inputScoreHome.value && !els.inputScoreAway.value) {
+        els.inputScoreHome.value = ocr.lastDetectedScore.homeScore;
+        els.inputScoreAway.value = ocr.lastDetectedScore.awayScore;
+      }
+    }
+  }
+
+  async function refreshMatchBootstrap() {
+    if (!api?.matchRequest) return;
+    try {
+      const data = await api.matchRequest('GET', '/api/bootstrap');
+      if (data?.config) {
+        state.config = { ...state.config, ...data.config };
+        renderConfig();
+      }
+      if (data?.status) {
+        state.matchStatus = data.status;
+        renderMatchControl();
+      }
+      if (data?.deepLink?.code || data?.deepLink?.lobbyId) {
+        els.matchDeeplinkTag.hidden = false;
+      }
+    } catch { /* ignore */ }
+  }
+
+  async function launchActiveLobby() {
+    const active = getActiveLobby();
+    els.btnMatchLaunch.disabled = true;
+    els.btnMatchLaunchLabel.textContent = 'STARTE FIFA 16…';
+    try {
+      const res = await api.matchRequest('POST', '/api/launch-match', active ? { lobbyId: active.id, lobbyCode: active.code } : {});
+      if (res?.ok) {
+        showToast('FIFA 16 gestartet & Kader-Paket synchronisiert!', 'ok');
+        if (res.status) {
+          state.matchStatus = res.status;
+          renderMatchControl();
+        }
+      } else {
+        showToast(res?.error || 'Match-Start fehlgeschlagen.', 'error');
+      }
+    } finally {
+      els.btnMatchLaunch.disabled = false;
+      els.btnMatchLaunchLabel.textContent = 'MATCH STARTEN';
+    }
+  }
+
+  els.btnMatchLaunch.addEventListener('click', launchActiveLobby);
+  els.homeQuickLaunch.addEventListener('click', launchActiveLobby);
+  els.homeOpenLobbyCtrl.addEventListener('click', () => switchTab('match'));
+  els.homeMatchTabBtn.addEventListener('click', () => switchTab('match'));
+
+  els.btnMatchDirect.addEventListener('click', async () => {
+    const res = await api.matchRequest('POST', '/api/launch-direct', {});
+    showToast(res?.ok ? 'FIFA 16 direkt gestartet!' : (res?.error || 'Direktstart fehlgeschlagen.'), res?.ok ? 'ok' : 'error');
+  });
+
+  els.btnMatchRefresh.addEventListener('click', refreshMatchBootstrap);
+
+  els.matchRoomCodeBtn.addEventListener('click', async () => {
+    const code = els.matchRoomCodeVal.textContent;
+    if (navigator.clipboard && code) {
+      await navigator.clipboard.writeText(code).catch(() => {});
+      showToast(`Raumcode ${code} kopiert.`, 'ok');
+    }
+  });
+
+  async function toggleOverlay() {
+    const running = Boolean(state.matchStatus?.overlay?.running);
+    const res = await api.matchRequest('POST', running ? '/api/overlay/stop' : '/api/overlay/start', {});
+    if (res?.ok) {
+      showToast(running ? 'In-Game Overlay beendet.' : 'In-Game Overlay gestartet.', 'ok');
+      await refreshMatchBootstrap();
+    } else {
+      showToast(res?.error || 'Overlay-Aktion fehlgeschlagen.', 'error');
+    }
+  }
+
+  els.btnTopOverlay.addEventListener('click', toggleOverlay);
+  els.btnMatchOverlay.addEventListener('click', toggleOverlay);
+
+  els.btnMatchBorderless.addEventListener('click', async () => {
+    const res = await api.matchRequest('POST', '/api/fifa16/borderless', { saveConfig: true });
+    showToast(res?.ok ? 'FIFA 16 auf Borderless-Fullscreen gesetzt.' : (res?.error || 'fifasetup.ini nicht gefunden.'), res?.ok ? 'ok' : 'error');
+  });
+
+  els.btnMatchSyncDb.addEventListener('click', async () => {
+    const res = await api.matchRequest('POST', '/api/fifa16/sync-db', {});
+    showToast(res?.ok ? 'FIFA 16 Datenbank-Sync angestoßen.' : (res?.error || 'Sync fehlgeschlagen.'), res?.ok ? 'ok' : 'error');
+  });
+
+  els.btnMatchRestoreKo.addEventListener('click', async () => {
+    const res = await api.matchRequest('POST', '/api/quick-kickoff/restore', {});
+    showToast(res?.ok ? 'Quick-Kickoff zurückgesetzt.' : (res?.error || 'Zurücksetzen fehlgeschlagen.'), res?.ok ? 'ok' : 'error');
+  });
+
+  els.btnSideHome.addEventListener('click', () => {
+    state.resultSide = 'home';
+    els.btnSideHome.classList.add('is-active');
+    els.btnSideAway.classList.remove('is-active');
+  });
+  els.btnSideAway.addEventListener('click', () => {
+    state.resultSide = 'away';
+    els.btnSideAway.classList.add('is-active');
+    els.btnSideHome.classList.remove('is-active');
+  });
+
+  els.btnMatchScanOcr.addEventListener('click', async () => {
+    const active = getActiveLobby();
+    const res = await api.matchRequest('POST', '/api/scan-result', {
+      lobbyId: active?.id || '',
+      autoSubmit: false,
+      requireEndscreen: false,
+    });
+    if (res?.detected) {
+      els.inputScoreHome.value = res.homeScore;
+      els.inputScoreAway.value = res.awayScore;
+      showToast(`Ergebnis erkannt: ${res.homeScore} : ${res.awayScore}`, 'ok');
+    } else {
+      showToast(res?.error || 'Kein eindeutiges Ergebnis im Bild erkannt.', 'error');
+    }
+  });
+
+  els.matchResultForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const active = getActiveLobby();
+    if (!active) {
+      showToast('Keine aktive Match-Lobby ausgewählt.', 'error');
+      return;
+    }
+    const managerTeamId = state.resultSide === 'away' ? active.awayTeamId : active.homeTeamId;
+    const res = await api.matchRequest('POST', '/api/submit-result', {
+      lobbyId: active.id,
+      homeScore: els.inputScoreHome.value,
+      awayScore: els.inputScoreAway.value,
+      scorersNote: els.inputScorersNote.value.trim(),
+      managerTeamId,
+    });
+    if (res?.ok) {
+      showToast(res.finalized ? 'Ergebnis final eingetragen!' : 'Ergebnis übermittelt — warte auf Bestätigung.', 'ok');
+      if (res.status) {
+        state.matchStatus = res.status;
+        renderMatchControl();
+      }
+    } else {
+      showToast(res?.error || 'Ergebnis konnte nicht gemeldet werden.', 'error');
+    }
+  });
+
+  // ---- Home & Karriere Navigation ----
+  els.homePlayBtn.addEventListener('click', () => switchTab('karriere'));
+  els.homeBrowserBtn.addEventListener('click', () => api?.openWebapp?.());
+  els.btnKarriereExternal.addEventListener('click', () => api?.openWebapp?.());
+  els.btnKarriereReload.addEventListener('click', () => syncWebappViewBounds(true));
+
+  // ---- Startup Bootstrap ----
+  async function runBootstrap() {
+    if (!api) {
+      els.statusLine.textContent = 'Launcher-IPC nicht verfügbar (nur im Electron-Modus).';
+      return;
+    }
+    els.homePlayBtn.disabled = true;
+    els.statusLine.textContent = 'Start-Pipeline läuft…';
+    ['version', 'server', 'sync', 'ready'].forEach((s) => setStage(s, 'running', 'Prüfe…'));
+
     const results = await api.bootstrap();
     if (results?.error) {
       els.statusLine.textContent = `Fehler: ${results.error}`;
       return;
     }
-    renderResults(results);
+    for (const [stage, res] of Object.entries(results || {})) {
+      const status = res.ok ? (res.soft ? 'soft' : 'done') : 'error';
+      setStage(stage, status, res.line || '');
+    }
     const allOk = Object.values(results || {}).every((r) => r.ok);
-    els.startBtn.disabled = !allOk;
-    els.statusLine.textContent = allOk
-      ? 'Bereit — Super League öffnen.'
-      : 'Setup unvollständig — Details in den Schritten.';
-    refreshVersion();
+    state.bootDone = true;
+    els.homePlayBtn.disabled = !allOk;
+    els.statusLine.textContent = allOk ? 'Alle Systeme bereit.' : 'Setup unvollständig — prüfe die Start-Pipeline.';
+
+    hideUpdateProgressSoon();
+    await Promise.all([
+      loadUnifiedConfig(),
+      refreshVersion(),
+      refreshAuthMe(),
+      refreshMatchBootstrap(),
+    ]);
   }
-
-  async function loadSettings() {
-    if (!api) return;
-    const config = await api.configGet();
-    els.cfgRepo.value = config.repoPath || '';
-    els.cfgExe.value = config.exePath || '';
-    els.cfgUrl.value = config.webappUrl || '';
-  }
-
-  function showView(which) {
-    els.viewHero.hidden = which !== 'hero';
-    els.viewSettings.hidden = which !== 'settings';
-  }
-
-  els.settingsToggle.addEventListener('click', () => {
-    loadSettings();
-    els.settingsStatus.textContent = '';
-    showView('settings');
-  });
-  els.settingsBack.addEventListener('click', () => showView('hero'));
-
-  els.settingsSave.addEventListener('click', async () => {
-    els.settingsStatus.textContent = 'Speichere…';
-    const res = await api.configSet({
-      repoPath: els.cfgRepo.value.trim(),
-      exePath: els.cfgExe.value.trim(),
-      webappUrl: els.cfgUrl.value.trim(),
-    });
-    els.settingsStatus.textContent = res.repoValid
-      ? 'Gespeichert — Setup läuft neu.'
-      : 'Gespeichert (Repository nicht gefunden — Version/Server degradiert).';
-    bootstrap();
-  });
-
-  let updateProgressVal = 0;
-  let updateFallbackTimer = null;
-
-  function setUpdateProgress(percent, label) {
-    const clamped = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
-    updateProgressVal = clamped;
-    if (els.updatePct) {
-      els.updatePct.hidden = false;
-      els.updatePct.textContent = `${clamped}%`;
-    }
-    if (els.updateProgressWrap) els.updateProgressWrap.hidden = false;
-    if (els.updateProgressFill) els.updateProgressFill.style.width = `${clamped}%`;
-    if (label && els.updateText) els.updateText.textContent = label;
-  }
-
-  function clearUpdateProgressTimer() {
-    if (updateFallbackTimer) {
-      clearInterval(updateFallbackTimer);
-      updateFallbackTimer = null;
-    }
-  }
-
-  els.updateBtn.addEventListener('click', async () => {
-    els.updateBtn.disabled = true;
-    setUpdateProgress(5, 'Starte Update…');
-    clearUpdateProgressTimer();
-    updateFallbackTimer = setInterval(() => {
-      if (updateProgressVal < 88) {
-        setUpdateProgress(updateProgressVal + 3);
-      }
-    }, 900);
-    let result;
-    try {
-      result = await api.updateRun();
-    } catch (err) {
-      result = { ok: false, error: String(err?.message || err || 'IPC Fehler') };
-    }
-    clearUpdateProgressTimer();
-    els.updateBtn.disabled = false;
-    if (result?.ok) {
-      setUpdateProgress(100, 'Update abgeschlossen — lade neu…');
-      setTimeout(() => {
-        els.updateRow.hidden = true;
-        if (els.updatePct) els.updatePct.hidden = true;
-        if (els.updateProgressWrap) els.updateProgressWrap.hidden = true;
-        bootstrap();
-      }, 600);
-    } else {
-      if (els.updatePct) els.updatePct.hidden = true;
-      if (els.updateProgressWrap) els.updateProgressWrap.hidden = true;
-      els.updateText.textContent = `Update fehlgeschlagen: ${result?.error || result?.reason || 'unbekannt'}`;
-    }
-  });
-
-  if (api?.onUpdateProgress) {
-    api.onUpdateProgress((payload) => {
-      if (!payload) return;
-      const pct = Math.max(updateProgressVal, Number(payload.percent) || 0);
-      setUpdateProgress(pct, payload.label || '');
-    });
-  }
-
-  els.startBtn.addEventListener('click', () => api.openWebapp());
 
   if (api?.onProgress) {
-    api.onProgress((progress) => {
-      setStage(progress.stage, progress.status, progress.result?.line || '');
+    api.onProgress((p) => {
+      if (!p) return;
+      setStage(p.stage, p.status, p.result?.line || '');
     });
   }
 
+  if (api?.onUpdateProgress) {
+    api.onUpdateProgress((p) => {
+      if (!p) return;
+      const pct = Math.max(state.updatePct, Number(p.percent) || 0);
+      setUpdateProgress(pct, p.label || '');
+    });
+  }
+
+  if (api?.onDeepLink) {
+    api.onDeepLink(() => {
+      els.matchDeeplinkTag.hidden = false;
+      switchTab('match');
+      refreshMatchBootstrap();
+      showToast('Match-Link empfangen — Match Control geöffnet.', 'ok');
+    });
+  }
+
+  // Periodic background sync when running in Electron
   if (api) {
-    bootstrap();
-    loadSettings();
-  } else {
-    els.statusLine.textContent = 'Launcher-IPC nicht verfügbar (nur im Electron-Modus).';
+    runBootstrap();
+    window.setInterval(() => {
+      refreshMatchBootstrap();
+    }, 5000);
   }
 })();

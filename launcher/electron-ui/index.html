@@ -7,95 +7,565 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Ambient Unslop Glass Stadium & React Bits Aurora Backdrop -->
   <div class="sl-backdrop" aria-hidden="true"></div>
+  <div class="rb-aurora" aria-hidden="true">
+    <span class="rb-aurora-band rb-aurora-band--1"></span>
+    <span class="rb-aurora-band rb-aurora-band--2"></span>
+  </div>
 
-  <main class="sl-launcher">
-    <header class="sl-topbar">
-      <span class="sl-wordmark">SUPER LEAGUE</span>
-      <div class="sl-topbar-right">
-        <span id="version-line" class="sl-version-line">Version wird geprüft…</span>
-        <button type="button" id="settings-toggle" class="sl-ghost-btn">Einstellungen</button>
+  <div class="sl-app-shell">
+    <!-- Left Navigation Rail (Epic-Games-inspired) -->
+    <aside class="sl-sidebar" aria-label="Launcher-Navigation">
+      <div class="sl-brand">
+        <span class="sl-brand-crest" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <polygon points="12 8 13.5 11 17 11.5 14.5 14 15 17.5 12 15.8 9 17.5 9.5 14 7 11.5 10.5 11 12 8"/>
+          </svg>
+        </span>
+        <div class="sl-brand-copy">
+          <span class="sl-wordmark">SUPER LEAGUE</span>
+          <span class="sl-wordmark-sub">DESKTOP LAUNCHER</span>
+        </div>
       </div>
-    </header>
 
-    <section id="view-hero" class="sl-view">
-      <div class="sl-hero">
-        <p class="sl-eyebrow">SETUP · ONLINE-KARRIERE</p>
-        <h1 class="sl-hero-title">BEREIT MACHEN.</h1>
-        <p class="sl-hero-sub">Version prüfen · Server starten · Daten synchronisieren · Spiel öffnen</p>
+      <nav class="sl-nav" aria-label="Hauptbereiche">
+        <button type="button" class="sl-nav-btn is-active" data-nav="home">
+          <svg class="sl-nav-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          <span>Home</span>
+        </button>
 
-        <ol id="stage-list" class="sl-stages" aria-label="Setup-Schritte">
-          <li class="sl-stage" data-stage="version">
-            <span class="sl-stage-index">01</span>
-            <span class="sl-stage-label">Version</span>
-            <span class="sl-stage-line" data-line>Warten…</span>
-          </li>
-          <li class="sl-stage" data-stage="server">
-            <span class="sl-stage-index">02</span>
-            <span class="sl-stage-label">Server</span>
-            <span class="sl-stage-line" data-line>Warten…</span>
-          </li>
-          <li class="sl-stage" data-stage="sync">
-            <span class="sl-stage-index">03</span>
-            <span class="sl-stage-label">Sync</span>
-            <span class="sl-stage-line" data-line>Warten…</span>
-          </li>
-          <li class="sl-stage" data-stage="ready">
-            <span class="sl-stage-index">04</span>
-            <span class="sl-stage-label">Bereit</span>
-            <span class="sl-stage-line" data-line>Warten…</span>
-          </li>
-        </ol>
+        <button type="button" class="sl-nav-btn" data-nav="karriere">
+          <svg class="sl-nav-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <span>Karriere</span>
+          <span id="nav-server-dot" class="sl-nav-dot" title="Serverstatus"></span>
+        </button>
 
-        <div id="update-row" class="sl-update-row" hidden>
-          <div class="sl-update-copy">
-            <div class="sl-update-head">
-              <span id="update-text" class="sl-update-text"></span>
-              <strong id="update-pct" class="sl-update-pct" hidden>0%</strong>
-            </div>
-            <div id="update-progress-wrap" class="sl-update-progress-track" hidden>
-              <span id="update-progress-fill" class="sl-update-progress-fill" style="width:0%"></span>
+        <button type="button" class="sl-nav-btn" data-nav="match">
+          <svg class="sl-nav-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="6" y1="12" x2="10" y2="12"/>
+            <line x1="8" y1="10" x2="8" y2="14"/>
+            <line x1="15" y1="13" x2="15.01" y2="13"/>
+            <line x1="18" y1="11" x2="18.01" y2="11"/>
+            <rect x="2" y="6" width="20" height="12" rx="3"/>
+          </svg>
+          <span>Match Control</span>
+          <span id="nav-lobby-badge" class="sl-nav-badge" hidden>LIVE</span>
+        </button>
+
+        <button type="button" class="sl-nav-btn" data-nav="updates">
+          <svg class="sl-nav-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Updates</span>
+          <span id="nav-update-badge" class="sl-nav-badge is-gold" hidden>NEU</span>
+        </button>
+
+        <button type="button" class="sl-nav-btn" data-nav="settings">
+          <svg class="sl-nav-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Einstellungen</span>
+        </button>
+      </nav>
+
+      <div class="sl-sidebar-foot">
+        <div class="sl-foot-row">
+          <span class="sl-foot-kicker">WEBAPP-VERSION</span>
+          <strong id="sidebar-version" class="sl-foot-val">Prüfe…</strong>
+        </div>
+        <div class="sl-foot-row">
+          <span class="sl-foot-kicker">MATCH-ENGINE</span>
+          <strong id="sidebar-match-status" class="sl-foot-val">Verbinde…</strong>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="sl-content-col">
+      <header class="sl-topbar">
+        <div class="sl-topbar-left">
+          <span class="sl-eyebrow" id="topbar-eyebrow">UNIFIED DESKTOP LAUNCHER</span>
+          <h1 class="sl-page-title" id="topbar-title">Home</h1>
+        </div>
+
+        <div class="sl-topbar-right">
+          <div class="sl-status-chip" id="chip-server">
+            <span class="sl-chip-dot" aria-hidden="true"></span>
+            <span id="chip-server-text">Server prüft…</span>
+          </div>
+
+          <button type="button" class="sl-chip-btn" id="btn-top-overlay" title="In-Game Overlay umschalten">
+            <span class="sl-chip-dot" aria-hidden="true"></span>
+            <span id="top-overlay-text">F9 Overlay: Aus</span>
+          </button>
+
+          <div class="sl-profile-wrap">
+            <button type="button" class="sl-profile-btn" id="btn-open-auth">
+              <span class="sl-avatar" id="profile-avatar">SL</span>
+              <span class="sl-profile-meta">
+                <strong id="profile-name">Manager anmelden</strong>
+                <small id="profile-sub">Mit WebApp verbinden</small>
+              </span>
+            </button>
+            <button type="button" class="sl-icon-btn" id="btn-auth-logout" title="Abmelden" hidden>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="sl-views">
+        <!-- 1. HOME VIEW -->
+        <section id="view-home" class="sl-view-pane sl-scroll-pane">
+          <div class="sl-hero-showcase" data-rb-spotlight>
+            <div class="sl-hero-art" aria-hidden="true"></div>
+            <div class="sl-hero-body">
+              <div class="sl-hero-copy">
+                <span class="sl-eyebrow">ONLINE-KARRIERE &amp; FIFA 16 MATCH CENTER</span>
+                <h2 class="sl-hero-heading">SUPER LEAGUE</h2>
+                <p class="sl-hero-lead rb-shiny-text">
+                  Alle Transfers, Drafts, Taktiken und 1v1-Matches synchron in einem Launcher — automatisch aktuell vom Web.
+                </p>
+
+                <div class="sl-hero-actions">
+                  <div class="rb-star-border">
+                    <span class="rb-star-border-beam" aria-hidden="true"></span>
+                    <button type="button" id="home-play-btn" class="sl-cta-gold" disabled>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <polygon points="6 4 20 12 6 20 6 4"/>
+                      </svg>
+                      <span>KARRIERE SPIELEN</span>
+                    </button>
+                  </div>
+                  <button type="button" id="home-browser-btn" class="sl-btn-glass">
+                    <span>Im Browser öffnen</span>
+                  </button>
+                  <button type="button" id="home-match-tab-btn" class="sl-btn-glass">
+                    <span>FIFA 16 Match Control</span>
+                  </button>
+                </div>
+
+                <!-- Live startup / auto-update banner -->
+                <div id="home-update-banner" class="sl-inline-progress" hidden>
+                  <div class="sl-inline-progress-head">
+                    <span id="home-update-label">Prüfe auf Web-Updates…</span>
+                    <strong id="home-update-pct">0%</strong>
+                  </div>
+                  <div class="sl-progress-track">
+                    <span id="home-update-fill" class="sl-progress-fill" style="width: 0%"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sl-mode-thumbs" aria-hidden="true">
+                <figure class="sl-thumb-card">
+                  <img src="assets/mode-snake-draft.jpg" alt="">
+                  <figcaption>SNAKE DRAFT</figcaption>
+                </figure>
+                <figure class="sl-thumb-card">
+                  <img src="assets/mode-bidding-war.jpg" alt="">
+                  <figcaption>BIDDING WAR</figcaption>
+                </figure>
+              </div>
             </div>
           </div>
-          <button type="button" id="update-btn" class="sl-gold-btn sl-gold-btn--small">Update &amp; Neustart</button>
+
+          <!-- Active Match Quick Launch Strip on Home -->
+          <div id="home-active-lobby" class="sl-match-strip" data-rb-spotlight hidden>
+            <div class="sl-match-strip-copy">
+              <span class="sl-pill-live" id="home-lobby-pill">LOBBY BEREIT</span>
+              <h3 id="home-lobby-teams">Heimteam vs. Gastteam</h3>
+              <p id="home-lobby-meta">Raumcode SL-0000 · Squad-Sync bereit</p>
+            </div>
+            <div class="sl-match-strip-actions">
+              <button type="button" id="home-quick-launch" class="sl-cta-gold sl-cta-compact">MATCH IN FIFA 16 STARTEN</button>
+              <button type="button" id="home-open-lobby-ctrl" class="sl-btn-glass">Match Control</button>
+            </div>
+          </div>
+
+          <!-- 3 Telemetry Cards -->
+          <div class="sl-cards-grid-3">
+            <article class="sl-glass-card" data-rb-spotlight>
+              <span class="sl-card-kicker">01 · SERVER &amp; VERBINDUNG</span>
+              <h3 class="sl-card-title" id="home-card-server-title">Wird gestartet…</h3>
+              <p class="sl-card-desc" id="home-card-server-desc">Lokaler WebApp-Server und Echtzeit-Sync werden vorbereitet.</p>
+            </article>
+
+            <article class="sl-glass-card" data-rb-spotlight>
+              <span class="sl-card-kicker">02 · FIFA 16 &amp; SQUAD SYNC</span>
+              <h3 class="sl-card-title" id="home-card-fifa-title">Prüfe Spiel-EXE…</h3>
+              <p class="sl-card-desc" id="home-card-fifa-desc">Kaderpakete, Quick-Kickoff &amp; Borderless-Modus für 1v1-Spiele.</p>
+            </article>
+
+            <article class="sl-glass-card" data-rb-spotlight>
+              <span class="sl-card-kicker">03 · AUTO-UPDATE SYSTEM</span>
+              <h3 class="sl-card-title" id="home-card-update-title">Prüfe Version…</h3>
+              <p class="sl-card-desc" id="home-card-update-desc">Synchronisiert Änderungen der Web-App automatisch bei jedem Start.</p>
+            </article>
+          </div>
+
+          <!-- Startup Pipeline -->
+          <section class="sl-glass-card sl-pipeline-card">
+            <div class="sl-card-head">
+              <div>
+                <span class="sl-card-kicker">SYSTEM-CHECK</span>
+                <h3 class="sl-card-title">Start-Pipeline</h3>
+              </div>
+              <span id="status-line" class="sl-status-muted">Initialisiere…</span>
+            </div>
+            <ol id="stage-list" class="sl-stage-grid" aria-label="Start-Schritte">
+              <li class="sl-stage" data-stage="version">
+                <span class="sl-stage-idx">01</span>
+                <span class="sl-stage-lbl">Auto-Update</span>
+                <span class="sl-stage-msg" data-line>Warten…</span>
+              </li>
+              <li class="sl-stage" data-stage="server">
+                <span class="sl-stage-idx">02</span>
+                <span class="sl-stage-lbl">Server</span>
+                <span class="sl-stage-msg" data-line>Warten…</span>
+              </li>
+              <li class="sl-stage" data-stage="sync">
+                <span class="sl-stage-idx">03</span>
+                <span class="sl-stage-lbl">FIFA Sync</span>
+                <span class="sl-stage-msg" data-line>Warten…</span>
+              </li>
+              <li class="sl-stage" data-stage="ready">
+                <span class="sl-stage-idx">04</span>
+                <span class="sl-stage-lbl">Bereit</span>
+                <span class="sl-stage-msg" data-line>Warten…</span>
+              </li>
+            </ol>
+          </section>
+        </section>
+
+        <!-- 2. KARRIERE EMBEDDED WEBAPP VIEW -->
+        <section id="view-karriere" class="sl-view-pane sl-karriere-pane" hidden>
+          <div class="sl-karriere-bar">
+            <div class="sl-karriere-url-wrap">
+              <span class="sl-chip-dot is-ok" aria-hidden="true"></span>
+              <span id="karriere-url-display" class="sl-karriere-url">http://127.0.0.1:3000</span>
+            </div>
+            <div class="sl-karriere-actions">
+              <button type="button" id="btn-karriere-reload" class="sl-btn-glass sl-btn-sm">Neu laden</button>
+              <button type="button" id="btn-karriere-external" class="sl-btn-glass sl-btn-sm">Im Browser öffnen</button>
+            </div>
+          </div>
+          <div id="webapp-viewport" class="sl-webapp-viewport">
+            <div class="sl-viewport-placeholder">
+              <h3>Super League Karriere lädt…</h3>
+              <p>Wenn du eine externe Host-URL nutzt, kannst du sie unter Einstellungen anpassen.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. MATCH CONTROL (FIFA 16) VIEW -->
+        <section id="view-match" class="sl-view-pane sl-scroll-pane" hidden>
+          <div id="match-exe-banner" class="sl-warn-banner" hidden>
+            <div>
+              <strong>FIFA 16 Spiel-EXE noch nicht hinterlegt</strong>
+              <span>Wähle einmal deine fifa16.exe — danach starten alle Lobbys mit 1 Klick.</span>
+            </div>
+            <button type="button" id="btn-match-pick-exe-banner" class="sl-cta-gold sl-cta-compact">EXE auswählen</button>
+          </div>
+
+          <div class="sl-glass-card sl-match-hero" data-rb-spotlight>
+            <div id="match-lobby-switcher-wrap" class="sl-lobby-tabs-wrap" hidden>
+              <span class="sl-card-kicker">AKTIVE LOBBYS</span>
+              <div id="match-lobby-switcher" class="sl-lobby-tabs"></div>
+            </div>
+
+            <!-- Active Lobby UI -->
+            <div id="match-active-block" hidden>
+              <div class="sl-match-meta-row">
+                <div class="sl-match-pills">
+                  <span id="match-status-pill" class="sl-pill-live">LOBBY OFFEN</span>
+                  <span id="match-round-tag" class="sl-meta-chip" hidden>SPIELTAG 1</span>
+                  <span id="match-deeplink-tag" class="sl-meta-chip is-accent" hidden>BROWSER-LINK</span>
+                </div>
+                <button type="button" id="match-room-code-btn" class="sl-code-chip" title="Raumcode kopieren">
+                  <span>CODE</span>
+                  <strong id="match-room-code-val">SL-0000</strong>
+                </button>
+              </div>
+
+              <div class="sl-matchup-stage">
+                <div class="sl-team-side">
+                  <span class="sl-card-kicker">HEIM</span>
+                  <h2 id="match-home-team" class="sl-team-title">Heimteam</h2>
+                  <span class="sl-manager-line"><i id="match-home-ready" class="sl-ready-dot"></i><span id="match-home-mgr">Manager</span></span>
+                </div>
+                <div class="sl-matchup-vs">
+                  <span id="match-vs-badge" class="sl-vs-label">VS</span>
+                  <span id="match-final-score" class="sl-final-score" hidden>0 : 0</span>
+                </div>
+                <div class="sl-team-side is-away">
+                  <span class="sl-card-kicker">GAST</span>
+                  <h2 id="match-away-team" class="sl-team-title">Gastteam</h2>
+                  <span class="sl-manager-line"><span id="match-away-mgr">Manager</span><i id="match-away-ready" class="sl-ready-dot"></i></span>
+                </div>
+              </div>
+
+              <div class="sl-match-cta-bar">
+                <div class="rb-star-border">
+                  <span class="rb-star-border-beam" aria-hidden="true"></span>
+                  <button type="button" id="btn-match-launch" class="sl-cta-gold">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <polygon points="6 4 20 12 6 20 6 4"/>
+                    </svg>
+                    <span id="btn-match-launch-label">MATCH STARTEN</span>
+                  </button>
+                </div>
+                <span id="match-launch-hint" class="sl-status-muted">Exportiert Kader-Paket, konfiguriert Quick-Kickoff &amp; startet FIFA 16 + Parsec.</span>
+              </div>
+            </div>
+
+            <!-- No Lobby UI -->
+            <div id="match-empty-block" class="sl-match-empty">
+              <span class="sl-card-kicker">KEINE AKTIVE ONLINE-LOBBY</span>
+              <h2>Direktstart &amp; Testmodus</h2>
+              <p>Sobald du in der Karriere eine 1v1-Match-Lobby öffnest oder über einen Link beitrittst, erscheint das Duell hier automatisch.</p>
+              <div class="sl-hero-actions">
+                <button type="button" id="btn-match-direct" class="sl-cta-gold sl-cta-compact">FIFA 16 DIREKT STARTEN</button>
+                <button type="button" id="btn-match-refresh" class="sl-btn-glass">Status aktualisieren</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sl-cards-grid-2">
+            <!-- Left: FIFA 16 Controls & Overlay -->
+            <section class="sl-glass-card" data-rb-spotlight>
+              <div class="sl-card-head">
+                <div>
+                  <span class="sl-card-kicker">FIFA 16 &amp; OVERLAY</span>
+                  <h3 class="sl-card-title">Spiel-Werkzeuge</h3>
+                </div>
+                <span id="match-exe-pill" class="sl-meta-chip">Keine EXE</span>
+              </div>
+
+              <div class="sl-exe-box">
+                <div class="sl-exe-info">
+                  <strong id="match-exe-name">Spiel-EXE wählen</strong>
+                  <small id="match-exe-path">—</small>
+                </div>
+                <button type="button" id="btn-match-pick-exe" class="sl-btn-glass sl-btn-sm">EXE wählen</button>
+              </div>
+
+              <div class="sl-actions-grid">
+                <button type="button" id="btn-match-overlay" class="sl-btn-glass">In-Game Overlay starten (F9)</button>
+                <button type="button" id="btn-match-borderless" class="sl-btn-glass">Borderless Fullscreen setzen</button>
+                <button type="button" id="btn-match-sync-db" class="sl-btn-glass">FIFA 16 Kader-DB syncen</button>
+                <button type="button" id="btn-match-restore-ko" class="sl-btn-glass">Quick-Kickoff zurücksetzen</button>
+              </div>
+            </section>
+
+            <!-- Right: OCR + Result Submission -->
+            <section class="sl-glass-card" data-rb-spotlight>
+              <div class="sl-card-head">
+                <div>
+                  <span class="sl-card-kicker">ERGEBNIS &amp; OCR</span>
+                  <h3 class="sl-card-title">Spielstand melden</h3>
+                </div>
+                <div class="sl-side-switch" role="group" aria-label="Deine Rolle">
+                  <button type="button" id="btn-side-home" class="sl-side-btn is-active">Heim</button>
+                  <button type="button" id="btn-side-away" class="sl-side-btn">Gast</button>
+                </div>
+              </div>
+
+              <div class="sl-ocr-row">
+                <div>
+                  <strong id="match-ocr-status">Auto-OCR bereit</strong>
+                  <small id="match-ocr-diag">Erkennt den FIFA-Endscreen automatisch im Borderless-Fenster.</small>
+                </div>
+                <button type="button" id="btn-match-scan-ocr" class="sl-btn-glass sl-btn-sm">Jetzt scannen</button>
+              </div>
+
+              <form id="match-result-form" class="sl-result-form">
+                <div class="sl-score-inputs">
+                  <label class="sl-score-field">
+                    <span id="lbl-score-home">Heim</span>
+                    <input id="input-score-home" type="number" min="0" max="99" placeholder="0" required>
+                  </label>
+                  <span class="sl-score-colon">:</span>
+                  <label class="sl-score-field">
+                    <span id="lbl-score-away">Gast</span>
+                    <input id="input-score-away" type="number" min="0" max="99" placeholder="0" required>
+                  </label>
+                </div>
+                <label class="sl-field">
+                  <span>Torschützen / Notiz (optional)</span>
+                  <input id="input-scorers-note" type="text" maxlength="240" placeholder="z. B. Raphinha 24', Kane 78'">
+                </label>
+                <button type="submit" id="btn-submit-result" class="sl-cta-gold sl-cta-compact">ERGEBNIS AN LIGA MELDEN</button>
+              </form>
+            </section>
+          </div>
+        </section>
+
+        <!-- 4. UPDATES & VERSION VIEW -->
+        <section id="view-updates" class="sl-view-pane sl-scroll-pane" hidden>
+          <div class="sl-glass-card" data-rb-spotlight>
+            <div class="sl-card-head">
+              <div>
+                <span class="sl-card-kicker">WEB-SYNCHRONISATION</span>
+                <h2 class="sl-card-title">Updates &amp; Version</h2>
+              </div>
+              <span id="updates-mode-badge" class="sl-meta-chip">AUTO-UPDATE AKTIV</span>
+            </div>
+
+            <div class="sl-version-compare">
+              <div class="sl-ver-box">
+                <span class="sl-card-kicker">AKTIVE VERSION</span>
+                <strong id="updates-local-val">—</strong>
+              </div>
+              <span class="sl-ver-arrow" aria-hidden="true">-&gt;</span>
+              <div class="sl-ver-box">
+                <span class="sl-card-kicker">GITHUB MAIN</span>
+                <strong id="updates-remote-val">—</strong>
+              </div>
+            </div>
+
+            <p id="updates-summary" class="sl-card-desc">Beim Start prüft der Launcher automatisch auf neue WebApp-Updates.</p>
+
+            <div id="updates-progress-wrap" class="sl-inline-progress" hidden>
+              <div class="sl-inline-progress-head">
+                <span id="updates-progress-label">Update läuft…</span>
+                <strong id="updates-progress-pct">0%</strong>
+              </div>
+              <div class="sl-progress-track">
+                <span id="updates-progress-fill" class="sl-progress-fill" style="width: 0%"></span>
+              </div>
+            </div>
+
+            <div class="sl-hero-actions">
+              <button type="button" id="btn-updates-check" class="sl-btn-glass">Stand prüfen</button>
+              <button type="button" id="btn-updates-run" class="sl-cta-gold sl-cta-compact">Jetzt aktualisieren &amp; neu laden</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SETTINGS VIEW -->
+        <section id="view-settings" class="sl-view-pane sl-scroll-pane" hidden>
+          <form id="settings-form" class="sl-glass-card sl-settings-grid">
+            <div class="sl-card-head sl-span-2">
+              <div>
+                <span class="sl-card-kicker">KONFIGURATION</span>
+                <h2 class="sl-card-title">Launcher- &amp; Spiel-Einstellungen</h2>
+              </div>
+              <button type="button" id="btn-register-protocol" class="sl-btn-glass sl-btn-sm">superleague:// prüfen</button>
+            </div>
+
+            <label class="sl-field sl-span-2">
+              <span>Spiel-EXE (FIFA 16)</span>
+              <div class="sl-input-row">
+                <input id="cfg-exe" type="text" spellcheck="false" placeholder="D:\SuperLeague\FIFA 16\fifa16.exe">
+                <button type="button" id="btn-cfg-pick-exe" class="sl-btn-glass sl-btn-sm">Durchsuchen</button>
+              </div>
+            </label>
+
+            <label class="sl-field">
+              <span>WebApp-URL (Lokal oder Host-Tunnel)</span>
+              <input id="cfg-url" type="text" spellcheck="false" placeholder="http://127.0.0.1:3000">
+            </label>
+
+            <label class="sl-field">
+              <span>Lokales Git-Repository (optional für Entwickler)</span>
+              <input id="cfg-repo" type="text" spellcheck="false" placeholder="D:\SuperLeague\webapp">
+            </label>
+
+            <label class="sl-field">
+              <span>In-Game Overlay Hotkey</span>
+              <select id="cfg-hotkey">
+                <option value="F9">F9 (Standard)</option>
+                <option value="F8">F8</option>
+                <option value="F10">F10</option>
+                <option value="F11">F11</option>
+                <option value="F7">F7</option>
+                <option value="F6">F6</option>
+              </select>
+            </label>
+
+            <div class="sl-toggles-grid sl-span-2">
+              <label class="sl-toggle-item">
+                <input id="cfg-auto-update" type="checkbox" checked>
+                <span>Web-Updates automatisch beim Start laden</span>
+              </label>
+              <label class="sl-toggle-item">
+                <input id="cfg-parsec" type="checkbox" checked>
+                <span>Parsec beim Match-Start automatisch öffnen</span>
+              </label>
+              <label class="sl-toggle-item">
+                <input id="cfg-ocr" type="checkbox" checked>
+                <span>Auto-Score OCR im Match aktivieren</span>
+              </label>
+              <label class="sl-toggle-item">
+                <input id="cfg-instant-finalize" type="checkbox" checked>
+                <span>Ergebnisse ohne Wartezeit direkt finalisieren</span>
+              </label>
+              <label class="sl-toggle-item">
+                <input id="cfg-borderless" type="checkbox" checked>
+                <span>FIFA 16 im Borderless-Fullscreen starten</span>
+              </label>
+            </div>
+
+            <div class="sl-settings-foot sl-span-2">
+              <button type="submit" id="btn-settings-save" class="sl-cta-gold sl-cta-compact">EINSTELLUNGEN SPEICHERN</button>
+              <span id="settings-status" class="sl-status-muted"></span>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Manager Auth Modal -->
+  <div id="auth-modal" class="sl-modal-backdrop" hidden>
+    <div class="sl-modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="sl-modal-head">
+        <div>
+          <span class="sl-card-kicker">MANAGER-KONTO</span>
+          <h2 id="auth-modal-title">In Super League anmelden</h2>
         </div>
-
-        <button type="button" id="start-btn" class="sl-gold-btn sl-gold-btn--hero" disabled>
-          SUPER LEAGUE ÖFFNEN
-        </button>
-        <p id="status-line" class="sl-status-line">Setup läuft…</p>
+        <button type="button" id="btn-close-auth" class="sl-icon-btn" aria-label="Dialog schließen">x</button>
       </div>
-    </section>
 
-    <section id="view-settings" class="sl-view" hidden>
-      <div class="sl-settings">
-        <p class="sl-eyebrow">EINSTELLUNGEN</p>
-        <label class="sl-field">
-          <span>Repository-Pfad</span>
-          <input id="cfg-repo" type="text" spellcheck="false" placeholder="D:\SuperLeague\webapp">
-        </label>
-        <label class="sl-field">
-          <span>Spiel-EXE (FIFA 16)</span>
-          <input id="cfg-exe" type="text" spellcheck="false" placeholder="D:\SuperLeague\FIFA 16\fifa16.exe">
-        </label>
-        <label class="sl-field">
-          <span>Webapp-URL</span>
-          <input id="cfg-url" type="text" spellcheck="false" placeholder="http://127.0.0.1:3000">
-        </label>
-        <div class="sl-settings-actions">
-          <button type="button" id="settings-save" class="sl-gold-btn">SPEICHERN</button>
-          <button type="button" id="settings-back" class="sl-ghost-btn">ZURÜCK</button>
-        </div>
-        <p id="settings-status" class="sl-status-line"></p>
+      <div class="sl-auth-tabs" role="tablist">
+        <button type="button" id="tab-auth-login" class="sl-auth-tab is-active">Anmelden</button>
+        <button type="button" id="tab-auth-register" class="sl-auth-tab">Registrieren</button>
       </div>
-    </section>
 
-    <footer class="sl-footer">
-      <span id="server-line" class="sl-footer-line">Server: —</span>
-      <span class="sl-footer-sep" aria-hidden="true"></span>
-      <span id="sync-line" class="sl-footer-line">Sync: —</span>
-    </footer>
-  </main>
+      <form id="auth-form" class="sl-auth-form">
+        <label class="sl-field">
+          <span>Manager-Name</span>
+          <input id="auth-username" type="text" required minlength="2" maxlength="32" autocomplete="username" placeholder="z. B. Antonio">
+        </label>
+        <label class="sl-field">
+          <span>Passwort</span>
+          <input id="auth-password" type="password" required minlength="4" maxlength="128" autocomplete="current-password" placeholder="Mindestens 4 Zeichen">
+        </label>
+        <p id="auth-error" class="sl-auth-error" hidden></p>
+        <button type="submit" id="btn-auth-submit" class="sl-cta-gold sl-cta-compact">ANMELDEN</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="sl-toasts" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>

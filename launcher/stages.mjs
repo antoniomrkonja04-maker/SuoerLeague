@@ -1,14 +1,14 @@
 // Setup stage orchestrator for the SuperLeague launcher.
 // Stages run in order and report plain-text status lines (no UI concerns here).
 
-import { checkRemoteVersion, runUpdate } from './version-core.mjs';
+import { checkRemoteVersion, checkWebRelease, runUpdate, syncWebappFromGitHub } from './version-core.mjs';
 
 export const STAGE_IDS = ['version', 'server', 'sync', 'ready'];
 
 export const STAGE_LABELS = {
-  version: 'Version',
+  version: 'Auto-Update',
   server: 'Server',
-  sync: 'Sync',
+  sync: 'FIFA Sync',
   ready: 'Bereit',
 };
 
@@ -41,15 +41,21 @@ async function waitForServer(webappUrl, fetchImpl, { timeoutMs = 20000, interval
 /**
  * Creates the stage runner. ctx provides:
  *  - repoDir: repository path (git + server code)
+ *  - liveWebDir: optional writable directory for Git-less GitHub web updates
+ *  - autoUpdateOnStart: pull Git / Web updates automatically during startup (default true)
  *  - webappUrl: configured webapp URL
  *  - exePath: configured FIFA 16 exe (optional)
+ *  - onUpdateProgress: optional ({ percent, label }) progress callback
  *  - fetchImpl / spawnServer / registerProtocol: injectable for tests
  */
 export function createStageRunner(ctx = {}) {
   const {
     repoDir = '',
+    liveWebDir = '',
+    autoUpdateOnStart = true,
     webappUrl = 'http://127.0.0.1:3000',
     exePath = '',
+    onUpdateProgress = null,
     fetchImpl,
     spawnServer,
     registerProtocol,
@@ -63,26 +69,112 @@ export function createStageRunner(ctx = {}) {
   };
 
   async function runVersionStage() {
-    const check = await checkRemoteVersion(repoDir, {});
-    if (!check.ok) {
+    if (repoDir) {
+      const check = await checkRemoteVersion(repoDir, {});
+      if (!check.ok) {
+        return {
+          ok: true,
+          soft: true,
+          line: 'Offline — Remote-Stand nicht prüfbar.',
+          check,
+        };
+      }
+      if (check.behind > 0 && autoUpdateOnStart) {
+        onUpdateProgress?.({ percent: 8, label: `${check.behind} Update${check.behind === 1 ? '' : 's'} gefunden — lade automatisch…` });
+        const upd = await runUpdate(repoDir, {
+          autoStash: true,
+          onProgress: (p) => onUpdateProgress?.(p),
+        });
+        if (upd.ok) {
+          return {
+            ok: true,
+            soft: false,
+            updated: true,
+            behind: 0,
+            line: `Auto-Update installiert (${check.local.hash} → ${upd.newHash || check.remoteHash}).`,
+            check: {
+              ...check,
+              behind: 0,
+              local: { ...check.local, hash: upd.newHash || check.remoteHash },
+            },
+            update: upd,
+          };
+        }
+        return {
+          ok: true,
+          soft: true,
+          behind: true,
+          line: `Auto-Update übersprungen (${upd.error || upd.reason}) — ${check.behind} verfügbar.`,
+          check,
+          updateError: upd.error || upd.reason,
+        };
+      }
+      const behind = check.behind > 0;
       return {
         ok: true,
-        soft: true,
-        line: check.reason === 'no-repo'
-          ? 'Kein Git-Repository — Versionsprüfung übersprungen.'
-          : 'Offline — Remote-Stand nicht prüfbar.',
+        soft: !behind,
+        behind,
+        line: behind
+          ? `${check.behind} Update${check.behind === 1 ? '' : 's'} verfügbar (${check.local.hash} → ${check.remoteHash}).`
+          : `Aktuell (${check.local.hash}).`,
         check,
       };
     }
-    const behind = check.behind > 0;
+
+    if (liveWebDir) {
+      const webCheck = await checkWebRelease({ liveWebDir, fetchImpl });
+      if (!webCheck.ok) {
+        return {
+          ok: true,
+          soft: true,
+          line: webCheck.hasLocalWebapp && webCheck.localShort
+            ? `Offline — nutze Web-Stand (${webCheck.localShort}).`
+            : 'Offline — nutze paketierte Basis-Version.',
+          check: webCheck,
+        };
+      }
+      if (webCheck.behind > 0 && autoUpdateOnStart) {
+        const synced = await syncWebappFromGitHub({
+          liveWebDir,
+          remoteMeta: webCheck,
+          fetchImpl,
+          onProgress: (p) => onUpdateProgress?.(p),
+        });
+        if (synced.ok) {
+          return {
+            ok: true,
+            soft: false,
+            updated: true,
+            behind: 0,
+            line: `Web-Update aktiv (${synced.shortSha}).`,
+            check: { ...webCheck, behind: 0, localShort: synced.shortSha, localSha: synced.sha },
+            update: synced,
+          };
+        }
+        return {
+          ok: true,
+          soft: true,
+          behind: true,
+          line: `Web-Update fehlgeschlagen (${synced.error || synced.reason}).`,
+          check: webCheck,
+        };
+      }
+      return {
+        ok: true,
+        soft: !webCheck.behind,
+        behind: webCheck.behind > 0,
+        line: webCheck.behind > 0
+          ? `Web-Update verfügbar (${webCheck.localShort} → ${webCheck.remoteShort}).`
+          : `Web-Version aktuell (${webCheck.localShort}).`,
+        check: webCheck,
+      };
+    }
+
     return {
       ok: true,
       soft: true,
-      behind,
-      line: behind
-        ? `${check.behind} Update${check.behind === 1 ? '' : 's'} verfügbar (${check.local.hash} → ${check.remoteHash}).`
-        : `Aktuell (${check.local.hash}).`,
-      check,
+      line: 'Kein Git-Repository — Versionsprüfung übersprungen.',
+      check: { ok: false, reason: 'no-repo' },
     };
   }
 
@@ -96,13 +188,13 @@ export function createStageRunner(ctx = {}) {
         body: probe.body,
       };
     }
-    if (!repoDir) {
+    if (!repoDir && !liveWebDir) {
       return { ok: false, line: 'Server nicht erreichbar und kein Repository konfiguriert.' };
     }
     if (typeof spawnServer !== 'function') {
       return { ok: false, line: 'Server nicht erreichbar — kein Startmechanismus verfügbar.' };
     }
-    const started = await spawnServer(repoDir, webappUrl);
+    const started = await spawnServer(repoDir || liveWebDir, webappUrl);
     if (!started?.ok) {
       // Port occupied by something that did not answer our probe: re-probe
       // once with a plain root request before giving up.
@@ -193,7 +285,13 @@ export function createStageRunner(ctx = {}) {
       return state.results;
     },
     async runUpdate(opts = {}) {
-      return runUpdate(repoDir, opts);
+      if (repoDir) {
+        return runUpdate(repoDir, opts);
+      }
+      if (liveWebDir) {
+        return syncWebappFromGitHub({ liveWebDir, fetchImpl, ...opts });
+      }
+      return { ok: false, reason: 'no-repo', error: 'Kein Update-Ziel konfiguriert.' };
     },
   };
 }

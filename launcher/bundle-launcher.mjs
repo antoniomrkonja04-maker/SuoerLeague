@@ -73,11 +73,22 @@ async function main() {
   }
   const assetsOut = path.join(uiOut, 'assets');
   await mkdir(path.join(assetsOut, 'fonts'), { recursive: true });
-  const stadiumSrc = path.join(rootDir, 'assets', 'super-league-stadium.jpg');
-  if (existsSync(stadiumSrc)) {
-    await cp(stadiumSrc, path.join(assetsOut, 'super-league-stadium.jpg'));
+  for (const img of ['super-league-stadium.jpg', 'mode-snake-draft.jpg', 'mode-bidding-war.jpg']) {
+    const imgSrc = path.join(rootDir, 'assets', img);
+    if (existsSync(imgSrc)) await cp(imgSrc, path.join(assetsOut, img));
   }
-  for (const font of ['Panchang-Variable.woff2', 'Satoshi-500.woff2', 'Satoshi-700.woff2']) {
+  const bundledFonts = [
+    'Panchang-Variable.woff2',
+    'ClashDisplay-600.woff2',
+    'ClashDisplay-700.woff2',
+    'GeneralSans-400.woff2',
+    'GeneralSans-500.woff2',
+    'GeneralSans-600.woff2',
+    'GeneralSans-700.woff2',
+    'Satoshi-500.woff2',
+    'Satoshi-700.woff2',
+  ];
+  for (const font of bundledFonts) {
     const fontSrc = path.join(rootDir, 'assets', 'fonts', font);
     if (existsSync(fontSrc)) await cp(fontSrc, path.join(assetsOut, 'fonts', font));
   }
