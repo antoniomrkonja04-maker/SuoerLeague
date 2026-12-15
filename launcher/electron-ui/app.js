@@ -174,6 +174,9 @@
     cfgOcr: $('cfg-ocr'),
     cfgInstantFinalize: $('cfg-instant-finalize'),
     cfgBorderless: $('cfg-borderless'),
+    quickParsec: $('quick-parsec'),
+    quickBorderless: $('quick-borderless'),
+    quickOcr: $('quick-ocr'),
     btnSettingsSave: $('btn-settings-save'),
     settingsStatus: $('settings-status'),
 
@@ -406,6 +409,9 @@
     els.cfgOcr.checked = cfg.autoDetectResult !== false;
     els.cfgInstantFinalize.checked = cfg.instantFinalizeResult !== false;
     els.cfgBorderless.checked = cfg.borderlessFullscreen !== false;
+    if (els.quickParsec) els.quickParsec.checked = cfg.autoOpenParsec !== false;
+    if (els.quickBorderless) els.quickBorderless.checked = cfg.borderlessFullscreen !== false;
+    if (els.quickOcr) els.quickOcr.checked = cfg.autoDetectResult !== false;
 
     const hasExe = Boolean(cfg.exePath);
     const exeValid = Boolean(cfg.exeValid || cfg.exePath);
@@ -671,9 +677,43 @@
   els.homeMatchTabBtn.addEventListener('click', () => switchTab('match'));
 
   els.btnMatchDirect.addEventListener('click', async () => {
-    const res = await api.matchRequest('POST', '/api/launch-direct', {});
-    showToast(res?.ok ? 'FIFA 16 direkt gestartet!' : (res?.error || 'Direktstart fehlgeschlagen.'), res?.ok ? 'ok' : 'error');
+    if (!state.config.exeValid && !state.config.exePath) {
+      showToast('Bitte wähle zuerst deine FIFA 16 .exe aus.', 'error');
+      return;
+    }
+    els.btnMatchDirect.disabled = true;
+    const prevLabel = els.btnMatchDirect.textContent;
+    els.btnMatchDirect.textContent = 'STARTE FIFA 16…';
+    try {
+      const res = await api.matchRequest('POST', '/api/launch-match', {});
+      if (res?.ok) {
+        const parts = [`${state.config.exeName || 'FIFA 16'} gestartet`];
+        if (res.borderlessConfig?.changed) parts.push('Borderless gesetzt');
+        showToast(parts.join(' · '), 'ok');
+        if (res.status) {
+          state.matchStatus = res.status;
+          renderMatchControl();
+        }
+      } else {
+        showToast(res?.error || 'Direktstart fehlgeschlagen.', 'error');
+      }
+    } finally {
+      els.btnMatchDirect.disabled = false;
+      els.btnMatchDirect.textContent = prevLabel;
+    }
   });
+
+  async function saveQuickToggle(key, value) {
+    const patch = { [key]: Boolean(value) };
+    const next = await api.configSet(patch);
+    state.config = { ...state.config, ...next };
+    await api.matchRequest('POST', '/api/config', patch);
+    renderConfig();
+  }
+
+  els.quickParsec?.addEventListener('change', (e) => saveQuickToggle('autoOpenParsec', e.target.checked));
+  els.quickBorderless?.addEventListener('change', (e) => saveQuickToggle('borderlessFullscreen', e.target.checked));
+  els.quickOcr?.addEventListener('change', (e) => saveQuickToggle('autoDetectResult', e.target.checked));
 
   els.btnMatchRefresh.addEventListener('click', refreshMatchBootstrap);
 

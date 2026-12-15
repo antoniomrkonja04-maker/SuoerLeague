@@ -67,7 +67,6 @@ const ALLOWED_MATCH_PATHS = new Set([
   '/api/config',
   '/api/register-protocol',
   '/api/launch-match',
-  '/api/launch-direct',
   '/api/fifa16/sync-db',
   '/api/fifa16/borderless',
   '/api/overlay/start',
@@ -287,7 +286,7 @@ async function callMatchLauncherApi(method, pathname, body = null) {
     method: upperMethod,
     headers,
     ...(upperMethod === 'POST' ? { body: JSON.stringify(body && typeof body === 'object' ? body : {}) } : {}),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(pathname === '/api/launch-match' ? 125_000 : 30_000),
   });
   const payload = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
   if (pathname === '/api/config' && payload?.ok && payload?.config) {

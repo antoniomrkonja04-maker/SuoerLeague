@@ -45,8 +45,13 @@ import {
 } from './ocr-score-detector.mjs';
 
 const execFileAsync = promisify(execFile);
-const launcherDir = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_OVERLAY_SCRIPT = path.join(launcherDir, 'ingame-overlay.ps1');
+const rawLauncherDir = path.dirname(fileURLToPath(import.meta.url));
+const launcherDir = path.basename(rawLauncherDir) === 'dist-bundle'
+  ? path.resolve(rawLauncherDir, '..')
+  : rawLauncherDir;
+const DEFAULT_OVERLAY_SCRIPT = existsSync(path.join(rawLauncherDir, 'ingame-overlay.ps1'))
+  ? path.join(rawLauncherDir, 'ingame-overlay.ps1')
+  : path.join(launcherDir, 'ingame-overlay.ps1');
 const MAX_BODY_BYTES = 512 * 1024;
 
 const MIME_TYPES = {
@@ -1075,7 +1080,13 @@ export function createLauncherServer({
             await execFileAsync(
               process.execPath,
               [syncScriptPath, '--fifa-dir', fifaDir, '--state-url', `${cfg.webappUrl}/api/state`, '--if-changed'],
-              { cwd: path.resolve(launcherDir, '..'), windowsHide: true, timeout: 120_000, maxBuffer: 4 * 1024 * 1024 },
+              {
+                cwd: path.resolve(launcherDir, '..'),
+                env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+                windowsHide: true,
+                timeout: 120_000,
+                maxBuffer: 4 * 1024 * 1024,
+              },
             );
             fifa16DbSync = { synced: true, skipped: false, hash: currentHash };
           } catch (err) {

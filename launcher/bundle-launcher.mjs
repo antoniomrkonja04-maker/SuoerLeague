@@ -64,6 +64,11 @@ async function main() {
     logLevel: 'info',
   });
 
+  const overlaySrc = path.join(launcherDir, 'ingame-overlay.ps1');
+  if (existsSync(overlaySrc)) {
+    await cp(overlaySrc, path.join(outDir, 'ingame-overlay.ps1'));
+  }
+
   // UI + assets (stadium photo, fonts) copied next to the bundle.
   const uiOut = path.join(outDir, 'ui');
   await rm(uiOut, { recursive: true, force: true });

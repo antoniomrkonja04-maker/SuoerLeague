@@ -31,6 +31,7 @@
       </div>
 
       <nav class="sl-nav" aria-label="Hauptbereiche">
+        <span class="sl-nav-section">SPIEL &amp; LIGA</span>
         <button type="button" class="sl-nav-btn is-active" data-nav="home">
           <svg class="sl-nav-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
@@ -61,6 +62,7 @@
           <span id="nav-lobby-badge" class="sl-nav-badge" hidden>LIVE</span>
         </button>
 
+        <span class="sl-nav-section sl-nav-section--gap">SYSTEM</span>
         <button type="button" class="sl-nav-btn" data-nav="updates">
           <svg class="sl-nav-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -201,20 +203,35 @@
 
           <!-- 3 Telemetry Cards -->
           <div class="sl-cards-grid-3">
-            <article class="sl-glass-card" data-rb-spotlight>
-              <span class="sl-card-kicker">01 · SERVER &amp; VERBINDUNG</span>
+            <article class="sl-glass-card sl-telemetry-card" data-rb-spotlight>
+              <div class="sl-tel-head">
+                <span class="sl-tel-ico is-emerald" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                </span>
+                <span class="sl-card-kicker">01 · SERVER &amp; VERBINDUNG</span>
+              </div>
               <h3 class="sl-card-title" id="home-card-server-title">Wird gestartet…</h3>
               <p class="sl-card-desc" id="home-card-server-desc">Lokaler WebApp-Server und Echtzeit-Sync werden vorbereitet.</p>
             </article>
 
-            <article class="sl-glass-card" data-rb-spotlight>
-              <span class="sl-card-kicker">02 · FIFA 16 &amp; SQUAD SYNC</span>
+            <article class="sl-glass-card sl-telemetry-card" data-rb-spotlight>
+              <div class="sl-tel-head">
+                <span class="sl-tel-ico is-gold" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </span>
+                <span class="sl-card-kicker">02 · FIFA 16 &amp; SQUAD SYNC</span>
+              </div>
               <h3 class="sl-card-title" id="home-card-fifa-title">Prüfe Spiel-EXE…</h3>
               <p class="sl-card-desc" id="home-card-fifa-desc">Kaderpakete, Quick-Kickoff &amp; Borderless-Modus für 1v1-Spiele.</p>
             </article>
 
-            <article class="sl-glass-card" data-rb-spotlight>
-              <span class="sl-card-kicker">03 · AUTO-UPDATE SYSTEM</span>
+            <article class="sl-glass-card sl-telemetry-card" data-rb-spotlight>
+              <div class="sl-tel-head">
+                <span class="sl-tel-ico is-steel" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </span>
+                <span class="sl-card-kicker">03 · AUTO-UPDATE SYSTEM</span>
+              </div>
               <h3 class="sl-card-title" id="home-card-update-title">Prüfe Version…</h3>
               <p class="sl-card-desc" id="home-card-update-desc">Synchronisiert Änderungen der Web-App automatisch bei jedem Start.</p>
             </article>
@@ -372,6 +389,24 @@
                 <button type="button" id="btn-match-sync-db" class="sl-btn-glass">FIFA 16 Kader-DB syncen</button>
                 <button type="button" id="btn-match-restore-ko" class="sl-btn-glass">Quick-Kickoff zurücksetzen</button>
               </div>
+
+              <div class="sl-quick-switches">
+                <label class="sl-toggle-item">
+                  <input id="quick-parsec" type="checkbox" checked>
+                  <span class="sl-switch" aria-hidden="true"></span>
+                  <span>Parsec Auto</span>
+                </label>
+                <label class="sl-toggle-item">
+                  <input id="quick-borderless" type="checkbox" checked>
+                  <span class="sl-switch" aria-hidden="true"></span>
+                  <span>Borderless</span>
+                </label>
+                <label class="sl-toggle-item">
+                  <input id="quick-ocr" type="checkbox" checked>
+                  <span class="sl-switch" aria-hidden="true"></span>
+                  <span>Auto-OCR</span>
+                </label>
+              </div>
             </section>
 
             <!-- Right: OCR + Result Submission -->
@@ -503,22 +538,27 @@
             <div class="sl-toggles-grid sl-span-2">
               <label class="sl-toggle-item">
                 <input id="cfg-auto-update" type="checkbox" checked>
+                <span class="sl-switch" aria-hidden="true"></span>
                 <span>Web-Updates automatisch beim Start laden</span>
               </label>
               <label class="sl-toggle-item">
                 <input id="cfg-parsec" type="checkbox" checked>
+                <span class="sl-switch" aria-hidden="true"></span>
                 <span>Parsec beim Match-Start automatisch öffnen</span>
               </label>
               <label class="sl-toggle-item">
                 <input id="cfg-ocr" type="checkbox" checked>
+                <span class="sl-switch" aria-hidden="true"></span>
                 <span>Auto-Score OCR im Match aktivieren</span>
               </label>
               <label class="sl-toggle-item">
                 <input id="cfg-instant-finalize" type="checkbox" checked>
+                <span class="sl-switch" aria-hidden="true"></span>
                 <span>Ergebnisse ohne Wartezeit direkt finalisieren</span>
               </label>
               <label class="sl-toggle-item">
                 <input id="cfg-borderless" type="checkbox" checked>
+                <span class="sl-switch" aria-hidden="true"></span>
                 <span>FIFA 16 im Borderless-Fullscreen starten</span>
               </label>
             </div>

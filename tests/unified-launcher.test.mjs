@@ -199,6 +199,9 @@ test('Unified Epic Launcher UI exposes all 5 views, auth modal, match controls, 
   assert.ok(html.includes('id="webapp-viewport"'), 'Missing embedded webapp viewport');
   assert.ok(html.includes('id="auth-modal"'), 'Missing manager login modal');
   assert.ok(html.includes('id="btn-match-launch"'), 'Missing match launch CTA');
+  assert.ok(html.includes('sl-switch'), 'Missing custom switch UI');
+  assert.equal(js.includes('/api/launch-direct'), false, 'Must use /api/launch-match instead of non-existent /api/launch-direct');
+  assert.ok(js.includes('/api/launch-match'), 'Must call /api/launch-match for match and direct launch');
   assert.ok(css.includes('.sl-scroll-pane'), 'Missing scrollable view pane rule');
   assert.ok(mainJs.includes('mainWindow.maximize()'), 'Main window should launch maximized');
   assert.ok(mainJs.includes('WebContentsView'), 'Main process must embed Career WebApp via WebContentsView');
