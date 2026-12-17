@@ -73,7 +73,7 @@
   margin: 6px 0 6px;
   font-family: 'Satoshi', 'Panchang', system-ui, sans-serif;
   font-size: 1.48rem;
-  font-weight: 900;
+  font-weight: 400;
   letter-spacing: -0.02em;
   color: #ffffff;
 }
@@ -450,7 +450,7 @@
   margin: 0 0 8px;
   text-align: center;
   font-family: 'Satoshi', 'Panchang', system-ui, sans-serif;
-  font-weight: 900;
+  font-weight: 400;
   letter-spacing: -0.025em;
   line-height: 1.08;
 }

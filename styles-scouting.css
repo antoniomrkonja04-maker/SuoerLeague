@@ -76,7 +76,7 @@
   margin: 2px 0 0;
   font-family: 'Satoshi', 'Panchang', sans-serif;
   font-size: clamp(20px, 2.2vw, 26px);
-  font-weight: 900;
+  font-weight: 400;
   letter-spacing: -0.025em;
   color: #f8fafc;
   line-height: 1.15;
@@ -392,7 +392,7 @@
 
 .scout-region-card-meta b {
   font-family: 'Panchang', 'Satoshi', sans-serif;
-  font-weight: 800;
+  font-weight: 400;
   font-size: 15px;
   color: var(--sl-gold, #e2c07c);
   font-variant-numeric: tabular-nums;

@@ -3101,7 +3101,7 @@ h1, h2, h3,
 /* ---- Sidebar category titles: Panchang display face ---- */
 .nav-group-label {
   font-family: 'Panchang', 'Clash Display', sans-serif;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 11.5px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -3115,7 +3115,7 @@ h1, h2, h3,
 .brand-copy,
 .sidebar .brand .brand-copy {
   font-family: 'Panchang', 'Clash Display', sans-serif !important;
-  font-weight: 800 !important;
+  font-weight: 400 !important;
   font-size: 17px !important;
   line-height: 1 !important;
   letter-spacing: 0.01em !important;
@@ -3143,7 +3143,7 @@ h1, h2, h3,
 .breadcrumb { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .breadcrumb > span {
   font-family: 'Panchang', 'Clash Display', sans-serif !important;
-  font-weight: 700; font-size: 12px; letter-spacing: 0.14em;
+  font-weight: 400; font-size: 12px; letter-spacing: 0.14em;
   text-transform: uppercase; color: var(--sl-gold) !important;
 }
 .breadcrumb b { color: var(--sl-ink-faint) !important; font-weight: 400; }
@@ -3291,7 +3291,7 @@ h1, h2, h3, h4, h5,
 .topps-last-name, .dw-sq-name,
 .tf-panel h3, .tf-section-title {
   font-family: 'Panchang', 'Clash Display', sans-serif !important;
-  font-weight: 700 !important;
+  font-weight: 400 !important;
   letter-spacing: 0.01em !important;
   text-transform: none !important;
   color: var(--sl-ink) !important;
@@ -3320,7 +3320,7 @@ h1, h2, .page-title, #crumb-title {
   background: none !important;
   box-shadow: none !important;
   font-family: 'Panchang', 'Clash Display', sans-serif !important;
-  font-weight: 700 !important;
+  font-weight: 400 !important;
   font-size: 10.5px !important;
   letter-spacing: 0.18em !important;
   text-transform: uppercase !important;
@@ -3464,7 +3464,7 @@ h1, h2, .page-title, #crumb-title {
 .pitch-magnet.is-empty:hover { transform: none; box-shadow: none !important; }
 .pitch-magnet-num {
   font-family: 'Panchang', 'Clash Display', sans-serif;
-  font-weight: 600;
+  font-weight: 400;
   font-size: 16px;
   line-height: 1;
   letter-spacing: 0;
@@ -4496,7 +4496,7 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
 
 .sl-wiz-brand {
   font-family: 'Panchang', 'Satoshi', sans-serif;
-  font-weight: 800;
+  font-weight: 400;
   font-size: 0.92rem;
   letter-spacing: 0.14em;
   color: #e2c07c;
@@ -4596,7 +4596,7 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
 .sl-wiz-mode-title {
   margin: 0;
   font-family: 'Panchang', 'Satoshi', sans-serif;
-  font-weight: 800;
+  font-weight: 400;
   font-size: clamp(1.7rem, 3.2vw, 2.5rem);
   letter-spacing: 0.14em;
   color: #f8fafc;
@@ -5546,7 +5546,7 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
   margin: 2px 0 0 !important;
   font-family: 'Panchang', 'Clash Display', sans-serif !important;
   font-size: clamp(1.05rem, 1.45vw, 1.38rem) !important;
-  font-weight: 600 !important;
+  font-weight: 400 !important;
   letter-spacing: 0.02em !important;
   line-height: 1.2 !important;
   color: #ffffff;

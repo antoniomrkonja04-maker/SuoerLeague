@@ -1314,7 +1314,7 @@
 }
 .pc-rating {
   font-family: 'Panchang', 'Clash Display', sans-serif;
-  font-weight: 800;
+  font-weight: 400;
   font-size: 30px;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -1350,7 +1350,7 @@
 }
 .pc-pos {
   font-family: 'Panchang', sans-serif;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 10px;
   letter-spacing: 0.18em;
   color: var(--sl-steel, #8fb0d4);
@@ -1398,7 +1398,7 @@
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--sl-line-strong, rgba(255, 255, 255, 0.14));
   font-family: 'Panchang', sans-serif;
-  font-weight: 800;
+  font-weight: 400;
   font-size: 10px;
   letter-spacing: 0.04em;
   color: var(--sl-ink, #f4f7fc);
@@ -1451,7 +1451,7 @@
 }
 .pc-name-last {
   font-family: 'Panchang', sans-serif;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 15px;
   line-height: 1.05;
   color: #ffffff;
@@ -1486,7 +1486,7 @@
 }
 .pc-minirow b {
   font-family: 'Panchang', sans-serif;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 12px;
   color: var(--sl-ink, #f4f7fc);
 }
@@ -1568,7 +1568,7 @@
 .pc-bars .fut-stat-bar-row b {
   font-family: 'Panchang', sans-serif;
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 400;
   color: var(--sl-ink, #f4f7fc);
 }
 .pc-bars .fut-stat-bar-track { height: 3px; }
@@ -1589,7 +1589,7 @@
 }
 .pc-season-cell b {
   font-family: 'Panchang', sans-serif;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 14px;
   color: var(--sl-ink, #f4f7fc);
   font-variant-numeric: tabular-nums;
@@ -1703,7 +1703,7 @@
   align-items: center;
   justify-content: center;
   font-family: 'Panchang', sans-serif;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 9px;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -1795,7 +1795,7 @@
 }
 .pc-fit > b {
   font-family: 'Panchang', sans-serif;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 10px;
   letter-spacing: 0.02em;
   color: var(--sl-ink, #f4f7fc);

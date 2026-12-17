@@ -84,7 +84,7 @@
 
 .page-heading h1 {
   font-family: 'Satoshi', 'Panchang', sans-serif;
-  font-weight: 900;
+  font-weight: 400;
   letter-spacing: -0.03em;
   text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
 }
@@ -499,7 +499,7 @@
 .sd-ovr-value,
 .sd-ovr-medallion strong {
   font-family: 'Panchang', 'Satoshi', sans-serif;
-  font-weight: 800;
+  font-weight: 400;
   font-size: 21px;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -1024,7 +1024,7 @@
 
 .season-rollover-copy h2 {
   margin: 6px 0;
-  font: 900 24px/1.15 'Satoshi', 'Panchang', sans-serif;
+  font: 400 24px/1.15 'Satoshi', 'Panchang', sans-serif;
   color: #ffffff;
 }
 
@@ -1810,7 +1810,7 @@
 }
 
 .lm-pen-header strong {
-  font: 800 15px/1.2 'Panchang', 'Satoshi', sans-serif;
+  font: 400 15px/1.2 'Panchang', 'Satoshi', sans-serif;
   color: #f8fafc;
 }
 
@@ -2463,7 +2463,7 @@
 }
 
 .dynamics-metric-value {
-  font: 800 22px/1.1 'Panchang', 'Satoshi', sans-serif;
+  font: 400 22px/1.1 'Panchang', 'Satoshi', sans-serif;
   color: #f8fafc;
 }
 
