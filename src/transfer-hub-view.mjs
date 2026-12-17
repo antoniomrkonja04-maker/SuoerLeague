@@ -12,11 +12,15 @@ import {
   renderFinanceTabView,
 } from './mail-finance-agent.mjs';
 import {
+  SCOUT_ROLES,
   computeScoutEconomics,
   ensureLeagueScoutsInitialized,
+  evaluateScoutContractInterest,
   getScoutDisplayInfo,
+  getScoutRoleMeta,
   getScoutSpecialtyLabel,
   getTeamScoutSummary,
+  nextDayIso,
 } from './scouts-core.mjs';
 import { analyzeSquadPlanningHeatmap } from './squad-planning-core.mjs';
 import { SUPER_LEAGUE_WARP_MESHES } from './warp-carousel.mjs';
@@ -818,20 +822,144 @@ function renderClubRelationsFullscreen({ league, activeManagerTeamId }) {
   `;
 }
 
-export function renderScoutsNetworkPanel({ league, activeManagerTeamId, scoutFilter = 'all' }) {
+function renderScoutContractModal({ league, activeManagerTeamId, modalState }) {
+  if (!modalState?.scoutId) return '';
+  const scouts = league?.scouts || [];
+  const scout = scouts.find((s) => s && s.id === modalState.scoutId);
+  if (!scout) return '';
+
+  const info = getScoutDisplayInfo(league, activeManagerTeamId, scout);
+  const econ = computeScoutEconomics(scout);
+  const mode = modalState.mode || (scout.clubId === activeManagerTeamId ? 'counter' : (!scout.clubId ? 'hire' : 'poach'));
+  const role = modalState.role || scout.role || 'regional';
+  const defaultEval = evaluateScoutContractInterest(scout, league, activeManagerTeamId, { role });
+  const offeredSalary = Number(modalState.offeredSalary ?? defaultEval.minSalary);
+  const contractYears = Number(modalState.contractYears ?? 3);
+  const signingBonus = Number(modalState.signingBonus ?? (mode === 'counter' ? 0.5 : 0.3));
+  const buyoutFee = Number(modalState.buyoutFee ?? (mode === 'poach' ? Number((econ.buyoutFee * 1.05).toFixed(1)) : 0));
+  const releaseClause = modalState.releaseClause || 'standard';
+
+  const evalNow = evaluateScoutContractInterest(scout, league, activeManagerTeamId, {
+    role,
+    offeredSalary,
+    contractYears,
+    signingBonus,
+    buyoutFee,
+    releaseClause,
+  });
+  const resolveDate = nextDayIso(league?.currentDate || '2026-08-01');
+  const titleText = mode === 'counter'
+    ? `Gegenangebot: ${scout.name}`
+    : mode === 'poach'
+      ? `Abwerbe-Vertrag: ${scout.name}`
+      : `Vertragsangebot: ${scout.name}`;
+
+  return `
+    <div class="sl-scout-modal-backdrop" data-testid="scout-contract-modal" role="dialog" aria-modal="true" aria-label="${esc(titleText)}">
+      <div class="sl-scout-modal">
+        <header class="sl-scout-modal-head">
+          <div>
+            <span class="spc-spec">${esc(getScoutSpecialtyLabel(scout.specialty))} · ${esc(scout.clubId ? scout.clubName : 'Arbeitslos')}</span>
+            <h3>${esc(titleText)}</h3>
+            <small>Stärke: <b>${esc(info.displayedOvr)}</b> · Entscheidung am nächsten Spieltag (${esc(resolveDate)})</small>
+          </div>
+          <button type="button" class="button light small" data-action="close-scout-contract-modal" aria-label="Schließen">
+            ${icon('close', { size: 14 })}
+          </button>
+        </header>
+
+        ${mode === 'counter' && scout.poachInterest ? `
+          <div class="spc-poach-banner">
+            <strong>KONKURRENZ-ANGEBOT: ${esc(scout.poachInterest.rivalTeamName)}</strong>
+            <span>Bietet ${fmtMoney(scout.poachInterest.offeredSalary, 2)} Mio. €/J. &amp; ${fmtMoney(scout.poachInterest.offeredBuyout, 1)} Mio. € Ablöse — Frist: ${esc(scout.poachInterest.resolvesOnDate || resolveDate)}</span>
+          </div>
+        ` : ''}
+
+        <form class="sl-scout-modal-form" data-scout-contract-form data-scout-id="${esc(scout.id)}" data-mode="${esc(mode)}">
+          <div class="sl-scout-modal-grid">
+            <label class="sl-scout-field">
+              <span>Vertragsrolle</span>
+              <select name="role">
+                ${SCOUT_ROLES.map((r) => `<option value="${r.id}" ${r.id === role ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}
+              </select>
+            </label>
+            <label class="sl-scout-field">
+              <span>Laufzeit (Jahre)</span>
+              <select name="contractYears">
+                ${[1, 2, 3, 4, 5].map((yr) => `<option value="${yr}" ${yr === contractYears ? 'selected' : ''}>${yr} Jahr${yr > 1 ? 'e' : ''}</option>`).join('')}
+              </select>
+            </label>
+            <label class="sl-scout-field">
+              <span>Jahresgehalt (Mio. €)</span>
+              <input type="number" name="offeredSalary" step="0.05" min="0.30" max="20" value="${offeredSalary.toFixed(2)}" required>
+            </label>
+            ${mode === 'poach' ? `
+              <label class="sl-scout-field">
+                <span>Ablöse an ${esc(scout.clubName)} (Mio. €)</span>
+                <input type="number" name="buyoutFee" step="0.5" min="0.5" max="150" value="${buyoutFee.toFixed(1)}" required>
+              </label>
+            ` : `
+              <label class="sl-scout-field">
+                <span>Handgeld / Prämie (Mio. €)</span>
+                <input type="number" name="signingBonus" step="0.1" min="0" max="25" value="${signingBonus.toFixed(1)}">
+              </label>
+            `}
+            <label class="sl-scout-field">
+              <span>Abwerbe-Schutz</span>
+              <select name="releaseClause">
+                <option value="standard" ${releaseClause === 'standard' ? 'selected' : ''}>Standard-Klausel</option>
+                <option value="protected" ${releaseClause === 'protected' ? 'selected' : ''}>Geschützt (Höhere Ablöse)</option>
+              </select>
+            </label>
+            <div class="sl-scout-interest-meter">
+              <span>Scout-Interesse</span>
+              <strong class="is-${evalNow.score >= 74 ? 'high' : evalNow.score >= 48 ? 'mid' : 'low'}">${esc(evalNow.label)} (${evalNow.score}%)</strong>
+              <small>Sofort-Kosten bei Zuschlag: ${fmtMoney(evalNow.upfrontCost, 1)} Mio. €</small>
+            </div>
+          </div>
+
+          <div class="sl-scout-modal-foot">
+            <button type="button" class="button light small" data-action="close-scout-contract-modal">Abbrechen</button>
+            <button type="submit" class="button primary small" ${evalNow.affordable ? '' : 'disabled'}>
+              ${icon('contract', { size: 13 })} <span>Angebot absenden · Entscheidung morgen</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+}
+
+export function renderScoutsNetworkPanel({
+  league,
+  activeManagerTeamId,
+  scoutFilter = 'all',
+  scoutScope = 'own',
+  scoutContractModal = null,
+}) {
   const ensured = ensureLeagueScoutsInitialized(league);
   const scouts = ensured.scouts || [];
   const summary = getTeamScoutSummary(ensured.league, activeManagerTeamId);
+  const pendingOffers = (ensured.league?.scoutOffers || []).filter(
+    (o) => o && o.status === 'pending' && o.fromTeamId === activeManagerTeamId,
+  );
+  const pendingByScoutId = new Map(pendingOffers.map((o) => [o.scoutId, o]));
 
-  const ownScouts = scouts.filter((s) => s.clubId === activeManagerTeamId);
-  const freeScouts = scouts
-    .filter((s) => !s.clubId)
+  const allOwn = scouts.filter((s) => s.clubId === activeManagerTeamId);
+  const allFree = scouts.filter((s) => !s.clubId);
+  const allRival = scouts.filter((s) => s.clubId && s.clubId !== activeManagerTeamId);
+
+  const safeScope = ['own', 'free', 'rival'].includes(scoutScope) ? scoutScope : 'own';
+  const activeBaseList = safeScope === 'own' ? allOwn : safeScope === 'free' ? allFree : allRival;
+  const visibleScouts = activeBaseList
     .filter((s) => scoutFilter === 'all' || s.specialty === scoutFilter)
     .sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
-  const rivalScouts = scouts
-    .filter((s) => s.clubId && s.clubId !== activeManagerTeamId)
-    .filter((s) => scoutFilter === 'all' || s.specialty === scoutFilter)
-    .sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
+
+  const scopeTabs = [
+    { id: 'own', label: 'In meinem Verein', count: allOwn.length },
+    { id: 'free', label: 'Arbeitslos', count: allFree.length },
+    { id: 'rival', label: 'Unter Vertrag bei anderen Teams', count: allRival.length },
+  ];
 
   const filterChips = [
     { id: 'all', label: 'Alle Rollen' },
@@ -852,58 +980,43 @@ export function renderScoutsNetworkPanel({ league, activeManagerTeamId, scoutFil
         <div class="scouts-kpi"><span>Abwerbe-Alarme</span><strong class="${summary.poachAlerts.length ? 'is-alert' : ''}">${summary.poachAlerts.length}</strong></div>
       </div>
 
-      <div class="scouts-section">
-        <div class="scouts-sec-head">
-          <h3>Eigene Scouts <span class="tr-count-chip">${ownScouts.length}</span></h3>
-        </div>
-        <div class="scouts-cards-grid">
-          ${ownScouts.length ? ownScouts.map((s) => {
-            const nextSalary = Number(((s.salary || 1.2) * 1.22).toFixed(2));
-            return `
-              <article class="scout-profile-card is-owned ${s.poachInterest ? 'is-poach-alert' : ''}">
-                <div class="spc-head">
-                  <div>
-                    <span class="spc-spec">${esc(getScoutSpecialtyLabel(s.specialty))}</span>
-                    <h4>${esc(s.name)}</h4>
-                    <small>${esc(s.nationality)} · ${esc(s.region)} · ${s.age} J.</small>
-                  </div>
-                  <div class="spc-ovr-box is-revealed">
-                    <strong>${s.ovr}</strong>
-                    <small>EXAKT</small>
-                  </div>
-                </div>
-                <div class="spc-contract-meta">
-                  <span>Vertrag bis <b>${s.contractUntil}</b></span>
-                  <span>Gehalt <b>${fmtMoney(s.salary, 2)} Mio. €/J.</b></span>
-                  <span>Schutz-Stufe <b>${s.retentionLevel || 1}/5</b></span>
-                </div>
-                ${s.poachInterest ? `
-                  <div class="spc-poach-banner">
-                    <strong>ABWERBE-VERSUCH: ${esc(s.poachInterest.rivalTeamName)}</strong>
-                    <span>Bietet ${fmtMoney(s.poachInterest.offeredSalary, 2)} Mio. €/J. &amp; ${fmtMoney(s.poachInterest.offeredBuyout, 1)} Mio. € Ablöse!</span>
-                  </div>
-                ` : ''}
-                <div class="spc-action-row">
-                  <button
-                    type="button"
-                    class="button primary small"
-                    data-action="retain-scout"
-                    data-scout-id="${esc(s.id)}"
-                    data-new-salary="${nextSalary}">
-                    ${icon('contract', { size: 13 })} <span>Besseren Vertrag (${fmtMoney(nextSalary, 2)} Mio. €)</span>
-                  </button>
-                </div>
-              </article>
-            `;
-          }).join('') : `<p class="empty-note">Noch kein eigener Scout unter Vertrag. Verpflichte unten einen freien Scout.</p>`}
-        </div>
+      <div class="scouts-scope-tabs" role="tablist" aria-label="Scout-Bereiche">
+        ${scopeTabs.map((tab) => `
+          <button
+            type="button"
+            class="scouts-scope-tab ${safeScope === tab.id ? 'is-active' : ''}"
+            data-action="set-scout-scope"
+            data-scope="${tab.id}"
+            role="tab"
+            aria-selected="${safeScope === tab.id}">
+            <span>${esc(tab.label)}</span>
+            <span class="tr-count-chip">${tab.count}</span>
+          </button>
+        `).join('')}
       </div>
+
+      ${pendingOffers.length ? `
+        <div class="scouts-pending-strip" data-testid="scouts-pending-offers">
+          <div class="scouts-pending-head">
+            <strong>Laufende Vertragsangebote (${pendingOffers.length})</strong>
+            <span>Entscheidung am nächsten Spieltag</span>
+          </div>
+          <div class="scouts-pending-list">
+            ${pendingOffers.map((o) => `
+              <div class="scouts-pending-pill">
+                <span><b>${esc(o.scoutName)}</b> · ${esc(getScoutRoleMeta(o.role).label)} · ${fmtMoney(o.offeredSalary, 2)} Mio. €/J. (${o.contractYears} J.) · Entscheidung: ${esc(o.resolvesOnDate)}</span>
+                <button type="button" class="button light small" data-action="withdraw-scout-offer" data-offer-id="${esc(o.id)}">Zurückziehen</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
 
       <div class="scouts-filter-bar" role="tablist" aria-label="Scout-Rollen filtern">
         ${filterChips.map((chip) => {
           const count = chip.id === 'all'
-            ? scouts.filter((s) => s.clubId !== activeManagerTeamId).length
-            : scouts.filter((s) => s.clubId !== activeManagerTeamId && s.specialty === chip.id).length;
+            ? activeBaseList.length
+            : activeBaseList.filter((s) => s.specialty === chip.id).length;
           return `
           <button
             type="button"
@@ -917,22 +1030,71 @@ export function renderScoutsNetworkPanel({ league, activeManagerTeamId, scoutFil
         }).join('')}
       </div>
 
-      <div class="scouts-market-columns">
-        <div class="scouts-section">
-          <div class="scouts-sec-head">
-            <h3>Freie Scouts <span class="tr-count-chip">${freeScouts.length}</span></h3>
-          </div>
-          <div class="scouts-cards-grid is-compact">
-            ${freeScouts.slice(0, 12).map((s) => {
-              const info = getScoutDisplayInfo(ensured.league, activeManagerTeamId, s);
-              const econ = computeScoutEconomics(s);
+      <div class="scouts-section">
+        <div class="scouts-sec-head">
+          <h3>${esc(scopeTabs.find((t) => t.id === safeScope)?.label || 'Scouts')} <span class="tr-count-chip">${visibleScouts.length}</span></h3>
+        </div>
+        <div class="scouts-cards-grid">
+          ${visibleScouts.length ? visibleScouts.slice(0, 24).map((s) => {
+            const info = getScoutDisplayInfo(ensured.league, activeManagerTeamId, s);
+            const econ = computeScoutEconomics(s);
+            const pendingOffer = pendingByScoutId.get(s.id);
+
+            if (safeScope === 'own') {
+              return `
+                <article class="scout-profile-card is-owned ${s.poachInterest ? 'is-poach-alert' : ''}">
+                  <div class="spc-head">
+                    <div>
+                      <span class="spc-spec">${esc(getScoutSpecialtyLabel(s.specialty))} · ${esc(getScoutRoleMeta(s.role || 'regional').label)}</span>
+                      <h4>${esc(s.name)}</h4>
+                      <small>${esc(s.nationality)} · ${esc(s.region)} · ${s.age} J.</small>
+                    </div>
+                    <div class="spc-ovr-box is-revealed">
+                      <strong>${s.ovr}</strong>
+                      <small>EXAKT</small>
+                    </div>
+                  </div>
+                  <div class="spc-contract-meta">
+                    <span>Vertrag bis <b>${s.contractUntil}</b></span>
+                    <span>Gehalt <b>${fmtMoney(s.salary, 2)} Mio. €/J.</b></span>
+                    <span>Schutz-Stufe <b>${s.retentionLevel || 1}/5</b></span>
+                  </div>
+                  ${s.poachInterest ? `
+                    <div class="spc-poach-banner">
+                      <strong>ABWERBE-VERSUCH: ${esc(s.poachInterest.rivalTeamName)}</strong>
+                      <span>Bietet ${fmtMoney(s.poachInterest.offeredSalary, 2)} Mio. €/J. &amp; ${fmtMoney(s.poachInterest.offeredBuyout, 1)} Mio. € Ablöse!</span>
+                    </div>
+                  ` : ''}
+                  ${pendingOffer ? `<p class="spc-pending-note">Gegenangebot aktiv — Entscheidung am ${esc(pendingOffer.resolvesOnDate)}</p>` : ''}
+                  <div class="spc-action-row">
+                    <button
+                      type="button"
+                      class="button primary small"
+                      data-action="open-scout-contract-modal"
+                      data-scout-id="${esc(s.id)}"
+                      data-mode="counter">
+                      ${icon('contract', { size: 13 })} <span>${s.poachInterest ? 'Gegenangebot vorlegen' : 'Vertrag verlängern'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="button light small"
+                      data-action="release-scout"
+                      data-scout-id="${esc(s.id)}">
+                      <span>Entlassen</span>
+                    </button>
+                  </div>
+                </article>
+              `;
+            }
+
+            if (safeScope === 'free') {
               return `
                 <article class="scout-profile-card is-free">
                   <div class="spc-head">
                     <div>
                       <span class="spc-spec">${esc(getScoutSpecialtyLabel(s.specialty))}</span>
                       <h4>${esc(s.name)}</h4>
-                      <small>${esc(s.nationality)} · ${esc(s.region)}</small>
+                      <small>${esc(s.nationality)} · ${esc(s.region)} · ${s.age} J.</small>
                     </div>
                     <div class="spc-ovr-box is-fog">
                       <strong>${esc(info.displayedOvr)}</strong>
@@ -940,70 +1102,60 @@ export function renderScoutsNetworkPanel({ league, activeManagerTeamId, scoutFil
                     </div>
                   </div>
                   <div class="spc-contract-meta">
-                    <span>Verpflichtung <b>${fmtMoney(econ.hireFee, 1)} Mio. €</b></span>
+                    <span>Handgeld/Gebühr <b>${fmtMoney(econ.hireFee, 1)} Mio. €</b></span>
                     <span>Gehalt ca. <b>${fmtMoney(econ.annualSalary, 2)} Mio. €/J.</b></span>
                     <span>Status <b>${esc(info.tierLabel)}</b></span>
                   </div>
+                  ${pendingOffer ? `<p class="spc-pending-note">Angebot läuft — Entscheidung am ${esc(pendingOffer.resolvesOnDate)}</p>` : ''}
                   <div class="spc-action-row">
                     <button
                       type="button"
                       class="button primary small"
-                      data-action="hire-scout"
+                      data-action="open-scout-contract-modal"
                       data-scout-id="${esc(s.id)}"
-                      data-salary="${econ.annualSalary}">
-                      ${icon('plus', { size: 13 })} <span>Verpflichten (${fmtMoney(econ.hireFee, 1)} Mio. €)</span>
+                      data-mode="hire">
+                      ${icon('plus', { size: 13 })} <span>${pendingOffer ? 'Angebot anpassen' : 'Vertrag anbieten'}</span>
                     </button>
                   </div>
                 </article>
               `;
-            }).join('')}
-          </div>
-        </div>
+            }
 
-        <div class="scouts-section">
-          <div class="scouts-sec-head">
-            <h3>Scouts abwerben <span class="tr-count-chip">${rivalScouts.length}</span></h3>
-          </div>
-          <div class="scouts-cards-grid is-compact">
-            ${rivalScouts.slice(0, 10).map((s) => {
-              const info = getScoutDisplayInfo(ensured.league, activeManagerTeamId, s);
-              const offerBuyout = Number((info.buyoutFee * 1.15).toFixed(1));
-              const offerSalary = Number((info.poachSalaryThreshold * 1.1).toFixed(2));
-              return `
-                <article class="scout-profile-card is-rival">
-                  <div class="spc-head">
-                    <div>
-                      <span class="spc-spec">${esc(s.clubName)} · bis ${s.contractUntil}</span>
-                      <h4>${esc(s.name)}</h4>
-                      <small>${esc(getScoutSpecialtyLabel(s.specialty))} · ${esc(info.poachDifficulty)}</small>
-                    </div>
-                    <div class="spc-ovr-box is-fog">
-                      <strong>${esc(info.displayedOvr)}</strong>
-                      <small>VERBORGEN</small>
-                    </div>
+            return `
+              <article class="scout-profile-card is-rival">
+                <div class="spc-head">
+                  <div>
+                    <span class="spc-spec">${esc(s.clubName)} · bis ${s.contractUntil}</span>
+                    <h4>${esc(s.name)}</h4>
+                    <small>${esc(getScoutSpecialtyLabel(s.specialty))} · ${esc(info.poachDifficulty)}</small>
                   </div>
-                  <div class="spc-contract-meta">
-                    <span>Ablöse-Hürde <b>ca. ${fmtMoney(info.buyoutFee, 1)} Mio. €</b></span>
-                    <span>Gehalts-Sprung <b>${fmtMoney(offerSalary, 2)} Mio. €/J.</b></span>
-                    <span>Schutz <b>Stufe ${s.retentionLevel || 1}</b></span>
+                  <div class="spc-ovr-box is-fog">
+                    <strong>${esc(info.displayedOvr)}</strong>
+                    <small>VERBORGEN</small>
                   </div>
-                  <div class="spc-action-row">
-                    <button
-                      type="button"
-                      class="button light small"
-                      data-action="poach-scout"
-                      data-scout-id="${esc(s.id)}"
-                      data-buyout="${offerBuyout}"
-                      data-salary="${offerSalary}">
-                      ${icon('hijack', { size: 13 })} <span>Abwerben (${fmtMoney(offerBuyout, 1)} Mio. €)</span>
-                    </button>
-                  </div>
-                </article>
-              `;
-            }).join('')}
-          </div>
+                </div>
+                <div class="spc-contract-meta">
+                  <span>Ablöse-Hürde <b>ca. ${fmtMoney(info.buyoutFee, 1)} Mio. €</b></span>
+                  <span>Gehalt ca. <b>${fmtMoney(info.poachSalaryThreshold, 2)} Mio. €/J.</b></span>
+                  <span>Schutz <b>Stufe ${s.retentionLevel || 1}</b></span>
+                </div>
+                ${pendingOffer ? `<p class="spc-pending-note">Abwerbe-Angebot läuft — Entscheidung am ${esc(pendingOffer.resolvesOnDate)}</p>` : ''}
+                <div class="spc-action-row">
+                  <button
+                    type="button"
+                    class="button light small"
+                    data-action="open-scout-contract-modal"
+                    data-scout-id="${esc(s.id)}"
+                    data-mode="poach">
+                    ${icon('hijack', { size: 13 })} <span>${pendingOffer ? 'Angebot anpassen' : `Abwerben (${fmtMoney(info.buyoutFee, 1)} Mio. €)`}</span>
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('') : `<p class="empty-note">Keine Scouts in dieser Kategorie gefunden.</p>`}
         </div>
       </div>
+      ${renderScoutContractModal({ league: ensured.league, activeManagerTeamId, modalState: scoutContractModal })}
     </section>
   `;
 }
@@ -2053,6 +2205,8 @@ export function renderCommandTransferHubView({
   positionFilter = 'all',
   scoutingFilter = 'all',
   searchQuery = '',
+  scoutScope = 'own',
+  scoutContractModal = null,
 } = {}) {
   if (!league) return '';
 
@@ -2070,7 +2224,7 @@ export function renderCommandTransferHubView({
     if (expandedWidget === 'budget') {
       bodyHtml = renderBudgetFullscreen({ league: workingLeague, players, activeManagerTeamId: managerTeam?.id || '', finance });
     } else if (expandedWidget === 'scouts') {
-      bodyHtml = renderScoutsNetworkPanel({ league: workingLeague, activeManagerTeamId: managerTeam?.id || '', scoutFilter });
+      bodyHtml = renderScoutsNetworkPanel({ league: workingLeague, activeManagerTeamId: managerTeam?.id || '', scoutFilter, scoutScope, scoutContractModal });
     } else if (expandedWidget === 'squad-planning') {
       bodyHtml = renderSquadPlanningFullscreen({
         league: workingLeague,

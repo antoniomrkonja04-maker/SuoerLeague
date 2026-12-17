@@ -127,10 +127,13 @@ test('ScoutingDashboardView integrates Scouts & Netzwerk tab from scouts-core', 
   const scoutsTabHtml = renderScoutingDashboardView(league, players, {
     activeManagerTeamId: 'arsenal',
     subTab: 'scouts',
+    scoutScope: 'free',
   });
   assert.ok(scoutsTabHtml.includes('data-testid="scouting-network-panel"'));
-  assert.ok(scoutsTabHtml.includes('data-action="hire-scout"'));
-  assert.ok(scoutsTabHtml.includes('data-action="poach-scout"'));
+  assert.ok(scoutsTabHtml.includes('In meinem Verein'));
+  assert.ok(scoutsTabHtml.includes('Arbeitslos'));
+  assert.ok(scoutsTabHtml.includes('Unter Vertrag bei anderen Teams'));
+  assert.ok(scoutsTabHtml.includes('data-action="open-scout-contract-modal"'));
   assert.ok(scoutsTabHtml.includes('data-active-tab="scouts"'));
 });
 

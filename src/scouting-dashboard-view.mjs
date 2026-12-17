@@ -236,6 +236,8 @@ export function renderScoutingDashboardView(
     durationDays = 21,
     scoutId = '',
     scoutFilter = 'all',
+    scoutScope = 'own',
+    scoutContractModal = null,
   } = {},
 ) {
   if (!league) return '';
@@ -366,7 +368,7 @@ export function renderScoutingDashboardView(
 
       ${safeSubTab === 'scouts' ? `
         <section class="scout-network-section" data-testid="scouting-network-panel">
-          ${renderScoutsNetworkPanel({ league: workingLeague, activeManagerTeamId: teamId, scoutFilter })}
+          ${renderScoutsNetworkPanel({ league: workingLeague, activeManagerTeamId: teamId, scoutFilter, scoutScope, scoutContractModal })}
         </section>
       ` : safeSubTab === 'map' ? `
         <div class="scout-workspace-grid">

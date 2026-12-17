@@ -6,6 +6,7 @@ import { buildNewsFeed } from './news-core.mjs';
 import { renderClubCrest } from './club-crests.mjs';
 import { renderPlayerPortrait } from './player-faces.mjs';
 import { renderBlurText } from './react-bits-fx.mjs';
+import { resolveNewsScenarioMedia } from './news-media.mjs';
 
 const esc = (v = '') => String(v ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;',
@@ -27,7 +28,12 @@ export const TOPIC_BACKDROPS = Object.freeze({
   default: '/assets/super-league-stadium.jpg',
 });
 
-function resolveTopicBackdrop(category = '', type = '') {
+function resolveTopicBackdrop(postOrCategory = '', type = '') {
+  if (postOrCategory && typeof postOrCategory === 'object') {
+    const media = resolveNewsScenarioMedia(postOrCategory);
+    if (media?.url) return media.url;
+  }
+  const category = typeof postOrCategory === 'string' ? postOrCategory : '';
   if (type === 'trophy' || type === 'champion') return TOPIC_BACKDROPS.trophy;
   if (category && TOPIC_BACKDROPS[category]) return TOPIC_BACKDROPS[category];
   if (type && /transfer|offer|bid|deal|hijack|free-agent/i.test(type)) return TOPIC_BACKDROPS.transfers;
@@ -141,7 +147,7 @@ export function buildPesHeadlineStories(league, players = [], activeManagerTeamI
       headline,
       summary: summary.length > 165 ? `${summary.slice(0, 162)}…` : summary,
       authorName: post.authorName || 'Super League Insider',
-      backdropUrl: resolveTopicBackdrop(post.category, post.type),
+      backdropUrl: resolveTopicBackdrop(post),
       club,
       player,
       action,

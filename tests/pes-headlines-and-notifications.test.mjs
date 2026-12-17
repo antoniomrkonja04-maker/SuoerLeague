@@ -11,6 +11,8 @@ import {
   renderLiveNotificationBanner,
   renderNotificationDrawer,
 } from '../src/notifications-core.mjs';
+import { SCENARIO_STOCK_PHOTOS, resolveNewsScenarioMedia } from '../src/news-media.mjs';
+import { renderNewsView } from '../src/news-view.mjs';
 
 function makeFixtureLeague() {
   return {
@@ -143,4 +145,23 @@ test('collectImportantNotifications detects offers, F2F, lobbies, outbids, scout
   assert.ok(liveHtml.includes('data-testid="live-event-banner"'));
   assert.ok(liveHtml.includes('sl-live-notif-timer'));
   assert.equal(/\p{Extended_Pictographic}/u.test(liveHtml), false, 'Live banner must contain zero emojis');
+});
+
+test('resolveNewsScenarioMedia maps transfer, match, morale, injury, and scout scenarios and renderNewsView displays stock media', () => {
+  assert.equal(resolveNewsScenarioMedia({ type: 'transfer-completed', category: 'transfers' }).url, SCENARIO_STOCK_PHOTOS['transfer-completed'].url);
+  assert.equal(resolveNewsScenarioMedia({ type: 'human-match-result', category: 'matchday' }).url, SCENARIO_STOCK_PHOTOS['human-match-result'].url);
+  assert.equal(resolveNewsScenarioMedia({ type: 'morale-crisis', category: 'my-club' }).url, SCENARIO_STOCK_PHOTOS['morale-crisis'].url);
+  assert.equal(resolveNewsScenarioMedia({ type: 'injury-suspension', category: 'matchday' }).url, SCENARIO_STOCK_PHOTOS['injury-suspension'].url);
+  assert.equal(resolveNewsScenarioMedia({ type: 'scout-poached', category: 'transfers' }).url, SCENARIO_STOCK_PHOTOS['scout-poached'].url);
+  assert.equal(resolveNewsScenarioMedia({ type: 'custom', category: 'fans', text: 'Schönen Abend an alle!' }), null);
+
+  const league = makeFixtureLeague();
+  const newsHtml = renderNewsView({
+    league,
+    activeCategory: 'all',
+    activeManagerTeamId: 'club-1',
+    players: samplePlayers,
+  });
+  assert.ok(newsHtml.includes('class="news-post-media"'));
+  assert.ok(newsHtml.includes('class="news-post-media-cap"'));
 });

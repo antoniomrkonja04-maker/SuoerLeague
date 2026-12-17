@@ -1,5 +1,6 @@
 import { calculateMatchDevelopmentPulse, simulateOpenFootballMatch } from './open-football-sim.mjs';
 import { advanceScoutingAssignments } from './scouting-talent-core.mjs';
+import { advanceScoutContractsAndOffers } from './scouts-core.mjs';
 import {
   canAdminSimulate,
   getHumanManagerTeams,
@@ -549,17 +550,23 @@ export function simulateThroughDate(league, targetDate, options = {}) {
     };
   });
 
-  // Advance scouting assignments day-by-day across simulated calendar days
-  if (Array.isArray(next.scoutingAssignments) && next.scoutingAssignments.some((a) => a?.status === 'active')) {
+  // Advance scouting assignments & FM scout contract offers day-by-day across simulated calendar days
+  const hasActiveScouting = Array.isArray(next.scoutingAssignments) && next.scoutingAssignments.some((a) => a?.status === 'active');
+  const hasScoutContracts = Array.isArray(next.scoutOffers) && next.scoutOffers.some((o) => o?.status === 'pending');
+  if (hasActiveScouting || hasScoutContracts || (Array.isArray(next.scouts) && next.scouts.length > 0)) {
     let cursor = prevDate;
     let safetyDays = 0;
     while (cursor <= effectiveTargetDate && safetyDays < 400) {
-      const scoutRes = advanceScoutingAssignments(next, {
-        currentDate: cursor,
-        hoursAdvanced: 24,
-        allPlayers: playerPool,
-      });
-      if (scoutRes?.league) next = scoutRes.league;
+      if (hasActiveScouting) {
+        const scoutRes = advanceScoutingAssignments(next, {
+          currentDate: cursor,
+          hoursAdvanced: 24,
+          allPlayers: playerPool,
+        });
+        if (scoutRes?.league) next = scoutRes.league;
+      }
+      const contractRes = advanceScoutContractsAndOffers(next, { currentDate: cursor });
+      if (contractRes?.league) next = contractRes.league;
       if (cursor === effectiveTargetDate) break;
       cursor = addDays(cursor, 1);
       safetyDays += 1;

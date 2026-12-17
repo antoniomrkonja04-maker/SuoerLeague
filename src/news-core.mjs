@@ -148,6 +148,51 @@ function formatEventPost(event) {
         text: event.text || `Bittere Nachricht für ${event.teamName}: ${event.playerName} fällt vorerst aus (${event.detail || 'Verletzung/Sperre'}). #KaderUpdate`,
       };
     }
+    case 'scout-hired':
+    case 'scout-poached': {
+      return {
+        ...base,
+        category: 'transfers',
+        authorName: 'Super League StaffDesk',
+        authorHandle: '@sl_staffdesk',
+        authorAvatar: 'SD',
+        badge: event.type === 'scout-poached' ? 'SCOUT-ABWERBUNG' : 'SCOUTING-STAB',
+        text: event.text || `Neuzugang in der Scouting-Abteilung bei ${event.teamName || 'Verein'}.`,
+      };
+    }
+    case 'morale-crisis': {
+      return {
+        ...base,
+        category: 'my-club',
+        authorName: 'Kabinen-Insider',
+        authorHandle: '@kabine_live',
+        authorAvatar: 'KI',
+        badge: 'KABINENSTIMMUNG',
+        text: event.text || `Unruhe in der Kabine bei ${event.teamName || 'Verein'}: ${event.playerName || 'Ein Stammspieler'} zeigt sich mit seiner Rolle unzufrieden. #Moral #Kabine`,
+      };
+    }
+    case 'contract-renewed': {
+      return {
+        ...base,
+        category: 'fans',
+        authorName: event.teamName || 'Vereinsmeldung',
+        authorHandle: handleFrom(event.teamName || 'club_news'),
+        authorAvatar: initials(event.teamName || 'FC'),
+        badge: 'VERTRAGSVERLÄNGERUNG',
+        text: event.text || `Bekenntnis zum Klub! ${event.playerName || 'Schlüsselspieler'} verlängert langfristig bei ${event.teamName || 'Verein'}. #Vertrag`,
+      };
+    }
+    case 'youth-promotion': {
+      return {
+        ...base,
+        category: 'fans',
+        authorName: 'Akademie-Report',
+        authorHandle: '@sl_akademie',
+        authorAvatar: 'AK',
+        badge: 'NACHWUCHS',
+        text: event.text || `Neues Talent aus der Akademie von ${event.teamName || 'Verein'}: ${event.playerName || 'Nachwuchsspieler'} rückt in den Fokus. #Nachwuchs`,
+      };
+    }
     default: {
       return {
         ...base,

@@ -205,11 +205,16 @@ import { mountAllPitchHeatmaps } from './pitch-heatmap-canvas.mjs';
 import { mountAllToppsFlipCards, toggleToppsFlipCard } from './topps-flip-card.mjs';
 import { getPaperCrumpleInstance, mountPaperCrumple3D } from './paper-crumple-3d.mjs';
 import {
+  advanceScoutContractsAndOffers,
   ensureLeagueScoutsInitialized,
+  evaluateScoutContractInterest,
   hireFreeScout,
   offerScoutRetentionContract,
   poachScoutFromClub,
+  releaseScoutFromClub,
+  submitScoutContractOffer,
   triggerRivalScoutPoachInterest,
+  withdrawScoutOffer,
 } from './scouts-core.mjs';
 import { renderPlayerPortrait, wirePlayerFaceFallbacks } from './player-faces.mjs';
 import { advanceToNextSeason, isSeasonReadyForRollover } from './season-progression-core.mjs';
@@ -449,6 +454,8 @@ let txSelectedSlotId = '';
 let txPositionOverlayOpen = false;
 const txFlippedCards = new Set();
 let txScoutFilter = 'all';
+let txScoutScope = 'own'; // 'own' | 'free' | 'rival'
+let txScoutContractModal = null; // { scoutId, mode } | null
 let txNegSubTab = 'player-transfer'; // 'player-transfer' | 'contract'
 let txSelectedNegId = '';
 let txActiveProposalDraft = null;
@@ -3292,6 +3299,9 @@ function renderScoutingDashboard() {
     subTab: scoutingSubTab,
     durationDays: scoutingDurationDays,
     scoutId: scoutingSelectedScoutId,
+    scoutFilter: txScoutFilter,
+    scoutScope: txScoutScope,
+    scoutContractModal: txScoutContractModal,
   });
 }
 
@@ -3335,6 +3345,8 @@ function renderDesktopTransfers() {
     positionOverlayOpen: txPositionOverlayOpen,
     flippedCardIds: txFlippedCards,
     scoutFilter: txScoutFilter,
+    scoutScope: txScoutScope,
+    scoutContractModal: txScoutContractModal,
     negSubTab: txNegSubTab,
     selectedNegId: txSelectedNegId,
     activeProposalDraft: txActiveProposalDraft,
@@ -5558,6 +5570,16 @@ function syncCareerSystemsOnDateAdvance(previousDate, nextDate) {
     logAction('Scouting-Auftrag abgeschlossen', `${scoutRes.completedAssignments.length} Europa-Scouting-Bericht(e) im TransferHub verfügbar`);
   }
 
+  // 1b. Resolve pending FM scout contract offers & CPU poaching attempts
+  const scoutContractRes = advanceScoutContractsAndOffers(state.league, { currentDate: nextDate });
+  if (scoutContractRes?.league) state.league = scoutContractRes.league;
+  if (scoutContractRes?.resolvedOffers?.length) {
+    logAction('Scout-Verträge ausgewertet', `${scoutContractRes.resolvedOffers.length} Scout-Verhandlung(en) am Spieltag ${nextDate} entschieden`);
+  }
+  if (scoutContractRes?.newCpuPoachOffers?.length) {
+    logAction('Scout-Abwerbeversuch', `${scoutContractRes.newCpuPoachOffers[0].fromTeamName} will deinen Scout ${scoutContractRes.newCpuPoachOffers[0].scoutName} abwerben`);
+  }
+
   // 2. Pending transfer responses & leaks
   const pendingTx = processPendingTransferResponses(state.league, nextDate);
   if (pendingTx?.league) state.league = pendingTx.league;
@@ -5572,6 +5594,29 @@ function syncCareerSystemsOnDateAdvance(previousDate, nextDate) {
   if (daysPassed > 0) {
     const moraleRes = evaluateAllTeamsMorale(state.league, { currentDate: nextDate, allPlayers: state.players || [] });
     if (moraleRes?.league) state.league = moraleRes.league;
+    const monthKey = String(nextDate).slice(0, 7);
+    const dynMap = state.league.playerDynamics || {};
+    const playersById = new Map((state.players || []).map((p) => [p.id, p]));
+    const teamsById = new Map((state.league.teams || []).map((t) => [t.id, t]));
+    for (const pick of (state.league.draft?.picks || [])) {
+      const dyn = dynMap[pick?.playerId];
+      if (!dyn || Number(dyn.morale ?? 75) > 34) continue;
+      const p = playersById.get(pick.playerId);
+      const t = teamsById.get(pick.teamId);
+      if (!p || !t) continue;
+      state.league = appendNewsEvent(state.league, {
+        id: `morale-crisis-${p.id}-${monthKey}`,
+        type: 'morale-crisis',
+        playerId: p.id,
+        playerName: p.name,
+        teamId: t.id,
+        teamName: t.name,
+        teamIds: [t.id],
+        text: `Kabinen-Unruhe bei ${t.name}: ${p.name} zeigt sich unzufrieden (Moral ${Math.round(Number(dyn.morale))}/100) und fordert mehr Perspektive. #Moral #Kabine`,
+        createdAt: `${nextDate}T14:00:00Z`,
+      });
+      break;
+    }
     for (const team of state.league.teams ?? []) {
       const sgRes = tickSocialGroups(state.league, team.id, { daysPassed });
       if (sgRes?.league) state.league = sgRes.league;
@@ -7147,50 +7192,55 @@ document.addEventListener('click', async (event) => {
     render();
     return;
   }
-  if (action === 'hire-scout') {
+  if (action === 'set-scout-scope') {
+    txScoutScope = actionButton.dataset.scope || 'own';
+    txScoutContractModal = null;
+    render();
+    return;
+  }
+  if (action === 'open-scout-contract-modal') {
+    const scoutId = actionButton.dataset.scoutId || '';
+    const mode = actionButton.dataset.mode || '';
+    if (!scoutId) return;
+    txScoutContractModal = { scoutId, mode };
+    render();
+    return;
+  }
+  if (action === 'close-scout-contract-modal') {
+    txScoutContractModal = null;
+    render();
+    return;
+  }
+  if (action === 'withdraw-scout-offer') {
     const manager = activeManager();
     if (!state.league || !manager) return;
-    const res = hireFreeScout(state.league, manager.id, actionButton.dataset.scoutId, {
-      offeredSalary: Number(actionButton.dataset.salary) || 1.2,
-      contractYears: 3,
-    });
+    const res = withdrawScoutOffer(state.league, manager.id, actionButton.dataset.offerId);
     if (res.error) return toast(res.error);
     state.league = res.league;
-    logAction('Scout verpflichtet', res.message);
+    logAction('Scout-Angebot zurückgezogen', res.message);
     save();
     render();
     toast(res.message);
     return;
   }
-  if (action === 'poach-scout') {
+  if (action === 'release-scout') {
     const manager = activeManager();
     if (!state.league || !manager) return;
-    const res = poachScoutFromClub(state.league, manager.id, actionButton.dataset.scoutId, {
-      buyoutFee: Number(actionButton.dataset.buyout) || 6,
-      offeredSalary: Number(actionButton.dataset.salary) || 1.8,
-      contractYears: 3,
-    });
+    const res = releaseScoutFromClub(state.league, manager.id, actionButton.dataset.scoutId);
     if (res.error) return toast(res.error);
     state.league = res.league;
-    logAction(res.poached ? 'Scout abgeworben' : 'Scout-Abwerbung geblockt', res.message);
+    logAction('Scout freigestellt', res.message);
     save();
     render();
     toast(res.message);
     return;
   }
-  if (action === 'retain-scout') {
-    const manager = activeManager();
-    if (!state.league || !manager) return;
-    const res = offerScoutRetentionContract(state.league, manager.id, actionButton.dataset.scoutId, {
-      newSalary: Number(actionButton.dataset.newSalary) || 1.8,
-      additionalYears: 2,
-    });
-    if (res.error) return toast(res.error);
-    state.league = res.league;
-    logAction('Scout-Vertrag verlängert', res.message);
-    save();
+  if (action === 'hire-scout' || action === 'poach-scout' || action === 'retain-scout') {
+    const scoutId = actionButton.dataset.scoutId || '';
+    if (!scoutId) return;
+    const mode = action === 'retain-scout' ? 'counter' : action === 'poach-scout' ? 'poach' : 'hire';
+    txScoutContractModal = { scoutId, mode };
     render();
-    toast(res.message);
     return;
   }
   if (action === 'simulate-scout-poach-alert') {
@@ -10275,6 +10325,28 @@ document.addEventListener('input', (event) => {
 });
 document.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (event.target.matches('form[data-scout-contract-form]')) {
+    const manager = activeManager();
+    if (!state.league || !manager?.id) return toast('Wähle zuerst deinen Liga-Verein aus.');
+    const scoutId = event.target.dataset.scoutId || '';
+    const values = Object.fromEntries(new FormData(event.target).entries());
+    const res = submitScoutContractOffer(state.league, manager.id, scoutId, {
+      role: values.role || 'regional',
+      offeredSalary: Number(values.offeredSalary) || 1.2,
+      contractYears: Number(values.contractYears) || 3,
+      signingBonus: Number(values.signingBonus) || 0,
+      buyoutFee: Number(values.buyoutFee) || 0,
+      releaseClause: values.releaseClause || 'standard',
+    });
+    if (res.error) return toast(res.error);
+    state.league = res.league;
+    txScoutContractModal = null;
+    logAction('Scout-Angebot eingereicht', res.message);
+    save();
+    render();
+    toast(res.message);
+    return;
+  }
   if (event.target.matches('form[data-form="queue-transfer-bid"]')) {
     const manager = activeManager();
     if (!state.league || !manager?.id) return toast('Wähle zuerst deinen Liga-Verein aus.');

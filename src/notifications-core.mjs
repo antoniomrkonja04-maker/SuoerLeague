@@ -165,6 +165,44 @@ export function collectImportantNotifications(league, players = [], managerTeamI
     }
   }
 
+  // 5b. Scout Poach Alerts (1-day counter window) & Resolved Scout Contracts
+  const scouts = Array.isArray(league.scouts) ? league.scouts : [];
+  for (const s of scouts) {
+    if (!s || s.clubId !== managerTeamId || !s.poachInterest) continue;
+    const rivalClub = teamsById.get(s.poachInterest.rivalTeamId) || null;
+    items.push({
+      id: `scout-poach:${s.id}:${s.poachInterest.id || s.poachInterest.rivalTeamId}`,
+      severity: 'rose',
+      kicker: 'ABWERBE-ALARM',
+      title: `Abwerbe-Alarm: ${s.name}`,
+      body: `${s.poachInterest.rivalTeamName || 'Rivale'} bietet ${Number(s.poachInterest.offeredSalary || 0).toFixed(2)} Mio. €/J. — bis morgen Gegenvertrag vorlegen!`,
+      view: 'scouting',
+      actionLabel: 'Gegenangebot',
+      club: rivalClub || myTeam,
+      player: null,
+      priority: 99,
+      createdAt: s.poachInterest.createdAt || '',
+    });
+  }
+
+  const scoutOfferHistory = Array.isArray(league.scoutOfferHistory) ? league.scoutOfferHistory : [];
+  for (const hist of scoutOfferHistory.slice(-10)) {
+    if (!hist || hist.teamId !== managerTeamId) continue;
+    items.push({
+      id: `scout-hist:${hist.id}:${hist.status}`,
+      severity: hist.status === 'accepted' ? 'emerald' : 'gold',
+      kicker: hist.status === 'accepted' ? 'SCOUT VERPFLICHTET' : 'SCOUT-ENTSCHEIDUNG',
+      title: hist.scoutName || 'Scout-Verhandlung',
+      body: hist.message || 'Scout-Angebot ausgewertet.',
+      view: 'scouting',
+      actionLabel: 'Zu den Scouts',
+      club: myTeam,
+      player: null,
+      priority: 88,
+      createdAt: hist.resolvedAt || '',
+    });
+  }
+
   // 6. Locker Room / Morale Crises
   const dyn = league.playerDynamics || {};
   const rosterIds = new Set(

@@ -1,4 +1,12 @@
+import { appendNewsEvent } from './news-core.mjs';
+
 const clone = (value) => structuredClone(value);
+
+export const SCOUT_ROLES = [
+  { id: 'chief', label: 'Chef-Scout', salaryMult: 1.15, interestBonus: 12 },
+  { id: 'regional', label: 'Regional-Scout', salaryMult: 1.0, interestBonus: 4 },
+  { id: 'youth', label: 'Jugend-Scout', salaryMult: 0.95, interestBonus: 8 },
+];
 
 export const SCOUT_SPECIALTIES = [
   { id: 'ALL', label: 'Chef-Scout (Alle Positionen)' },
@@ -479,5 +487,493 @@ export function getTeamScoutSummary(league, managerTeamId) {
     totalSalary,
     poachAlerts,
     scoutNetworkBonus: bestOvr ? Math.round((bestOvr - 65) / 5) : 0,
+  };
+}
+
+export function nextDayIso(dateStr = '2026-08-01') {
+  const base = String(dateStr || '2026-08-01').slice(0, 10);
+  const ms = Date.parse(`${base}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return '2026-08-02';
+  return new Date(ms + 86_400_000).toISOString().slice(0, 10);
+}
+
+export function getScoutRoleMeta(roleId = 'regional') {
+  return SCOUT_ROLES.find((r) => r.id === roleId) || SCOUT_ROLES[1];
+}
+
+export function evaluateScoutContractInterest(scout, league, buyerTeamId, options = {}) {
+  if (!scout) {
+    return { score: 0, label: 'Gering', minSalary: 1, minBuyout: 0, upfrontCost: 0, affordable: false };
+  }
+  const roleMeta = getScoutRoleMeta(options.role || 'regional');
+  const econ = computeScoutEconomics(scout);
+  const isFree = !scout.clubId;
+  const isOwn = Boolean(buyerTeamId && scout.clubId === buyerTeamId);
+  const baseSalary = Number(scout.salary) || econ.annualSalary;
+  const minSalary = isFree
+    ? Number((econ.annualSalary * 0.92 * roleMeta.salaryMult).toFixed(2))
+    : isOwn
+      ? Number((baseSalary * 1.12).toFixed(2))
+      : Number((Math.max(econ.poachSalaryThreshold, baseSalary * (1.28 + ((scout.retentionLevel || 1) - 1) * 0.08)) * roleMeta.salaryMult).toFixed(2));
+  const minBuyout = isFree || isOwn ? 0 : econ.buyoutFee;
+
+  const offeredSalary = Math.max(0.2, Number(options.offeredSalary) || minSalary);
+  const contractYears = Math.max(1, Math.min(5, Math.round(Number(options.contractYears) || 3)));
+  const signingBonus = Math.max(0, Number(options.signingBonus) || 0);
+  const buyoutFee = isFree || isOwn ? 0 : Math.max(0, Number(options.buyoutFee) || minBuyout);
+  const releaseClause = options.releaseClause === 'protected' ? 'protected' : 'standard';
+
+  const salaryRatio = offeredSalary / Math.max(0.2, minSalary);
+  const buyoutRatio = minBuyout > 0 ? buyoutFee / minBuyout : 1.0;
+  let score = 42 + (salaryRatio - 1) * 55 + (contractYears - 2) * 5 + roleMeta.interestBonus + Math.min(10, signingBonus * 4);
+  if (minBuyout > 0) {
+    score += (buyoutRatio - 1) * 35;
+    if (buyoutRatio < 1) score -= 28;
+  }
+  if (releaseClause === 'protected') score += 4;
+  if (offeredSalary < minSalary) score -= 24;
+  score = Math.max(5, Math.min(99, Math.round(score)));
+
+  const label = score >= 74 ? 'Sehr interessiert' : score >= 48 ? 'Offen' : 'Gering';
+  const upfrontCost = Number((
+    isOwn
+      ? signingBonus
+      : isFree
+        ? econ.hireFee + signingBonus
+        : buyoutFee + signingBonus
+  ).toFixed(2));
+
+  const team = (league?.teams || []).find((t) => t.id === buyerTeamId);
+  const affordable = team ? (Number(team.budget) || 0) >= upfrontCost : true;
+
+  return {
+    score,
+    label,
+    minSalary,
+    minBuyout,
+    upfrontCost,
+    affordable,
+  };
+}
+
+export function submitScoutContractOffer(league, managerTeamId, scoutId, options = {}) {
+  const initialized = ensureLeagueScoutsInitialized(league);
+  const next = clone(initialized.league);
+  const team = next.teams?.find((t) => t.id === managerTeamId);
+  if (!team) return { league, error: 'Verein nicht gefunden.' };
+
+  const scout = next.scouts.find((s) => s.id === scoutId);
+  if (!scout) return { league, error: 'Scout nicht im Register gefunden.' };
+
+  const currentDate = String(next.currentDate || '2026-08-01').slice(0, 10);
+  const resolvesOnDate = nextDayIso(currentDate);
+  const offerType = scout.clubId === managerTeamId ? 'counter' : (!scout.clubId ? 'hire' : 'poach');
+  const role = getScoutRoleMeta(options.role || 'regional').id;
+  const evalRes = evaluateScoutContractInterest(scout, next, managerTeamId, { ...options, role });
+
+  const offeredSalary = Math.max(0.25, Number(options.offeredSalary) || evalRes.minSalary);
+  const contractYears = Math.max(1, Math.min(5, Math.round(Number(options.contractYears) || 3)));
+  const signingBonus = Math.max(0, Number(options.signingBonus) || 0);
+  const buyoutFee = offerType === 'poach' ? Math.max(0, Number(options.buyoutFee) || evalRes.minBuyout) : 0;
+  const releaseClause = options.releaseClause === 'protected' ? 'protected' : 'standard';
+
+  if ((Number(team.budget) || 0) < evalRes.upfrontCost) {
+    return {
+      league,
+      error: `Budget reicht nicht für das Angebot (${evalRes.upfrontCost.toFixed(1)} Mio. € benötigt).`,
+    };
+  }
+
+  next.scoutOffers = Array.isArray(next.scoutOffers) ? next.scoutOffers : [];
+  // Replace any existing pending offer from the same club on this scout
+  next.scoutOffers = next.scoutOffers.filter(
+    (o) => !(o && o.status === 'pending' && o.scoutId === scoutId && o.fromTeamId === managerTeamId),
+  );
+
+  const offer = {
+    id: `scout-offer-${scoutId}-${managerTeamId}-${Date.now()}`,
+    scoutId: scout.id,
+    scoutName: scout.name,
+    fromTeamId: managerTeamId,
+    fromTeamName: team.name,
+    sellerTeamId: scout.clubId || null,
+    sellerTeamName: scout.clubName || null,
+    offerType,
+    role,
+    offeredSalary: Number(offeredSalary.toFixed(2)),
+    contractYears,
+    signingBonus: Number(signingBonus.toFixed(2)),
+    buyoutFee: Number(buyoutFee.toFixed(1)),
+    releaseClause,
+    submittedDate: currentDate,
+    resolvesOnDate,
+    status: 'pending',
+  };
+
+  next.scoutOffers.push(offer);
+
+  if (offerType === 'poach') {
+    scout.poachInterest = {
+      id: offer.id,
+      rivalTeamId: managerTeamId,
+      rivalTeamName: team.name,
+      offeredSalary: offer.offeredSalary,
+      offeredBuyout: offer.buyoutFee,
+      resolvesOnDate,
+      createdAt: currentDate,
+    };
+  }
+
+  const actionWord = offerType === 'counter'
+    ? 'Gegenangebot hinterlegt'
+    : offerType === 'poach'
+      ? 'Abwerbe-Angebot gesendet'
+      : 'Vertragsangebot gesendet';
+
+  return {
+    league: next,
+    offer,
+    evaluation: evalRes,
+    message: `${actionWord}: ${scout.name} (${offer.offeredSalary.toFixed(2)} Mio. €/J., ${contractYears} J.) — Entscheidung am ${resolvesOnDate}.`,
+  };
+}
+
+export function withdrawScoutOffer(league, managerTeamId, offerId) {
+  if (!league || !offerId) return { league, error: 'Angebot nicht gefunden.' };
+  const next = clone(league);
+  next.scoutOffers = Array.isArray(next.scoutOffers) ? next.scoutOffers : [];
+  const offer = next.scoutOffers.find((o) => o && o.id === offerId && o.fromTeamId === managerTeamId && o.status === 'pending');
+  if (!offer) return { league, error: 'Kein offenes Angebot zum Zurückziehen gefunden.' };
+
+  offer.status = 'withdrawn';
+  const scout = (next.scouts || []).find((s) => s && s.id === offer.scoutId);
+  if (scout?.poachInterest?.id === offer.id) {
+    const anotherPoach = next.scoutOffers.find(
+      (o) => o && o.status === 'pending' && o.scoutId === scout.id && o.offerType === 'poach' && o.id !== offer.id,
+    );
+    scout.poachInterest = anotherPoach
+      ? {
+        id: anotherPoach.id,
+        rivalTeamId: anotherPoach.fromTeamId,
+        rivalTeamName: anotherPoach.fromTeamName,
+        offeredSalary: anotherPoach.offeredSalary,
+        offeredBuyout: anotherPoach.buyoutFee,
+        resolvesOnDate: anotherPoach.resolvesOnDate,
+        createdAt: anotherPoach.submittedDate,
+      }
+      : null;
+  }
+
+  return {
+    league: next,
+    offer,
+    message: `Vertragsangebot für ${offer.scoutName} zurückgezogen.`,
+  };
+}
+
+export function releaseScoutFromClub(league, managerTeamId, scoutId) {
+  const initialized = ensureLeagueScoutsInitialized(league);
+  const next = clone(initialized.league);
+  const team = next.teams?.find((t) => t.id === managerTeamId);
+  if (!team) return { league, error: 'Verein nicht gefunden.' };
+
+  const scout = next.scouts.find((s) => s.id === scoutId && s.clubId === managerTeamId);
+  if (!scout) return { league, error: 'Scout gehört nicht zu deinem Verein.' };
+
+  const severance = Number(Math.min(Number(team.budget) || 0, (Number(scout.salary) || 1) * 0.5).toFixed(2));
+  team.budget = Number(Math.max(0, (Number(team.budget) || 0) - severance).toFixed(2));
+  const currentYear = parseCurrentYear(next);
+
+  scout.clubId = null;
+  scout.clubName = 'Vereinslos (Freier Markt)';
+  scout.contractYears = 0;
+  scout.contractUntil = currentYear;
+  scout.retentionLevel = 1;
+  scout.poachInterest = null;
+  scout.buyoutFee = computeScoutEconomics(scout).buyoutFee;
+
+  return {
+    league: next,
+    scout,
+    severance,
+    message: `${scout.name} wurde freigestellt (Abfindung: ${severance.toFixed(2)} Mio. €) und ist ab sofort arbeitslos.`,
+  };
+}
+
+function packageScoreForOffer(offer, scout, league) {
+  const evalRes = evaluateScoutContractInterest(scout, league, offer.fromTeamId, offer);
+  const team = (league?.teams || []).find((t) => t.id === offer.fromTeamId);
+  const prestige = Number(team?.prestige) || 70;
+  return evalRes.score + Math.round((prestige - 70) * 0.15);
+}
+
+export function advanceScoutContractsAndOffers(league, { currentDate, allowCpuPoaching = true } = {}) {
+  if (!league || !Array.isArray(league.teams)) {
+    return { league, resolvedOffers: [], newCpuPoachOffers: [], expiredScouts: [] };
+  }
+  const initialized = ensureLeagueScoutsInitialized(league);
+  let next = clone(initialized.league);
+  const effectiveDate = String(currentDate || next.currentDate || '2026-08-01').slice(0, 10);
+  const currentYear = parseCurrentYear({ currentDate: effectiveDate });
+
+  next.scoutOffers = Array.isArray(next.scoutOffers) ? next.scoutOffers : [];
+  next.scoutOfferHistory = Array.isArray(next.scoutOfferHistory) ? next.scoutOfferHistory : [];
+
+  const resolvedOffers = [];
+  const expiredScouts = [];
+  const newCpuPoachOffers = [];
+  const justRenewedIds = new Set();
+
+  // 1. Resolve due pending offers (resolvesOnDate <= effectiveDate)
+  const dueByScout = new Map();
+  for (const offer of next.scoutOffers) {
+    if (!offer || offer.status !== 'pending') continue;
+    if (String(offer.resolvesOnDate || effectiveDate) > effectiveDate) continue;
+    if (!dueByScout.has(offer.scoutId)) dueByScout.set(offer.scoutId, []);
+    dueByScout.get(offer.scoutId).push(offer);
+  }
+
+  for (const [scoutId, offers] of dueByScout.entries()) {
+    const scout = next.scouts.find((s) => s && s.id === scoutId);
+    if (!scout) {
+      for (const o of offers) o.status = 'expired';
+      continue;
+    }
+
+    const econ = computeScoutEconomics(scout);
+    const counterOffers = offers.filter((o) => o.offerType === 'counter' && o.fromTeamId === scout.clubId);
+    const externalOffers = offers.filter((o) => o.fromTeamId !== scout.clubId);
+
+    const validExternal = externalOffers.filter((o) => {
+      const buyer = next.teams.find((t) => t.id === o.fromTeamId);
+      if (!buyer) return false;
+      const evalRes = evaluateScoutContractInterest(scout, next, buyer.id, o);
+      if ((Number(buyer.budget) || 0) < evalRes.upfrontCost) return false;
+      if (o.offerType === 'hire') {
+        return o.offeredSalary >= econ.annualSalary * 0.9;
+      }
+      // Poaching requires buyout >= required buyout and salary >= threshold
+      return o.buyoutFee >= evalRes.minBuyout * 0.98 && o.offeredSalary >= evalRes.minSalary * 0.96;
+    });
+
+    const sortedExternal = [...validExternal].sort(
+      (a, b) => packageScoreForOffer(b, scout, next) - packageScoreForOffer(a, scout, next),
+    );
+    const topExternal = sortedExternal[0] || null;
+    const topCounter = counterOffers[0] || null;
+
+    let counterWins = false;
+    if (topCounter && scout.clubId) {
+      const ownerTeam = next.teams.find((t) => t.id === scout.clubId);
+      const ownerBudgetOk = ownerTeam && (Number(ownerTeam.budget) || 0) >= (Number(topCounter.signingBonus) || 0);
+      if (ownerBudgetOk) {
+        if (!topExternal) {
+          counterWins = true;
+        } else {
+          const counterScore = packageScoreForOffer(topCounter, scout, next) + 8; // Home loyalty advantage
+          const rivalScore = packageScoreForOffer(topExternal, scout, next);
+          counterWins = counterScore >= rivalScore;
+        }
+      }
+    }
+
+    if (counterWins && topCounter) {
+      const ownerTeam = next.teams.find((t) => t.id === scout.clubId);
+      const bonus = Math.max(0, Number(topCounter.signingBonus) || 0);
+      if (ownerTeam && bonus > 0) {
+        ownerTeam.budget = Number(Math.max(0, (Number(ownerTeam.budget) || 0) - bonus).toFixed(2));
+      }
+      scout.role = topCounter.role || scout.role || 'regional';
+      scout.salary = Number(Math.max(Number(scout.salary) || 0, topCounter.offeredSalary).toFixed(2));
+      scout.contractYears = Math.max(1, Math.min(5, Number(topCounter.contractYears) || 3));
+      scout.contractUntil = currentYear + scout.contractYears;
+      scout.releaseClause = topCounter.releaseClause === 'protected' ? 'protected' : 'standard';
+      scout.retentionLevel = Math.min(5, (scout.retentionLevel || 1) + (scout.releaseClause === 'protected' ? 2 : 1));
+      scout.loyalty = Math.min(99, (scout.loyalty || 72) + 10);
+      scout.poachInterest = null;
+      scout.buyoutFee = computeScoutEconomics(scout).buyoutFee;
+      justRenewedIds.add(scout.id);
+
+      topCounter.status = 'accepted';
+      resolvedOffers.push({ ...topCounter, outcome: 'retained' });
+      for (const ext of externalOffers) {
+        ext.status = 'rejected';
+        resolvedOffers.push({ ...ext, outcome: 'rejected_by_retention' });
+        next.scoutOfferHistory.push({
+          id: ext.id,
+          scoutId: scout.id,
+          scoutName: scout.name,
+          teamId: ext.fromTeamId,
+          status: 'rejected',
+          message: `${scout.name} hat sich entschieden, bei ${ownerTeam?.name || scout.clubName} zu verlängern.`,
+          resolvedAt: effectiveDate,
+        });
+      }
+      next.scoutOfferHistory.push({
+        id: topCounter.id,
+        scoutId: scout.id,
+        scoutName: scout.name,
+        teamId: topCounter.fromTeamId,
+        status: 'accepted',
+        message: `${scout.name} bleibt bei ${ownerTeam?.name || scout.clubName} (${scout.salary.toFixed(2)} Mio. €/J. bis ${scout.contractUntil}).`,
+        resolvedAt: effectiveDate,
+      });
+    } else if (topExternal) {
+      const winner = next.teams.find((t) => t.id === topExternal.fromTeamId);
+      const seller = scout.clubId ? next.teams.find((t) => t.id === scout.clubId) : null;
+      const prevClubName = seller?.name || scout.clubName;
+      const wasPoached = Boolean(scout.clubId);
+      const evalWin = evaluateScoutContractInterest(scout, next, winner.id, topExternal);
+
+      winner.budget = Number(Math.max(0, (Number(winner.budget) || 0) - evalWin.upfrontCost).toFixed(2));
+      if (seller && topExternal.buyoutFee > 0) {
+        seller.budget = Number(((Number(seller.budget) || 0) + topExternal.buyoutFee).toFixed(2));
+      }
+
+      scout.clubId = winner.id;
+      scout.clubName = winner.name;
+      scout.role = topExternal.role || 'regional';
+      scout.salary = Number(topExternal.offeredSalary.toFixed(2));
+      scout.contractYears = Math.max(1, Math.min(5, Number(topExternal.contractYears) || 3));
+      scout.contractUntil = currentYear + scout.contractYears;
+      scout.releaseClause = topExternal.releaseClause === 'protected' ? 'protected' : 'standard';
+      scout.retentionLevel = scout.releaseClause === 'protected' ? 2 : 1;
+      scout.loyalty = 74;
+      scout.poachInterest = null;
+      scout.hiredAt = effectiveDate;
+      scout.buyoutFee = computeScoutEconomics(scout).buyoutFee;
+      justRenewedIds.add(scout.id);
+
+      topExternal.status = 'accepted';
+      resolvedOffers.push({ ...topExternal, outcome: wasPoached ? 'poached' : 'hired', previousClubName: prevClubName });
+
+      next.scoutOfferHistory.push({
+        id: topExternal.id,
+        scoutId: scout.id,
+        scoutName: scout.name,
+        teamId: winner.id,
+        status: 'accepted',
+        message: wasPoached
+          ? `${scout.name} wurde von ${prevClubName} abgeworben (${scout.ovr} OVR aufgedeckt).`
+          : `${scout.name} unterschreibt bei ${winner.name} (${scout.ovr} OVR aufgedeckt).`,
+        resolvedAt: effectiveDate,
+      });
+
+      if (seller) {
+        next.scoutOfferHistory.push({
+          id: `${topExternal.id}-lost`,
+          scoutId: scout.id,
+          scoutName: scout.name,
+          teamId: seller.id,
+          status: 'lost',
+          message: `${scout.name} wurde von ${winner.name} abgeworben (+${topExternal.buyoutFee.toFixed(1)} Mio. € Ablöse erhalten).`,
+          resolvedAt: effectiveDate,
+        });
+      }
+
+      for (const other of offers) {
+        if (other.id === topExternal.id) continue;
+        other.status = 'outbid';
+        resolvedOffers.push({ ...other, outcome: 'outbid' });
+        next.scoutOfferHistory.push({
+          id: other.id,
+          scoutId: scout.id,
+          scoutName: scout.name,
+          teamId: other.fromTeamId,
+          status: 'outbid',
+          message: `${scout.name} entschied sich für das Angebot von ${winner.name}.`,
+          resolvedAt: effectiveDate,
+        });
+      }
+
+      const newsType = wasPoached ? 'scout-poached' : 'scout-hired';
+      const newsText = wasPoached
+        ? `ABWERBUNG FIX: ${winner.name} schnappt sich Chef-Beobachter ${scout.name} von ${prevClubName} (${topExternal.buyoutFee.toFixed(1)} Mio. € Ablöse)!`
+        : `NEUER SCOUT: ${winner.name} verpflichtet ${scout.name} (${getScoutRoleMeta(scout.role).label}) bis ${scout.contractUntil}.`;
+
+      next = appendNewsEvent(next, {
+        id: `${newsType}-${scout.id}-${effectiveDate}`,
+        type: newsType,
+        category: 'transfers',
+        teamId: winner.id,
+        sellerTeamId: seller?.id || '',
+        buyerTeamId: winner.id,
+        teamIds: [winner.id, seller?.id].filter(Boolean),
+        text: newsText,
+        createdAt: `${effectiveDate}T10:00:00Z`,
+      });
+    } else {
+      // No valid offer met expectations
+      for (const o of offers) {
+        o.status = 'rejected';
+        resolvedOffers.push({ ...o, outcome: 'rejected' });
+        if (scout.poachInterest?.id === o.id) scout.poachInterest = null;
+        next.scoutOfferHistory.push({
+          id: o.id,
+          scoutId: scout.id,
+          scoutName: scout.name,
+          teamId: o.fromTeamId,
+          status: 'rejected',
+          message: `${scout.name} hat das Vertragsangebot abgelehnt (Gehalt oder Ablöse zu niedrig).`,
+          resolvedAt: effectiveDate,
+        });
+      }
+    }
+  }
+
+  // Keep only pending + recent 30 offers
+  next.scoutOffers = next.scoutOffers.filter((o) => o && o.status === 'pending');
+  next.scoutOfferHistory = next.scoutOfferHistory.slice(-25);
+
+  // 2. Contract expiry check
+  for (const scout of next.scouts) {
+    if (!scout || !scout.clubId || justRenewedIds.has(scout.id)) continue;
+    if (scout.contractUntil && currentYear > Number(scout.contractUntil)) {
+      const prevClubId = scout.clubId;
+      const prevClubName = scout.clubName;
+      scout.clubId = null;
+      scout.clubName = 'Vereinslos (Freier Markt)';
+      scout.contractYears = 0;
+      scout.retentionLevel = 1;
+      scout.poachInterest = null;
+      expiredScouts.push({ scoutId: scout.id, scoutName: scout.name, previousClubId: prevClubId, previousClubName: prevClubName });
+    }
+  }
+
+  // 3. Deterministic CPU poaching attempts against human scouts (every ~14 days)
+  if (allowCpuPoaching) {
+    const dayNumber = Math.floor((Date.parse(`${effectiveDate}T00:00:00Z`) || 0) / 86_400_000);
+    if (dayNumber > 0 && dayNumber % 14 === 0) {
+      const humanScouts = next.scouts.filter((s) => {
+        if (!s || !s.clubId || s.poachInterest || (Number(s.ovr) || 0) < 82) return false;
+        const club = next.teams.find((t) => t.id === s.clubId);
+        return club?.managerType === 'human';
+      });
+      const cpuClubs = next.teams.filter((t) => t && t.managerType === 'cpu');
+      if (humanScouts.length && cpuClubs.length) {
+        const target = humanScouts[hashSeed(`${effectiveDate}:poach`) % humanScouts.length];
+        const econ = computeScoutEconomics(target);
+        const bidder = cpuClubs.find((c) => (Number(c.budget) || 0) >= econ.buyoutFee * 1.15);
+        if (bidder) {
+          const submitted = submitScoutContractOffer(next, bidder.id, target.id, {
+            role: 'chief',
+            offeredSalary: Number((econ.poachSalaryThreshold * 1.14).toFixed(2)),
+            buyoutFee: Number((econ.buyoutFee * 1.12).toFixed(1)),
+            contractYears: 3,
+          });
+          if (submitted?.league && submitted.offer) {
+            next = submitted.league;
+            newCpuPoachOffers.push(submitted.offer);
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    league: next,
+    resolvedOffers,
+    newCpuPoachOffers,
+    expiredScouts,
   };
 }

@@ -29,6 +29,7 @@ import { getTeamFinanceSummary } from './mail-finance-agent.mjs';
 import { analyzeTeamPositionNeeds } from './transfer-core.mjs';
 import { simulateLowerTiersThroughDate } from './tiers-core.mjs';
 import { advanceScoutingAssignments } from './scouting-talent-core.mjs';
+import { advanceScoutContractsAndOffers } from './scouts-core.mjs';
 import { evaluateActiveBonusClauses } from './face2face-core.mjs';
 import {
   DEFAULT_MORALE_SCORE,
@@ -2724,6 +2725,9 @@ export function processNextDaySync(
       next = lowerRes.league;
       lowerTierSimulatedCount = lowerRes.simulatedCount || 0;
     }
+
+    const scoutContractRes = advanceScoutContractsAndOffers(next, { currentDate: syncDate });
+    if (scoutContractRes?.league) next = scoutContractRes.league;
 
     // 3c. Advance Scouting Assignments by 24h & send SCOUTING inbox alerts on 35%/65%/100% discoveries
     let newlyScouted = [];

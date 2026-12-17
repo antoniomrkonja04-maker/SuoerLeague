@@ -2,6 +2,24 @@ import { buildNewsFeed, buildNewsSidebarData, filterNewsPosts } from './news-cor
 import { icon } from './icons.mjs';
 import { renderClubCrest } from './club-crests.mjs';
 import { renderPesHeadlineCarousel } from './pes-headline-carousel.mjs';
+import { resolveNewsScenarioMedia } from './news-media.mjs';
+
+function renderNewsPostMedia(post) {
+  const media = resolveNewsScenarioMedia(post);
+  if (!media?.url) return '';
+  return `
+    <figure class="news-post-media" data-media-key="${escapeHtml(media.key)}">
+      <img
+        src="${escapeHtml(media.url)}"
+        alt="${escapeHtml(media.caption || 'Super League')}"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+        onerror="this.onerror=null;this.src='/assets/super-league-stadium.jpg';"
+      >
+      <figcaption class="news-post-media-cap">${escapeHtml(media.caption || 'Super League')}</figcaption>
+    </figure>
+  `;
+}
 
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
@@ -204,6 +222,7 @@ export function renderPhoneNewsView({
           </div>
         </div>
         <p class="ios-post-body">${formatPostText(post.text)}</p>
+        ${renderNewsPostMedia(post)}
         <div class="ios-post-actions">
           <button type="button" class="ios-post-action ${commentsOpen ? 'is-active' : ''}" data-action="toggle-news-comments" data-post-id="${escapeHtml(post.id)}">
             Antworten · ${commentList.length}
@@ -290,6 +309,7 @@ function renderDesktopNewsPost(league, post, { activeManagerTeamId, expandedComm
         <span class="hub-nh-badge news-type-badge is-${escapeHtml(post.category)}">${escapeHtml(isLead ? `TOP · ${post.badge || 'NEWS'}` : (post.badge || 'NEWS'))}</span>
       </header>
       <p class="hub-nh-post-text news-post-text ${isLead ? 'is-lead-text' : ''}">${formatPostText(post.text)}</p>
+      ${renderNewsPostMedia(post)}
       <footer class="hub-nh-post-actions news-post-actions" aria-label="Beitragsaktionen">
         <button type="button" class="hub-nh-action-btn news-action-btn ${commentsOpen ? 'is-active' : ''}" data-action="toggle-news-comments" data-post-id="${escapeHtml(post.id)}" aria-label="Kommentare (${commentList.length})">
           ${icon('message', { size: 14 })} <span aria-hidden="true">Kommentare</span> <b class="hub-nh-count">${commentList.length}</b>

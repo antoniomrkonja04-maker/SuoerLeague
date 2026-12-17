@@ -1947,3 +1947,234 @@
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   FM SCOUTING 3-TAB LAYOUT, CONTRACT MODAL & NEWSFEED SCENARIO MEDIA
+   ========================================================================== */
+
+.scouts-scope-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.85rem 0 0.75rem;
+  padding: 0.35rem;
+  border-radius: 14px;
+  background: rgba(9, 15, 30, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.scouts-scope-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.76);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.scouts-scope-tab:hover {
+  color: #f8fafc;
+  background: rgba(148, 163, 184, 0.1);
+}
+
+.scouts-scope-tab.is-active {
+  color: #0b1120;
+  background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+  border-color: rgba(250, 204, 21, 0.5);
+}
+
+.scouts-scope-tab.is-active .tr-count-chip {
+  background: rgba(11, 17, 32, 0.18);
+  color: #0b1120;
+}
+
+.scouts-pending-strip {
+  margin-bottom: 0.85rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+}
+
+.scouts-pending-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.scouts-pending-head strong {
+  color: #facc15;
+}
+
+.scouts-pending-head span {
+  color: rgba(203, 213, 225, 0.72);
+}
+
+.scouts-pending-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.scouts-pending-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(7, 12, 24, 0.72);
+  font-size: 0.78rem;
+  color: #e2e8f0;
+}
+
+.spc-pending-note {
+  margin: 0.45rem 0 0;
+  padding: 0.32rem 0.55rem;
+  border-radius: 7px;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  color: #fde047;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.sl-scout-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(4, 7, 15, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.sl-scout-modal {
+  width: min(560px, 100%);
+  padding: 1.2rem 1.3rem;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(14, 21, 40, 0.98) 0%, rgba(7, 12, 24, 0.98) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  color: #f8fafc;
+}
+
+.sl-scout-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  margin-bottom: 0.9rem;
+}
+
+.sl-scout-modal-head h3 {
+  margin: 0.2rem 0 0.15rem;
+  font-family: var(--font-display, 'Panchang', sans-serif);
+  font-weight: 500;
+  font-size: 1.05rem;
+}
+
+.sl-scout-modal-head small {
+  color: rgba(203, 213, 225, 0.78);
+  font-size: 0.78rem;
+}
+
+.sl-scout-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.sl-scout-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  color: rgba(203, 213, 225, 0.86);
+}
+
+.sl-scout-field input,
+.sl-scout-field select {
+  width: 100%;
+  padding: 0.52rem 0.65rem;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(7, 12, 24, 0.9);
+  color: #f8fafc;
+  font-size: 0.84rem;
+}
+
+.sl-scout-interest-meter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.18rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 0.74rem;
+}
+
+.sl-scout-interest-meter strong.is-high { color: #34d399; }
+.sl-scout-interest-meter strong.is-mid { color: #facc15; }
+.sl-scout-interest-meter strong.is-low { color: #fb7185; }
+
+.sl-scout-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.news-post-media {
+  position: relative;
+  margin: 0.65rem 0 0.75rem;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: #070c18;
+  aspect-ratio: 16 / 9;
+}
+
+.news-post-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.news-post-media-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1.2rem 0.75rem 0.45rem;
+  background: linear-gradient(180deg, transparent 0%, rgba(4, 7, 15, 0.86) 100%);
+  color: rgba(248, 250, 252, 0.92);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .sl-scout-modal-grid {
+    grid-template-columns: 1fr;
+  }
+}
