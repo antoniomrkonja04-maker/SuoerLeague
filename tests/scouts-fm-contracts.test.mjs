@@ -9,6 +9,7 @@ import {
 } from '../src/scouts-core.mjs';
 import { renderScoutsNetworkPanel } from '../src/transfer-hub-view.mjs';
 import { collectImportantNotifications } from '../src/notifications-core.mjs';
+import { getAllowedViewsForPhase, inferCareerPhase } from '../src/career-phase-core.mjs';
 
 function makeScoutLeague() {
   return ensureLeagueScoutsInitialized({
@@ -125,4 +126,19 @@ test('renderScoutsNetworkPanel renders 3 tabs, pending strip, and FM contract mo
   assert.ok(html.includes('data-testid="scouts-pending-offers"'));
   assert.ok(html.includes('data-testid="scout-contract-modal"'));
   assert.ok(html.includes('data-scout-contract-form'));
+});
+
+test('inferCareerPhase transitions PRESEASON_DRAFT to SEASON and unlocks season tabs when draft is completed', () => {
+  const league = {
+    name: 'Super League',
+    careerPhase: 'PRESEASON_DRAFT',
+    teams: [{ id: 'club-1', name: 'FC Bayern', managerType: 'human' }],
+    draft: { completed: true, picks: [] },
+    config: { tierCount: 3 },
+  };
+  assert.equal(inferCareerPhase(league, []), 'SEASON');
+  const allowed = getAllowedViewsForPhase(league, []);
+  for (const view of ['overview', 'calendar', 'transfers', 'scouting', 'news', 'table', 'mail']) {
+    assert.ok(allowed.has(view), `Expected ${view} to be unlocked in SEASON`);
+  }
 });

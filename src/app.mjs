@@ -4641,6 +4641,7 @@ function finalizeCompletedDraft() {
   const realPool = getRealDraftPool();
   if (!state.league || !isDraftComplete(state.league, realPool)) return;
   if (state.league.draft) state.league.draft.completed = true;
+  state.league.careerPhase = CAREER_PHASES.SEASON;
   if (!state.league.schedule?.length) {
     const initialized = ensureCalendar(state.league);
     if (!initialized.error) state.league = initialized.league;

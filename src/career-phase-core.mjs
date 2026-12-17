@@ -57,6 +57,12 @@ export function inferCareerPhase(league, players = []) {
     return CAREER_PHASES.LOBBY_JOIN;
   }
   if (typeof league.careerPhase === 'string' && VALID_CAREER_PHASES.has(league.careerPhase)) {
+    if (
+      league.careerPhase === CAREER_PHASES.PRESEASON_DRAFT
+      && (league.draft?.completed === true || isDraftComplete(league, players))
+    ) {
+      return CAREER_PHASES.SEASON;
+    }
     return league.careerPhase;
   }
   return isDraftComplete(league, players)
