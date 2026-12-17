@@ -111,7 +111,7 @@ test('buildPesHeadlineStories and renderPesHeadlineCarousel render themed photo,
     surface: 'dashboard',
   });
   assert.ok(html.includes('data-testid="pes-headline-carousel"'));
-  assert.ok(html.includes('data-rb-tilt'));
+  assert.ok(!html.includes('data-rb-tilt'));
   assert.ok(html.includes('rb-blur-text'));
   assert.ok(html.includes('sl-player-portrait'));
   assert.ok(html.includes('sl-club-crest'));

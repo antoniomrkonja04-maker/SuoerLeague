@@ -228,8 +228,6 @@ export function renderPesHeadlineCarousel({
       data-pes-headline-carousel="${esc(surface)}"
       data-headline-count="${stories.length}"
       data-headline-active="${safeIdx}"
-      data-rb-tilt
-      data-rb-tilt-max="4"
       data-rb-spotlight
       data-testid="pes-headline-carousel"
       aria-label="Master League Schlagzeilen"
@@ -243,7 +241,6 @@ export function renderPesHeadlineCarousel({
           onerror="this.onerror=null;this.src='/assets/super-league-stadium.jpg';"
         >
         <div class="pes-hl-vignette" aria-hidden="true"></div>
-        <div class="rb-glare-layer" aria-hidden="true"></div>
 
         <div class="pes-hl-top-bar">
           <span class="pes-hl-kicker">${esc(story.kicker)}</span>
