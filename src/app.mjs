@@ -19,6 +19,12 @@ import {
   renderLgsRollText,
   updateOdometerCounter,
 } from './react-bits-fx.mjs';
+import { buildPesHeadlineStories, renderPesHeadlineCarousel } from './pes-headline-carousel.mjs';
+import {
+  collectImportantNotifications,
+  renderLiveNotificationBanner,
+  renderNotificationDrawer,
+} from './notifications-core.mjs';
 import {
   evaluateContractDemand,
   evaluatePreseasonBiddingDay,
@@ -474,6 +480,14 @@ let fmScoutingFilter = 'all';
 let fmSearchQuery = '';
 let setupLeagueFilter = 'all';
 let draftPosFilter = 'all';
+let pesHeadlineIndex = 0;
+let pesHeadlineTimerId = null;
+let notifDrawerOpen = false;
+const notifReadIds = new Set();
+const notifSeenIds = new Set();
+let notifInitialized = false;
+let activeLiveNotif = null;
+let liveNotifTimerId = null;
 let setupManagers = [
   { id: 'mgr-1', name: 'Admin', teamId: 'club-7' },
 ];
@@ -1937,6 +1951,14 @@ function renderOverview() {
 
       ${cohesionStripHtml ? `<div class="hub-ov-cohesion-wrap">${cohesionStripHtml}</div>` : ''}
 
+      ${renderPesHeadlineCarousel({
+        league,
+        players: state.players,
+        activeManagerTeamId: managerTeam.id,
+        activeIndex: pesHeadlineIndex,
+        surface: 'dashboard',
+      })}
+
       <div class="hub-ov-matchday-strip">
         ${compactMatchdayHtml}
       </div>
@@ -3216,6 +3238,8 @@ function renderDesktopNews() {
     activeCategory: selectedNewsCategory,
     activeManagerTeamId: manager?.id || '',
     expandedCommentsPostId: expandedNewsCommentsPostId,
+    players: state.players,
+    headlineIndex: pesHeadlineIndex,
   });
 }
 
@@ -4240,6 +4264,89 @@ function renderSetupWizardScreen() {
   mountReactBitsFx(wizardRoot);
 }
 
+function dismissLiveNotificationBanner() {
+  if (liveNotifTimerId) {
+    clearTimeout(liveNotifTimerId);
+    liveNotifTimerId = null;
+  }
+  activeLiveNotif = null;
+  const host = document.querySelector('#live-notif-toast-root');
+  if (host) host.innerHTML = '';
+}
+
+function showLiveNotificationBanner(notification) {
+  if (!notification || titleScreenOpen || setupWizardOpen) return;
+  const host = document.querySelector('#live-notif-toast-root');
+  if (!host) return;
+  activeLiveNotif = notification;
+  host.innerHTML = renderLiveNotificationBanner(notification, state.league);
+  wirePlayerFaceFallbacks(host);
+  wireClubCrestFallbacks(host);
+  if (liveNotifTimerId) clearTimeout(liveNotifTimerId);
+  liveNotifTimerId = setTimeout(() => {
+    dismissLiveNotificationBanner();
+  }, 6500);
+}
+
+function syncNotificationsUi() {
+  const mgr = activeManager();
+  const notifications = collectImportantNotifications(state.league, state.players, mgr?.id || '');
+  const unreadCount = notifications.filter((n) => !notifReadIds.has(n.id)).length;
+
+  const btn = document.querySelector('#topbar-notif-btn');
+  const badge = document.querySelector('#topbar-notif-count');
+  if (btn) {
+    btn.setAttribute('aria-expanded', String(Boolean(notifDrawerOpen)));
+    btn.classList.toggle('has-unread', unreadCount > 0);
+  }
+  if (badge) {
+    badge.hidden = unreadCount === 0;
+    badge.textContent = String(unreadCount > 99 ? '99+' : unreadCount);
+  }
+
+  if (state.league && mgr?.id) {
+    if (!notifInitialized) {
+      for (const n of notifications) notifSeenIds.add(n.id);
+      notifInitialized = true;
+    } else {
+      const fresh = notifications.find((n) => !notifSeenIds.has(n.id) && !notifReadIds.has(n.id));
+      for (const n of notifications) notifSeenIds.add(n.id);
+      if (fresh) showLiveNotificationBanner(fresh);
+    }
+  }
+
+  const drawerHost = document.querySelector('#notif-drawer-root');
+  if (drawerHost) {
+    if (notifDrawerOpen) {
+      drawerHost.innerHTML = renderNotificationDrawer({
+        notifications,
+        readIds: notifReadIds,
+        league: state.league,
+      });
+      wirePlayerFaceFallbacks(drawerHost);
+      wireClubCrestFallbacks(drawerHost);
+    } else {
+      drawerHost.innerHTML = '';
+    }
+  }
+}
+
+function startPesHeadlineAutoplay() {
+  if (pesHeadlineTimerId || typeof window === 'undefined') return;
+  const reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (reduced) return;
+  pesHeadlineTimerId = window.setInterval(() => {
+    if (titleScreenOpen || setupWizardOpen) return;
+    if (currentView !== 'overview' && currentView !== 'news') return;
+    const card = document.querySelector('.pes-hl-card');
+    if (!card || card.matches(':hover')) return;
+    const total = Number(card.dataset.headlineCount || 0);
+    if (total <= 1) return;
+    pesHeadlineIndex = (pesHeadlineIndex + 1) % total;
+    render();
+  }, 7000);
+}
+
 function render() {
   renderSetupWizardScreen();
   if (setupWizardOpen && !titleScreenOpen) {
@@ -4347,6 +4454,8 @@ function render() {
   wirePlayerFaceFallbacks(document);
   wireClubCrestFallbacks(document);
   mountReactBitsFx(root);
+  syncNotificationsUi();
+  startPesHeadlineAutoplay();
   if (currentView === 'trophies' && !titleScreenOpen) {
     mountTrophyHall3D(root);
   }
@@ -5164,6 +5273,8 @@ function refreshDraftWithoutFlicker() {
   wirePlayerFaceFallbacks(document);
   wireClubCrestFallbacks(document);
   mountReactBitsFx(root);
+  syncNotificationsUi();
+  startPesHeadlineAutoplay();
   mountSuperdesignUI(root);
   const nextOrderList = root.querySelector('.order-list');
   if (nextOrderList) {
@@ -9245,6 +9356,35 @@ document.addEventListener('click', async (event) => {
   if (action === 'select-news-category') {
     selectedNewsCategory = actionButton.dataset.category || 'all';
     render();
+  }
+  if (action === 'pes-headline-prev' || action === 'pes-headline-next' || action === 'pes-headline-goto') {
+    const stories = buildPesHeadlineStories(state.league, state.players, activeManager()?.id || '');
+    const total = stories.length || 1;
+    if (action === 'pes-headline-prev') pesHeadlineIndex = (pesHeadlineIndex - 1 + total) % total;
+    else if (action === 'pes-headline-next') pesHeadlineIndex = (pesHeadlineIndex + 1) % total;
+    else pesHeadlineIndex = Math.max(0, Math.min(total - 1, Number(actionButton.dataset.headlineIndex) || 0));
+    render();
+  }
+  if (action === 'toggle-notification-drawer') {
+    notifDrawerOpen = !notifDrawerOpen;
+    syncNotificationsUi();
+  }
+  if (action === 'mark-all-notifications-read') {
+    const items = collectImportantNotifications(state.league, state.players, activeManager()?.id || '');
+    for (const item of items) notifReadIds.add(item.id);
+    syncNotificationsUi();
+  }
+  if (action === 'open-notification') {
+    const nId = actionButton.dataset.notifId || '';
+    const targetView = actionButton.dataset.targetView || 'overview';
+    if (nId) notifReadIds.add(nId);
+    notifDrawerOpen = false;
+    dismissLiveNotificationBanner();
+    syncNotificationsUi();
+    setView(targetView);
+  }
+  if (action === 'dismiss-live-notification') {
+    dismissLiveNotificationBanner();
   }
   if (action === 'like-news') {
     state.league = toggleNewsLike(state.league, actionButton.dataset.postId, activeManager()?.id || 'admin');

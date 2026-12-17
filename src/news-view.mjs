@@ -1,6 +1,7 @@
 import { buildNewsFeed, buildNewsSidebarData, filterNewsPosts } from './news-core.mjs';
 import { icon } from './icons.mjs';
 import { renderClubCrest } from './club-crests.mjs';
+import { renderPesHeadlineCarousel } from './pes-headline-carousel.mjs';
 
 const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
@@ -310,6 +311,8 @@ export function renderNewsView({
   activeCategory = 'all',
   activeManagerTeamId = '',
   expandedCommentsPostId = '',
+  players = [],
+  headlineIndex = 0,
 } = {}) {
   const allPosts = buildNewsFeed(league);
   const filteredPosts = filterNewsPosts(allPosts, activeCategory, activeManagerTeamId);
@@ -374,6 +377,14 @@ export function renderNewsView({
         ${filterTabs}
       </nav>
     </div>
+
+    ${renderPesHeadlineCarousel({
+      league,
+      players,
+      activeManagerTeamId,
+      activeIndex: headlineIndex,
+      surface: 'news',
+    })}
 
     <div class="hub-nh-workspace newshub-grid nh-editorial-grid">
       <section class="hub-nh-main newshub-center nh-feed-column" aria-label="Zentrale Timeline">

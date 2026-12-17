@@ -194,6 +194,13 @@
             <label class="manager-switch-label" for="active-manager">Aktiver Manager</label>
             <select id="active-manager" title="Managerprofil nur für diese Browser-Sitzung" hidden></select>
             <span class="save-state" id="sync-status" title="Mit diesem PC synchronisiert" data-short-label="Sync">Sync</span>
+            <button type="button" class="topbar-notif-btn" id="topbar-notif-btn" data-action="toggle-notification-drawer" aria-label="Benachrichtigungen" aria-expanded="false" title="Wichtige Ereignisse &amp; Benachrichtigungen">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+              </svg>
+              <span class="topbar-notif-badge" id="topbar-notif-count" hidden>0</span>
+            </button>
             <button type="button" class="top-avatar" data-view="squad" title="Aktiver Verein">A</button>
           </div>
         </div>
@@ -211,6 +218,8 @@
   <div id="pes-player-modal-root"></div>
   <div id="pes-inspector-root"></div>
   <div id="admin-force-modal-root"></div>
+  <div id="notif-drawer-root"></div>
+  <div id="live-notif-toast-root" aria-live="polite"></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
   <script type="module" src="/src/app.mjs"></script>
