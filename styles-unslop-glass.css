@@ -4672,7 +4672,7 @@ body:not([data-state="setup-wizard"]) #setup-wizard-root {
 }
 
 .sl-mode-card-img--draft {
-  object-position: center 52%;
+  object-position: center 70%;
 }
 
 .sl-mode-card-img--hq {
