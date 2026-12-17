@@ -396,7 +396,7 @@ function renderFutCardFaces({
   const slotFitLocal = evaluateSlotFit(player.position, slotLabel || posShort);
   const fitValue = Math.max(0, Math.min(100, Number(slotFitLocal?.fit) || 0));
   const fitCirc = 94.2;
-  const fitValueHtml = `<span class="pc-fit" title="${escapeHtml(slotFitLocal?.roleLabel || 'Passung')} · ${fitValue}% Fit"><b>${fitValue}%</b><span class="pc-fit-ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15"></circle><circle class="ring-val" cx="18" cy="18" r="15" stroke-dasharray="${((fitValue / 100) * fitCirc).toFixed(1)} ${fitCirc}"></circle></svg></span></span>`;
+  const fitValueMarkup = `<span class="pc-fit" title="${escapeHtml(slotFitLocal?.roleLabel || 'Passung')} · ${fitValue}% Fit"><b>${fitValue}%</b><span class="pc-fit-ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring-bg" cx="18" cy="18" r="15"></circle><circle class="ring-val" cx="18" cy="18" r="15" stroke-dasharray="${((fitValue / 100) * fitCirc).toFixed(1)} ${fitCirc}"></circle></svg></span></span>`;
   const st = playerStat || {};
   const avg = Number(st.averageRating ?? st.avgRating ?? 0);
   const seasonsHtml = [
@@ -426,7 +426,7 @@ function renderFutCardFaces({
 
   return `<span class="fut-card-flip-inner">${renderPlayerCardShell({
     posShort,
-    fitValueHtml,
+    fitValueHtml: isBench ? '' : fitValueMarkup,
     crestHtml,
     crestSmHtml,
     flagHtml,

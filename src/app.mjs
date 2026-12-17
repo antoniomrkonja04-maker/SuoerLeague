@@ -342,7 +342,7 @@ const DASHBOARD_VIEWS = {
   calendar: 'Saisonkalender',
   mail: 'Postfach & Angebote',
   scouting: 'Scouting',
-  transfers: 'TransferHub & Scouting',
+  transfers: 'TransferHub',
   'free-agency': 'Free Agency',
   dynamics: 'Kabine & Kerngruppen',
   finances: 'Finanzen & Gehalt',

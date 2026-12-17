@@ -2127,3 +2127,75 @@
     transition: none;
   }
 }
+
+/* ============================================================================
+   UNIFIED OBSIDIAN COHESION: TransferHub x Scouting x NewsHub
+   ============================================================================ */
+
+.tx-hub-bento-page.tf-hub-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tx-hub-bento-page .tx-bento-header.tf-hub-header {
+  padding: 18px 22px;
+  margin: 0;
+  border-radius: 16px;
+  background:
+    radial-gradient(60% 140% at 0% 0%, rgba(226, 192, 124, 0.08) 0%, transparent 60%),
+    rgba(9, 15, 30, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+}
+
+.tx-hub-bento-page .tx-bento-header.tf-hub-header h1,
+.tx-hub-bento-page .magic-bento-card h2,
+.tx-hub-bento-page .tf-deck-header h2,
+.tx-in-shell-subview h1,
+.tx-in-shell-subview h2 {
+  font-family: var(--unslop-font, 'Satoshi', 'General Sans', system-ui, sans-serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
+}
+
+.tx-hub-bento-page .tx-phase-banner,
+.tx-hub-bento-page .magic-bento-card,
+.tx-hub-bento-page .tf-deck-section {
+  border-radius: 16px !important;
+  background: rgba(9, 15, 30, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.tx-hub-bento-page .tx-phase-banner {
+  margin: 0 !important;
+}
+
+/* Unified calm obsidian + champagne-gold active pills (matches Scouting & NewsHub) */
+.tx-hub-bento-page .sd-seg-pill.is-active,
+.tx-hub-bento-page .tf-seg-pills .sd-seg-pill.is-active {
+  background: rgba(226, 192, 124, 0.14) !important;
+  border-color: rgba(226, 192, 124, 0.45) !important;
+  color: #f4f7fc !important;
+}
+
+.tx-hub-bento-page .sd-seg-pill.is-active .tr-count-chip {
+  background: rgba(2, 5, 13, 0.72) !important;
+  border-color: rgba(226, 192, 124, 0.32) !important;
+  color: #e2c07c !important;
+}
+
+/* Keep 6-stat attribute ranges on a single clean line inside player cards */
+.tx-hub-bento-page .sd-collector-stats,
+.tx-hub-bento-page .sd-stat-row {
+  gap: 4px;
+}
+
+.tx-hub-bento-page .sd-stat-cell,
+.tx-hub-bento-page .sd-stat-cell b,
+.tx-hub-bento-page .sd-stat-cell strong,
+.tx-hub-bento-page .sd-stat-val {
+  white-space: nowrap;
+  font-size: 0.68rem;
+  letter-spacing: -0.02em;
+}

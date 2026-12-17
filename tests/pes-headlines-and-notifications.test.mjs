@@ -165,3 +165,21 @@ test('resolveNewsScenarioMedia maps transfer, match, morale, injury, and scout s
   assert.ok(newsHtml.includes('class="news-post-media"'));
   assert.ok(newsHtml.includes('class="news-post-media-cap"'));
 });
+
+test('NewsHub v3 renders channels | timeline | widgets grid with ticker, spotlight widgets and zero legacy collisions', () => {
+  const league = makeFixtureLeague();
+  const html = renderNewsView({
+    league,
+    activeCategory: 'all',
+    activeManagerTeamId: 'club-1',
+    players: samplePlayers,
+  });
+  for (const marker of ['nhx-page', 'nhx-grid', 'newshub-grid', 'newshub-left', 'newshub-center', 'newshub-right', 'nhx-ticker', 'nhx-channels']) {
+    assert.ok(html.includes(marker), `expected ${marker}`);
+  }
+  assert.ok(html.includes('data-action="select-news-category"'));
+  assert.ok(html.includes('id="news-composer-form"'));
+  assert.ok(html.includes('data-rb-spotlight'));
+  assert.equal(/class="[^"]*\b(hub-nh-|nh-editorial)/.test(html), false, 'legacy hub-nh classes must be gone');
+  assert.equal(/\p{Extended_Pictographic}/u.test(html), false, 'no emojis');
+});

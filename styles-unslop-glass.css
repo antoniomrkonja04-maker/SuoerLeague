@@ -1844,14 +1844,27 @@ body[data-state="app"] {
 .topbar .topbar-utility-cluster {
   display: inline-flex !important;
   align-items: center !important;
+  flex-wrap: nowrap !important;
   gap: 4px !important;
-  padding: 0 0 0 12px !important;
+  padding: 0 0 0 10px !important;
   margin-left: 2px !important;
   border-radius: 0 !important;
   background: transparent !important;
   border: 0 !important;
   border-left: 1px solid rgba(255, 255, 255, 0.1) !important;
   box-shadow: none !important;
+}
+
+.topbar .topbar-right,
+.topbar .topbar-actions {
+  flex-wrap: nowrap !important;
+  min-width: 0;
+}
+
+.topbar #crumb-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbar .topbar-ghost-btn,

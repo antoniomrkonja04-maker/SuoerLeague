@@ -1551,3 +1551,110 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   BENCH DOCK v3: roomy vertical cards, never squashed.
+   - >= 1400px viewport: pitch | bench dock (2 columns of fixed-height cards)
+   - <  1400px viewport: bench drops under the pitch as a full-width card grid,
+     so the pitch also gets its full width back
+   - bench cards drop the circular fit gauge; position chip + OVR sit on top
+   ========================================================================== */
+.fut-squad-hub .squad-layout.fut-stage-layout {
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 27.5vw, 470px);
+}
+
+.fut-squad-hub .squad-bench-list.fut-bench-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-auto-rows: 214px;
+  gap: 14px;
+  padding: 6px 8px 14px 2px;
+}
+
+.fut-squad-hub .fut-card.is-bench-card {
+  width: 100%;
+  height: 214px;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-frame {
+  padding: 12px 12px 10px;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-main {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-rail {
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0;
+  gap: 6px;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-rail .pc-rule,
+.fut-squad-hub .fut-card.is-bench-card .pc-rail .pc-fit,
+.fut-squad-hub .fut-card.is-bench-card .pc-rail .pc-fit-ring {
+  display: none;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-pos {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 10px;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-portrait {
+  flex: 1;
+  min-height: 0;
+  align-items: flex-end;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-portrait .sl-player-portrait {
+  width: 100%;
+  height: 100%;
+  max-height: 112px;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-portrait > .squad-player-rating {
+  left: auto;
+  right: 28px;
+  top: -26px;
+  bottom: auto;
+  padding: 3px 9px;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-portrait .pc-rating {
+  font-size: 19px;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-nameplate {
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.fut-squad-hub .fut-card.is-bench-card .pc-name-last {
+  font-size: 14px;
+}
+
+@media (max-width: 1399px) {
+  .fut-squad-hub .squad-layout.fut-stage-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fut-squad-hub .squad-bench.fut-bench-dock.sl-sq-bench-panel,
+  .fut-squad-hub .squad-bench.fut-bench-dock {
+    max-height: none;
+  }
+
+  .fut-squad-hub .squad-bench-list.fut-bench-grid {
+    grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+    overflow: visible;
+    max-height: none;
+  }
+}

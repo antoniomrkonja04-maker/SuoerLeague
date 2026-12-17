@@ -189,3 +189,18 @@ test('supports all 4 formations with non-overlapping FUT card bounds and single-
   assert.equal(classes.has('is-flipped'), false);
   assert.equal(ariaPressed, 'false');
 });
+
+test('bench cards have no circular fit gauge while pitch cards keep it', () => {
+  const html = makeView();
+  const benchCard = html.match(/<div class="fut-card is-bench-card[\s\S]*?<\/div>(?=<div class="fut-card|<\/div><\/aside>|$)/)?.[0] ?? '';
+  assert.ok(benchCard.includes('Bench Three'), 'bench card for p3 must render');
+  assert.equal(benchCard.includes('pc-fit-ring'), false, 'bench card must not render the circular fit gauge');
+  assert.equal(benchCard.includes('class="pc-fit"'), false, 'bench card must not render the fit percentage');
+  assert.ok(html.includes('class="pc-fit"'), 'pitch cards still show the fit gauge');
+});
+
+test('bench dock CSS gives cards real space instead of the squashed fixed height', async () => {
+  const css = await readFile(new URL('../styles-bee-squad.css', import.meta.url), 'utf8');
+  assert.match(css, /\.fut-card\.is-bench-card\s*\{[^}]*height:\s*214px/s);
+  assert.match(css, /repeat\(auto-fill,\s*minmax\(1[67]\d+px,\s*1fr\)\)/);
+});
