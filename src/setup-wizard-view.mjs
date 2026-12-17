@@ -60,7 +60,7 @@ function renderModeSelectStep({ isHost, busy = false, error = '' }) {
         <button type="button" class="sl-mode-card sl-mode-card--draft" data-rb-tilt data-rb-tilt-max="6" ${hostActionAttrs('snake_draft')} data-testid="mode-card-snake-draft">
           <img
             class="sl-mode-card-img sl-mode-card-img--draft"
-            src="/assets/mode-snake-draft.jpg?v=2"
+            src="/assets/mode-snake-draft.jpg?v=3"
             alt="Snake Draft — SuperLeague Draft Lobby"
             onerror="this.onerror=null;this.src='/assets/super-league-stadium.jpg';"
           >
