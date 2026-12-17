@@ -77,12 +77,13 @@ export function renderHallOfFamePanel(league) {
     `;
 
   return `
-    <section class="panel hall-of-fame-panel" data-testid="hall-of-fame-panel" aria-label="Hall of Fame und Saison-Historie">
-      <div class="panel-header">
+    <section class="panel hall-of-fame-panel sl-sea-surface" data-testid="hall-of-fame-panel" aria-label="Hall of Fame und Saison-Historie">
+      <div class="panel-header sl-sea-section-head">
         <div>
           <h2>Hall of Fame</h2>
-          <span>${history.length} ${history.length === 1 ? 'Saison' : 'Saisons'}</span>
+          <span class="sl-sea-section-sub">Archivierte Saisons &amp; Titelträger</span>
         </div>
+        <span class="sl-sea-metric-chip"><strong>${history.length}</strong> ${history.length === 1 ? 'Saison' : 'Saisons'}</span>
       </div>
       <div class="calendar-panel-body hall-of-fame-list">
         ${cardsHtml}
@@ -120,19 +121,19 @@ export function renderStandingsTable(league, { compact = false, subTab = 'table'
       </tr>
     `).join('') : '<tr><td colspan="8" class="empty-state-sm">Noch keine Ligatore in dieser Saison erzielt. Simuliere Spieltage, um Tore zu erfassen.</td></tr>';
 
-    return `<section class="panel standings-panel" aria-label="Torjägerliste">
-      <div class="panel-header">
+    return `<section class="panel standings-panel sl-sea-surface" aria-label="Torjägerliste">
+      <div class="panel-header sl-sea-section-head">
         <div>
           <h2>Offizielle Torjägerliste &amp; Scorer</h2>
-          <span>TOP 25 TORSCHÜTZEN · SAISON ${escapeHtml(seasonLabel)}</span>
+          <span class="sl-sea-section-sub">TOP 25 TORSCHÜTZEN · SAISON ${escapeHtml(seasonLabel)}</span>
         </div>
-        <div class="table-subtab-switch">
-          <button type="button" class="button light small" data-action="set-table-subtab" data-subtab="table">Ligatabelle</button>
-          <button type="button" class="button primary small" data-action="set-table-subtab" data-subtab="scorers">Torjäger &amp; Scorer</button>
+        <div class="table-subtab-switch sl-sea-seg-group" role="tablist" aria-label="Tabellen-Ansicht">
+          <button type="button" class="sl-sea-seg-btn" data-action="set-table-subtab" data-subtab="table">Ligatabelle <span class="sl-sea-count-chip">${standings.length}</span></button>
+          <button type="button" class="sl-sea-seg-btn is-active" data-action="set-table-subtab" data-subtab="scorers">Torjäger &amp; Scorer <span class="sl-sea-count-chip">${topScorers.length}</span></button>
         </div>
       </div>
       <div class="standings-scroll">
-        <table class="player-table standings-table">
+        <table class="player-table standings-table sl-sea-table">
           <thead>
             <tr>
               <th>Rang</th>
@@ -188,15 +189,15 @@ export function renderStandingsTable(league, { compact = false, subTab = 'table'
     </tr>`;
   }).join('');
 
-  return `<section class="panel standings-panel" aria-label="Ligatabelle">
-    <div class="panel-header">
+  return `<section class="panel standings-panel sl-sea-surface" aria-label="Ligatabelle">
+    <div class="panel-header sl-sea-section-head">
       <div>
         <h2>Ligatabelle</h2>
-        <span>Saison ${escapeHtml(seasonLabel)} · 30 Teams</span>
+        <span class="sl-sea-section-sub">Saison ${escapeHtml(seasonLabel)} · ${standings.length} Teams</span>
       </div>
-      <div class="table-subtab-switch">
-        <button type="button" class="button primary small" data-action="set-table-subtab" data-subtab="table">Ligatabelle</button>
-        <button type="button" class="button light small" data-action="set-table-subtab" data-subtab="scorers">Torjäger &amp; Scorer</button>
+      <div class="table-subtab-switch sl-sea-seg-group" role="tablist" aria-label="Tabellen-Ansicht">
+        <button type="button" class="sl-sea-seg-btn is-active" data-action="set-table-subtab" data-subtab="table">Ligatabelle <span class="sl-sea-count-chip">${standings.length}</span></button>
+        <button type="button" class="sl-sea-seg-btn" data-action="set-table-subtab" data-subtab="scorers">Torjäger &amp; Scorer <span class="sl-sea-count-chip">25</span></button>
       </div>
     </div>
     <div class="standings-legend" aria-label="Tabellenlegende">
@@ -206,7 +207,7 @@ export function renderStandingsTable(league, { compact = false, subTab = 'table'
       <span class="legend-item is-relegation"><b>●</b> 28–30 Abstieg (Tier 2)</span>
     </div>
     <div class="standings-scroll">
-      <table class="player-table standings-table">
+      <table class="player-table standings-table sl-sea-table">
         <thead>
           <tr>
             <th>Platz</th>
@@ -1028,18 +1029,20 @@ export function renderCalendarView({
       : `Simuliert alle CPU-Tage bis zum nächsten 1v1-Spieltag (${h2hSubtitle})`;
 
   return `<section class="calendar-page">
-    <div class="page-heading">
-      <div>
+    <header class="page-heading sl-sea-header-strip">
+      <div class="sl-sea-header-left">
         <h1>Der Kalender.</h1>
+        <span class="sl-sea-context-pill">Saison ${escapeHtml(seasonLabel)}</span>
       </div>
-      <div class="calendar-heading-actions">
+      <div class="calendar-heading-actions sl-sea-header-right">
+        <span class="sl-sea-metric-chip"><strong>${completed}/${totalFixtures}</strong> Spiele (${progressPercent}%)</span>
         ${effectiveCanAdvance
-          ? `<span class="calendar-host-badge">${icon('calendar', { size: 13 })} HOST STEUERT SIMULATION</span>`
-          : `<span class="calendar-host-badge is-locked">${icon('lock', { size: 13 })} NUR LIGA-ADMIN SIMULIERT</span>`}
+          ? `<span class="calendar-host-badge sl-sea-badge is-gold">${icon('calendar', { size: 13 })} HOST STEUERT SIMULATION</span>`
+          : `<span class="calendar-host-badge sl-sea-badge is-rose is-locked">${icon('lock', { size: 13 })} NUR LIGA-ADMIN SIMULIERT</span>`}
       </div>
-    </div>
+    </header>
 
-    <section class="panel career-broadcast-hub" aria-label="Karriere-Simulations-Steuerung">
+    <section class="panel career-broadcast-hub sl-sea-surface" aria-label="Karriere-Simulations-Steuerung">
       <div class="career-broadcast-top">
         <div class="career-broadcast-status">
           <span class="career-sim-indicator ${isSimulatingLive ? 'is-running' : blockingHumanFixtures.length ? 'is-blocked' : ''}"></span>
@@ -1129,10 +1132,10 @@ export function renderCalendarView({
       </div>
       <div class="career-speed-selector">
         <span class="speed-label">SIMULATIONS-TEMPO:</span>
-        <div class="speed-pill-group">
-          <button type="button" class="speed-pill ${simSpeedMs === 650 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="650"${effectiveCanAdvance ? '' : ' disabled'}>Normal (0.6s)</button>
-          <button type="button" class="speed-pill ${simSpeedMs === 300 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="300"${effectiveCanAdvance ? '' : ' disabled'}>Schnell (0.3s)</button>
-          <button type="button" class="speed-pill ${simSpeedMs === 100 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="100"${effectiveCanAdvance ? '' : ' disabled'}>Turbo (0.1s)</button>
+        <div class="speed-pill-group sl-sea-seg-group">
+          <button type="button" class="speed-pill sl-sea-seg-btn ${simSpeedMs === 650 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="650"${effectiveCanAdvance ? '' : ' disabled'}>Normal (0.6s)</button>
+          <button type="button" class="speed-pill sl-sea-seg-btn ${simSpeedMs === 300 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="300"${effectiveCanAdvance ? '' : ' disabled'}>Schnell (0.3s)</button>
+          <button type="button" class="speed-pill sl-sea-seg-btn ${simSpeedMs === 100 ? 'is-active' : ''}" data-action="set-sim-speed" data-speed="100"${effectiveCanAdvance ? '' : ' disabled'}>Turbo (0.1s)</button>
         </div>
       </div>
       <div class="career-week-ribbon" role="list" aria-label="Karriere-Wochenleiste">
@@ -1143,14 +1146,14 @@ export function renderCalendarView({
     ${rolloverBannerHtml}
     ${gateBannerHtml}
 
-    <div class="calendar-stats">
-      <div class="panel calendar-stat"><small>KALENDERSTAND (${escapeHtml(seasonLabel)})</small><strong>${new Date(`${today}T00:00:00Z`).toLocaleDateString('de-AT', { dateStyle: 'medium', timeZone: 'UTC' })}</strong></div>
-      <div class="panel calendar-stat"><small>LIGA-FORTSCHRITT</small><strong>${completed} <i>/ ${totalFixtures} (${progressPercent}%)</i></strong></div>
-      <div class="panel calendar-stat"><small>TRANSFERFENSTER</small><strong>${nextDeadline ? new Date(`${nextDeadline}T00:00:00Z`).toLocaleDateString('de-AT', { dateStyle: 'medium', timeZone: 'UTC' }) : '—'} <i>(${windowOpen ? 'Offen' : 'Geschlossen'})</i></strong></div>
+    <div class="calendar-stats sl-sea-kpi-row">
+      <div class="calendar-stat sl-sea-kpi-cell"><small>KALENDERSTAND (${escapeHtml(seasonLabel)})</small><strong>${new Date(`${today}T00:00:00Z`).toLocaleDateString('de-AT', { dateStyle: 'medium', timeZone: 'UTC' })}</strong></div>
+      <div class="calendar-stat sl-sea-kpi-cell"><small>LIGA-FORTSCHRITT</small><strong>${completed} <i>/ ${totalFixtures} (${progressPercent}%)</i></strong></div>
+      <div class="calendar-stat sl-sea-kpi-cell"><small>TRANSFERFENSTER</small><strong>${nextDeadline ? new Date(`${nextDeadline}T00:00:00Z`).toLocaleDateString('de-AT', { dateStyle: 'medium', timeZone: 'UTC' }) : '—'} <i>(${windowOpen ? 'Offen' : 'Geschlossen'})</i></strong></div>
     </div>
 
     <div class="calendar-layout">
-      <section class="panel calendar-month">
+      <section class="panel calendar-month sl-sea-surface">
         <div class="calendar-month-head">
           <div>
             <div class="calendar-month-title">
@@ -1174,13 +1177,13 @@ export function renderCalendarView({
       </section>
 
       <aside class="calendar-sidebar">
-        <section class="panel calendar-sim-panel">
-          <div class="panel-header"><h2>Simulation</h2><span>${effectiveCanAdvance ? 'LIGA-ADMIN' : 'NUR ADMIN'}</span></div>
+        <section class="panel calendar-sim-panel sl-sea-surface">
+          <div class="panel-header sl-sea-section-head"><h2>Simulation</h2><span class="sl-sea-badge ${effectiveCanAdvance ? 'is-gold' : 'is-rose'}">${effectiveCanAdvance ? 'LIGA-ADMIN' : 'NUR ADMIN'}</span></div>
           <div class="calendar-panel-body">
             ${multiHumanLeague
               ? `<div class="calendar-sync-summary">
                   <p class="sim-consent-policy-note">Tagesfortschritt läuft gemeinsam über die Synchronisationsleiste: alle Manager bereit, Timer oder Admin-Sofort-Sync.</p>
-                  ${nextH2H ? `<p class="sim-consent-policy-note" style="margin-top:6px">Nächstes 1v1-Duell: <strong>${escapeHtml(h2hMatchupText)}</strong> (${escapeHtml(h2hDateDe)}).</p>` : ''}
+                  ${nextH2H ? `<p class="sim-consent-policy-note">Nächstes 1v1-Duell: <strong>${escapeHtml(h2hMatchupText)}</strong> (${escapeHtml(h2hDateDe)}).</p>` : ''}
                 </div>`
               : `<div class="calendar-sim-field">
                   <label for="calendar-target-date">Zieldatum</label>
@@ -1196,17 +1199,17 @@ export function renderCalendarView({
                   <button type="button" class="button light small" data-action="toggle-live-calendar-sim"${effectiveCanAdvance ? '' : ' disabled'}>${icon(isSimulatingLive ? 'pause' : 'skipForward', { size: 13 })} <span>${isSimulatingLive ? 'Animation stoppen' : 'Live Tag-für-Tag animieren'}</span></button>
                 </div>`}
             ${!effectiveCanAdvance ? `
-              <div class="host-only-box" style="margin-top:10px;padding:12px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:10px;font-size:12px;color:#fca5a5">
+              <div class="host-only-box">
                 Simulation gesperrt für Mitspieler. Nur der Liga-Admin (${escapeHtml(league?.adminName || 'Admin')}) darf Spieltage oder die Saison simulieren.
               </div>
             ` : ''}
           </div>
         </section>
 
-        <section class="panel calendar-agenda">
-          <div class="panel-header">
+        <section class="panel calendar-agenda sl-sea-surface">
+          <div class="panel-header sl-sea-section-head">
             <h2>Ausgewählter Tag</h2>
-            <span>${new Date(`${activeDate}T00:00:00Z`).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' })} (${escapeHtml(activeDate)})</span>
+            <span class="sl-sea-context-pill">${new Date(`${activeDate}T00:00:00Z`).toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' })} (${escapeHtml(activeDate)})</span>
           </div>
           <div class="calendar-panel-body calendar-agenda-list">
             ${dayFixtures || '<div class="empty-state">Kein Spieltag an diesem Datum.</div>'}
@@ -1216,15 +1219,15 @@ export function renderCalendarView({
     </div>
 
     <div class="calendar-lower-grid">
-      <section class="panel calendar-open-humans">
-        <div class="panel-header"><h2>Offene Mensch-gegen-Mensch-Spiele</h2><span>1v1 DUELL</span></div>
+      <section class="panel calendar-open-humans sl-sea-surface">
+        <div class="panel-header sl-sea-section-head"><h2>Offene Mensch-gegen-Mensch-Spiele</h2><span class="sl-sea-badge is-gold">1v1 DUELL</span></div>
         <div class="calendar-panel-body calendar-lower-list">
           ${openHumanMatches || '<div class="empty-state">Keine offenen 1v1-Spiele.</div>'}
         </div>
       </section>
 
-      <section class="panel calendar-upcoming-panel">
-        <div class="panel-header"><h2>Nächste Spiele</h2><span>AB ${escapeHtml(today)}</span></div>
+      <section class="panel calendar-upcoming-panel sl-sea-surface">
+        <div class="panel-header sl-sea-section-head"><h2>Nächste Spiele</h2><span class="sl-sea-context-pill">AB ${escapeHtml(today)}</span></div>
         <div class="calendar-panel-body calendar-lower-list">
           ${upcoming || '<div class="empty-state">Saison abgeschlossen.</div>'}
         </div>

@@ -98,7 +98,7 @@ export function renderPesHexagonSvg(hexagon = {}, { size = 300, masked = false, 
     const tierClass = masked ? 'tier-60' : getPesStatTier(val);
     return `
       <g class="pes-hex-label-group" transform="translate(${lx}, ${ly})">
-        <rect x="-24" y="-17" width="48" height="32" rx="8" class="pes-hex-label-pill" />
+        <rect x="-25" y="-17" width="50" height="34" rx="8" class="pes-hex-label-pill" />
         <text y="-4" text-anchor="middle" class="pes-hex-axis-name">${escapeHtml(axis.label)}</text>
         <text y="11" text-anchor="middle" class="pes-hex-axis-val ${tierClass}">${escapeHtml(labelText)}</text>
       </g>
@@ -106,12 +106,12 @@ export function renderPesHexagonSvg(hexagon = {}, { size = 300, masked = false, 
   }).join('');
 
   return `
-    <svg class="pes-hexagon-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="FIFA 16 6-Achsen Hexagon-Radar">
+    <svg class="pes-hexagon-svg bee-hex-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="FIFA 16 6-Achsen Hexagon-Radar">
       <defs>
         <linearGradient id="pesHexFillGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="var(--sl-gold, #e2c07c)" stop-opacity="0.44" />
-          <stop offset="55%" stop-color="rgb(var(--club-primary-rgb, 127, 163, 201))" stop-opacity="0.34" />
-          <stop offset="100%" stop-color="rgb(var(--club-secondary-rgb, 95, 135, 184))" stop-opacity="0.46" />
+          <stop offset="0%" stop-color="var(--sl-gold, #e2c07c)" stop-opacity="0.34" />
+          <stop offset="58%" stop-color="rgb(var(--club-primary-rgb, 143, 176, 212))" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="rgb(var(--club-secondary-rgb, 95, 135, 184))" stop-opacity="0.32" />
         </linearGradient>
       </defs>
       ${gridPolygons}
@@ -179,6 +179,11 @@ export function renderPesPlayerModal(rawPlayer, league = null, { managerTeamId =
   }).join('');
 
   const attributeGroupsHtml = PES_ATTRIBUTE_GROUPS.map((group) => {
+    const groupVals = group.stats.map((stat) => Number(profile.attributes[stat.key]) || 70);
+    const groupAvg = Math.round(groupVals.reduce((sum, v) => sum + v, 0) / Math.max(1, groupVals.length));
+    const groupAvgTier = isFullyScouted ? getPesStatTier(groupAvg) : 'tier-60';
+    const groupAvgLabel = isFullyScouted ? `${groupAvg}` : (scoutLevel === 1 ? `~${groupAvg}` : '??');
+
     const rows = group.stats.map((stat) => {
       const val = profile.attributes[stat.key] ?? 70;
       const revealed = isFullyScouted;
@@ -203,8 +208,11 @@ export function renderPesPlayerModal(rawPlayer, league = null, { managerTeamId =
     }).join('');
 
     return `
-      <section class="pes-attr-group-card">
-        <h4>${escapeHtml(group.title)}</h4>
+      <section class="pes-attr-group-card bee-hex-attr-group">
+        <div class="bee-hex-attr-group-head">
+          <h4>${escapeHtml(group.title)}</h4>
+          <span class="bee-hex-group-avg ${groupAvgTier}">${escapeHtml(groupAvgLabel)}</span>
+        </div>
         <div class="pes-attr-list">${rows}</div>
       </section>
     `;
@@ -347,10 +355,10 @@ export function renderPesPlayerModal(rawPlayer, league = null, { managerTeamId =
   }
 
   return `
-    <div class="pes-modal-backdrop" data-action="close-pes-player">
-      <section class="pes-player-modal ${isHolo90 ? 'is-holo-90' : ''}" role="dialog" aria-modal="true" aria-labelledby="pes-player-modal-title" onclick="event.stopPropagation()">
-        <header class="pes-modal-header">
-          <div class="pes-modal-identity">
+    <div class="pes-modal-backdrop bee-hex-backdrop" data-action="close-pes-player">
+      <section class="pes-player-modal bee-hex-modal ${isHolo90 ? 'is-holo-90' : ''}" role="dialog" aria-modal="true" aria-labelledby="pes-player-modal-title" onclick="event.stopPropagation()">
+        <header class="pes-modal-header bee-hex-header">
+          <div class="pes-modal-identity bee-hex-identity">
             <div class="pes-modal-portrait-wrap ${isHolo90 ? 'is-holo-90' : ''}">
               ${portraitHtml}
             </div>
@@ -360,57 +368,57 @@ export function renderPesPlayerModal(rawPlayer, league = null, { managerTeamId =
             </div>
             <div class="pes-modal-title-block">
               <div class="pes-modal-kicker">
-                <span class="pes-position-pill">${escapeHtml(profile.position || 'CM')} · #${profile.shirtNumber}</span>
+                <span class="pes-position-pill">${escapeHtml(profile.position || 'CM')} &middot; #${profile.shirtNumber}</span>
                 <span class="pes-style-pill">${escapeHtml(profile.playingStyle)}</span>
-                <span class="pes-id-pill">FIFA 16 ID #${profile.fifaId}</span>
+                <span class="pes-id-pill">FIFA 16 #${profile.fifaId}</span>
                 <span class="pes-delta-pill ${deltaClass}">${escapeHtml(deltaLabel)}</span>
               </div>
               <h2 id="pes-player-modal-title">${escapeHtml(profile.name)}</h2>
               <div class="pes-modal-meta-row">
-                <span><strong>Aktueller Verein:</strong> ${escapeHtml(profile.currentClub)}</span>
-                <span>·</span>
-                <span><strong>Stammverein:</strong> ${escapeHtml(profile.originClub)}</span>
-                <span>·</span>
-                <span><strong>Alter:</strong> ${profile.age} J.</span>
-                <span>·</span>
-                <span><strong>Starker Fuß:</strong> ${escapeHtml(profile.foot)}${isFullyScouted ? ` (Spezial ${profile.skillMoves}/5 · Schwacher Fuß ${profile.weakFoot}/5)` : ''}</span>
-                <span>·</span>
-                <span><strong>Potenzial:</strong> ${escapeHtml(displayPot)}</span>
-                <span>·</span>
-                <span><strong>Saison-Bilanz:</strong> ${profile.seasonGoals} Tore · ${profile.seasonAssists} Vorlagen</span>
+                <span class="bee-hex-meta-item"><small>Verein</small><strong>${escapeHtml(profile.currentClub)}</strong></span>
+                <span class="bee-hex-meta-sep" aria-hidden="true"></span>
+                <span class="bee-hex-meta-item"><small>Stammverein</small><strong>${escapeHtml(profile.originClub)}</strong></span>
+                <span class="bee-hex-meta-sep" aria-hidden="true"></span>
+                <span class="bee-hex-meta-item"><small>Alter</small><strong>${profile.age} J.</strong></span>
+                <span class="bee-hex-meta-sep" aria-hidden="true"></span>
+                <span class="bee-hex-meta-item"><small>Fuß</small><strong>${escapeHtml(profile.foot)}${isFullyScouted ? ` (${profile.skillMoves}/${profile.weakFoot})` : ''}</strong></span>
+                <span class="bee-hex-meta-sep" aria-hidden="true"></span>
+                <span class="bee-hex-meta-item"><small>Potenzial</small><strong>${escapeHtml(displayPot)}</strong></span>
+                <span class="bee-hex-meta-sep" aria-hidden="true"></span>
+                <span class="bee-hex-meta-item"><small>Saison</small><strong>${profile.seasonGoals} T &middot; ${profile.seasonAssists} V</strong></span>
               </div>
             </div>
           </div>
-          <button type="button" class="pes-modal-close" data-action="close-pes-player" aria-label="Spielerprofil schließen">×</button>
+          <button type="button" class="pes-modal-close bee-hex-close" data-action="close-pes-player" aria-label="Spielerprofil schließen">&times;</button>
         </header>
 
         ${scoutingBannerHtml}
         ${actionHubHtml}
 
-        <div class="pes-modal-body">
-          <aside class="pes-modal-radar-col">
-            <div class="pes-radar-card">
-              <div class="pes-radar-head">
+        <div class="pes-modal-body bee-hex-body">
+          <aside class="pes-modal-radar-col bee-hex-radar-col">
+            <div class="pes-radar-card bee-hex-radar-surface">
+              <div class="pes-radar-head bee-hex-radar-head">
                 <span>FIFA 16 ATTRIBUTE-RADAR</span>
                 <strong>${isFullyScouted ? '6-Achsen Hexagon' : escapeHtml(report.statusLabel)}</strong>
               </div>
               <div class="pes-radar-figure">
                 ${renderPesHexagonSvg(hexForRadar, { size: 256, masked: !isFullyScouted, maskedLabels: maskedRadarLabels })}
               </div>
-              <div class="pes-hex-chip-grid">
+              <div class="pes-hex-chip-grid bee-hex-axis-grid">
                 ${hexSummaryTiles}
               </div>
-              <div class="pes-sync-status-box">
+              <div class="pes-sync-status-box bee-hex-sync-note">
                 <div>
                   <strong>Datenbank-Status synchronisiert</strong>
-                  <small>${escapeHtml(profile.acquiredVia)} · Werte passen sich automatisch an Saison, Tore &amp; Transfers an.</small>
+                  <small>${escapeHtml(profile.acquiredVia)} &middot; Werte passen sich automatisch an Saison, Tore &amp; Transfers an.</small>
                 </div>
               </div>
             </div>
           </aside>
 
-          <div class="pes-modal-attrs-col">
-            <div class="pes-attrs-grid">
+          <div class="pes-modal-attrs-col bee-hex-attrs-col">
+            <div class="pes-attrs-grid bee-hex-attrs-grid">
               ${attributeGroupsHtml}
             </div>
           </div>

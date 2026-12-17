@@ -143,17 +143,32 @@ function renderLockedPhaseGate(league) {
 
   return `
     <section class="ko-locked-stage" aria-label="K.-o.-Phase und Playoffs gesperrt">
-      <div class="ko-locked-header-card">
-        <div class="ko-locked-badge-row">
-          <span class="ko-phase-badge is-warning">GESPERRT · LIGAPHASE LÄUFT</span>
-          <span class="ko-phase-badge is-info">UEFA CHAMPIONS SYSTEM 2024+</span>
+      <header class="sl-sea-header-strip">
+        <div class="sl-sea-header-left">
+          <h1>K.-o.-Phase &amp; Playoffs</h1>
+          <span class="sl-sea-context-pill">UEFA CHAMPIONS SYSTEM 2024+</span>
         </div>
-        <h1>Ligaphase läuft noch · K.-o.-Phase &amp; Playoffs gesperrt</h1>
-        <p>
-          Nach dem offiziellen UEFA Champions League Modus spielen alle 30 Mannschaften zuerst eine vollständige
-          Ligaphase mit Hin- und Rückspiel (58 Spieltage, 870 Partien). Erst nach Abschluss aller Spiele der
-          Ligaphase werden die K.-o.-Phasen Play-offs und die K.-o.-Phase freigeschaltet.
-        </p>
+        <div class="sl-sea-header-right">
+          <span class="sl-sea-metric-chip"><strong>${progress.completed}/${progress.total}</strong> Spiele (${progress.percent}%)</span>
+          <span class="ko-phase-badge sl-sea-badge is-gold is-warning">GESPERRT · LIGAPHASE LÄUFT</span>
+        </div>
+      </header>
+
+      <div class="ko-locked-header-card sl-sea-surface">
+        <div class="sl-sea-section-head">
+          <div>
+            <h2>Ligaphase läuft noch · K.-o.-Phase &amp; Playoffs gesperrt</h2>
+            <span class="sl-sea-section-sub">Alle 30 Teams absolvieren 58 Spieltage (870 Partien), bevor Play-offs und Achtelfinale freigeschaltet werden.</span>
+          </div>
+          <div class="ko-lock-actions">
+            <button type="button" class="button primary small" data-view="calendar">
+              Zum Saisonkalender →
+            </button>
+            <button type="button" class="button light small" data-view="table">
+              Ligatabelle (30 Teams)
+            </button>
+          </div>
+        </div>
 
         <div class="ko-lock-progress-box">
           <div class="ko-lock-progress-labels">
@@ -163,15 +178,6 @@ function renderLockedPhaseGate(league) {
           <div class="ko-lock-progress-track" role="progressbar" aria-valuenow="${progress.percent}" aria-valuemin="0" aria-valuemax="100">
             <div class="ko-lock-progress-fill" style="width: ${progress.percent}%"></div>
           </div>
-        </div>
-
-        <div class="ko-lock-actions">
-          <button type="button" class="button primary" data-view="calendar">
-            Zum Saisonkalender (Spiele absolvieren &amp; simulieren) →
-          </button>
-          <button type="button" class="button light" data-view="table">
-            Ligatabelle (30 Teams) ansehen
-          </button>
         </div>
       </div>
 
@@ -206,11 +212,11 @@ function renderLockedPhaseGate(league) {
       </div>
 
       <!-- Current Qualification Standings Projection -->
-      <div class="ko-projections-panel">
-        <div class="panel-header">
+      <div class="ko-projections-panel sl-sea-surface">
+        <div class="panel-header sl-sea-section-head">
           <div>
             <h2>Aktuelle Hochrechnung der Qualifikationszonen</h2>
-            <small>Basierend auf dem aktuellen Tabellenstand der Ligaphase</small>
+            <span class="sl-sea-section-sub">Basierend auf dem aktuellen Tabellenstand der Ligaphase</span>
           </div>
         </div>
 
@@ -339,15 +345,13 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
 
   return `
     <section class="ko-page" aria-label="UEFA Champions League 2024+ Playoffs und K.-o.-Phase">
-      <div class="ko-toolbar">
-        <div class="ko-toolbar-copy">
-          <span class="ko-kicker">UEFA CHAMPIONS SYSTEM 2024+ · PLAYOFFS &amp; K.-O.-PHASE</span>
-          <h1>Playoffs &amp; K.-o.-Phase Turnierbaum</h1>
-          <p>
-            Plätze 1–8 direkt im Achtelfinale · Plätze 9–24 in den K.-o.-Play-offs um die verbleibenden 8 Tickets.
-          </p>
+      <header class="ko-toolbar sl-sea-header-strip">
+        <div class="ko-toolbar-copy sl-sea-header-left">
+          <h1>Playoffs &amp; K.-o.-Phase</h1>
+          <span class="sl-sea-context-pill">UEFA 2024+ · ${seasonLabel}</span>
+          <span class="sl-sea-metric-chip">Top 8 Achtelfinale · #9–24 Play-offs</span>
         </div>
-        <div class="ko-toolbar-actions">
+        <div class="ko-toolbar-actions sl-sea-header-right">
           ${canControl && nextRoundKey ? `
             <button type="button" class="button primary small" data-action="simulate-ko-round" data-round="${escapeHtml(nextRoundKey)}">
               ${escapeHtml(roundLabels[nextRoundKey] || nextRoundKey)} simulieren →
@@ -364,7 +368,7 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
             </button>
           ` : ''}
         </div>
-      </div>
+      </header>
 
       ${activeMatch && activeMatch.home && activeMatch.away && canControl ? `
         <form class="ko-score-bar" data-ko-score-form data-match-id="${escapeHtml(activeMatch.id)}">
@@ -393,15 +397,14 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
       ` : ''}
 
       <!-- Stage 1 of Knockout: 8 Play-off Matches -->
-      <section class="ko-playoffs-section" aria-label="K.-o.-Phasen Play-offs">
-        <div class="ko-playoffs-header">
+      <section class="ko-playoffs-section sl-sea-surface" aria-label="K.-o.-Phasen Play-offs">
+        <div class="ko-playoffs-header sl-sea-section-head">
           <div>
-            <span class="ko-kicker">PHASE 2 · PLAY-OFF-RUNDE</span>
             <h2>K.-o.-Phasen Play-offs (Plätze 9–24)</h2>
-            <small>8 K.o.-Duelle · Die 8 Sieger komplettieren das Achtelfinale gegen die gesetzten Top 8</small>
+            <span class="sl-sea-section-sub">8 K.-o.-Duelle · Die 8 Sieger komplettieren das Achtelfinale gegen die gesetzten Top 8</span>
           </div>
           <div class="ko-playoffs-status">
-            ${playoffsDone ? '<span class="ko-status-badge is-done">Play-offs beendet (8 Sieger weiter)</span>' : '<span class="ko-status-badge is-active">Play-offs ausstehend</span>'}
+            ${playoffsDone ? '<span class="ko-status-badge sl-sea-badge is-emerald is-done">Play-offs beendet (8 Sieger weiter)</span>' : '<span class="ko-status-badge sl-sea-badge is-gold is-active">Play-offs ausstehend</span>'}
           </div>
         </div>
 
@@ -496,23 +499,10 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
             ${sfLeft ? renderMatchupCard(sfLeft, activeMatch?.id, 0, 'Sieger VF', { league, canControl }) : ''}
           </div>
 
-          <!-- CENTER STAGE: ANIMATED AURA & GLITTER TROPHY + GRAND FINAL + CHAMPION -->
+          <!-- CENTER STAGE: TROPHY + GRAND FINAL + CHAMPION -->
           <div class="nba-col nba-col-center">
-            <div class="nba-trophy-pedestal" aria-label="Animierte Champions Trophäe mit goldener Aura">
-              <div class="trophy-aura-outer"></div>
-              <div class="trophy-aura-rays"></div>
-              <div class="trophy-halo-ring"></div>
+            <div class="nba-trophy-pedestal" aria-label="Champions Trophäe">
               <div class="trophy-aura-inner"></div>
-              <div class="trophy-sparkles" aria-hidden="true">
-                <svg class="trophy-sparkle s1" viewBox="0 0 24 24"><path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z" fill="currentColor"/></svg>
-                <svg class="trophy-sparkle s2" viewBox="0 0 24 24"><path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z" fill="currentColor"/></svg>
-                <svg class="trophy-sparkle s3" viewBox="0 0 24 24"><path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z" fill="currentColor"/></svg>
-                <svg class="trophy-sparkle s4" viewBox="0 0 24 24"><path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z" fill="currentColor"/></svg>
-                <svg class="trophy-sparkle s5" viewBox="0 0 24 24"><path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z" fill="currentColor"/></svg>
-                <svg class="trophy-sparkle s6" viewBox="0 0 24 24"><path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z" fill="currentColor"/></svg>
-                <svg class="trophy-sparkle s7" viewBox="0 0 24 24"><path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z" fill="currentColor"/></svg>
-                <svg class="trophy-sparkle s8" viewBox="0 0 24 24"><path d="M12 0L14.6 9.4L24 12L14.6 14.6L12 24L9.4 14.6L0 12L9.4 9.4Z" fill="currentColor"/></svg>
-              </div>
               <div class="trophy-figure-wrap">
                 <img
                   src="/public/assets/aistudio/image_8903d5b0.png"
@@ -522,7 +512,6 @@ export function renderKnockoutView({ league, canControl = true, selectedMatchId 
                   class="nba-trophy-img"
                   referrerpolicy="no-referrer"
                 >
-                <div class="trophy-shimmer-sweep" aria-hidden="true"></div>
               </div>
             </div>
 

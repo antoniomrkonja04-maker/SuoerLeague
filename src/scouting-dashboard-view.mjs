@@ -34,16 +34,28 @@ function mapSlotToPositionGroup(slotId = '') {
   return 'ALL';
 }
 
-// World map scrapped per user request — calm region board replaces it.
+// World map scrapped per user request — calm structured region board replaces it.
 function renderEuropeInteractiveMap({
   regionsStats,
   selectedRegionId,
 }) {
+  const activeRegionCount = regionsStats.filter((r) => r.activeAssignments.length > 0).length;
+  const totalPoolCount = regionsStats.reduce((sum, r) => sum + (Number(r.talentCount) || 0), 0);
+
   return `
-    <div class="scout-europe-map-shell scout-region-board" data-testid="europe-scouting-map">
-      <div class="scout-map-header">
-        <div>
+    <div class="scout-europe-map-shell scout-region-board scout-t-surface" data-testid="europe-scouting-map">
+      <div class="scout-map-header scout-t-section-head">
+        <div class="scout-t-head-copy">
           <h3 class="scout-section-title">Scouting-Regionen</h3>
+          <span class="scout-t-subtitle">Europaweite Talentsichtung nach Zielmarkt</span>
+        </div>
+        <div class="scout-t-count-group">
+          <span class="scout-t-count-pill ${activeRegionCount > 0 ? 'is-emerald' : ''}">
+            <span class="scout-t-count-num">${activeRegionCount}</span> aktiv
+          </span>
+          <span class="scout-t-count-pill">
+            <span class="scout-t-count-num">${totalPoolCount}</span> Pool
+          </span>
         </div>
       </div>
 
@@ -51,6 +63,7 @@ function renderEuropeInteractiveMap({
         ${regionsStats.map((reg) => {
           const isSelected = reg.id === selectedRegionId;
           const hasActive = reg.activeAssignments.length > 0;
+          const progressPct = Math.max(0, Math.min(100, Number(reg.topProgressPct) || 0));
           return `
             <button
               type="button"
@@ -61,12 +74,19 @@ function renderEuropeInteractiveMap({
               aria-pressed="${isSelected ? 'true' : 'false'}"
               aria-label="${esc(`${reg.label}: ${reg.talentCount} Spieler im Pool, ${reg.activeAssignments.length} aktive Scouts`)}">
               <span class="scout-region-card-main">
-                <strong>${esc(reg.name)}</strong>
+                <span class="scout-region-title-line">
+                  ${hasActive ? '<i class="scout-region-card-dot" aria-hidden="true"></i>' : ''}
+                  <strong>${esc(reg.name)}</strong>
+                </span>
                 <small>${esc(reg.subtitle)}</small>
+                ${hasActive ? `
+                  <span class="scout-region-micro-track" aria-hidden="true">
+                    <span class="scout-region-micro-fill" style="width:${progressPct}%;"></span>
+                  </span>
+                ` : ''}
               </span>
               <span class="scout-region-card-meta">
-                ${hasActive ? '<i class="scout-region-card-dot" aria-hidden="true"></i>' : ''}
-                <b>${hasActive ? `${reg.topProgressPct}%` : `${reg.talentCount}`}</b>
+                <b class="scout-t-region-badge ${hasActive ? 'is-emerald' : 'is-steel'}">${hasActive ? `${progressPct}%` : `${reg.talentCount}`}</b>
                 <small>${hasActive ? 'Scout aktiv' : 'Talente'}</small>
               </span>
             </button>
@@ -98,22 +118,23 @@ function renderScoutingHeatmapSection({
   const targetPosGroup = mapSlotToPositionGroup(activeSlot?.slotId || '');
 
   return `
-    <section class="scout-heatmap-panel" data-testid="scouting-position-heatmap">
-      <div class="scout-heatmap-head">
-        <div>
+    <section class="scout-heatmap-panel scout-t-surface" data-testid="scouting-position-heatmap">
+      <div class="scout-heatmap-head scout-t-section-head">
+        <div class="scout-t-head-copy">
           <h3 class="scout-section-title">Kaderbedarf · ${esc(heatmap.formation)}</h3>
+          <span class="scout-t-subtitle">Positionsanalyse der Startelf für gezielte Scouting-Aufträge</span>
         </div>
         <div class="scout-heatmap-metrics">
           <span class="scout-heatmap-metric">
-            Bereitschaft:
+            Bereitschaft
             <strong data-anim-count="${heatmap.overallReadiness}" data-anim-key="scout-heat-ready" data-anim-suffix="%">${heatmap.overallReadiness}%</strong>
           </span>
           <span class="scout-heatmap-metric">
-            Ø Startelf:
+            Ø Startelf
             <strong>${heatmap.avgStarterOvr || '--'} OVR</strong>
           </span>
           <span class="scout-heatmap-metric ${heatmap.criticalCount ? 'is-critical' : 'is-ok'}">
-            Kritische Zonen:
+            Kritische Zonen
             <strong data-anim-count="${heatmap.criticalCount}" data-anim-key="scout-heat-crit">${heatmap.criticalCount}</strong>
           </span>
         </div>
@@ -172,8 +193,11 @@ function renderScoutingHeatmapSection({
 
       ${activeSlot ? `
         <div class="scout-heatmap-slot-bar">
-          <div>
-            <div class="scout-heatmap-slot-title">${esc(activeSlot.label)} (${esc(activeSlot.slotId)}) · ${activeSlot.urgency}% Bedarf</div>
+          <div class="scout-heatmap-slot-copy">
+            <div class="scout-heatmap-slot-title">
+              <span>${esc(activeSlot.label)} (${esc(activeSlot.slotId)})</span>
+              <span class="scout-t-urgency-pill ${activeSlot.urgency >= 65 ? 'is-rose' : activeSlot.urgency >= 40 ? 'is-gold' : 'is-emerald'}">${activeSlot.urgency}% Bedarf</span>
+            </div>
             <div class="scout-heatmap-slot-detail">
               <strong>${activeSlot.currentPlayer ? `${esc(activeSlot.currentPlayer.name)} (${activeSlot.currentPlayer.rating} OVR)` : 'Vakant'}</strong>
               ${activeSlot.reasons?.length ? ` · ${esc(activeSlot.reasons.join(' · '))}` : ''}
@@ -195,10 +219,9 @@ function renderScoutingHeatmapSection({
 
 /**
  * Renders the dedicated Scouting Dashboard View with:
- * - Obsidian-Glass Hero Command Strip with animated KPIs & segmented tab bar
- * - Interactive Europe SVG Map (10 clickable regions, radar backdrop, border-trail, pulsing emerald dots)
- * - Right Mission Builder Card (pill-grid position selector, 14/21/28/42d duration, scout selector)
- * - Active Scouting Missions Strip (neon-volt progress bar, 35%/65%/100% milestones, days remaining, cancel)
+ * - Obsidian-Glass Focal Header Strip with inline KPI telemetry & segmented pipeline tabs
+ * - Structured Region Board + Matte Mission Builder Card
+ * - Active Scouting Missions Pipeline Board (35%/65%/100% and 50%/100% milestones)
  * - Integrated 45-degree Squad Position Heatmap
  */
 export function renderScoutingDashboardView(
@@ -268,12 +291,16 @@ export function renderScoutingDashboardView(
   ];
 
   return `
-    <div class="scouting-dashboard-page" data-testid="scouting-dashboard-view">
-      <!-- Hero Command Strip -->
-      <header class="scout-hero-strip" data-motion-sheen="1">
+    <div class="scouting-dashboard-page is-talent-ui" data-testid="scouting-dashboard-view">
+      <!-- Focal Header Command Strip -->
+      <header class="scout-hero-strip scout-t-header" data-motion-sheen="1">
         <div class="scout-hero-top">
           <div class="scout-hero-copy">
-            <h1 class="scout-hero-title">Scouting · ${esc(managerTeam?.name || 'Club')}</h1>
+            <div class="scout-t-title-row">
+              <h1 class="scout-hero-title">Scouting · ${esc(managerTeam?.name || 'Club')}</h1>
+              <span class="scout-t-context-pill">Europa-Pipeline</span>
+            </div>
+            <p class="scout-hero-subtitle">Regionale Sichtung, Positionsbedarf und aktive Beobachtungsaufträge im Überblick.</p>
           </div>
 
           <div class="scout-kpi-strip" aria-label="Scouting Kennzahlen">
@@ -302,7 +329,9 @@ export function renderScoutingDashboardView(
               class="scout-seg-tab ${safeSubTab === 'map' ? 'is-active' : ''}"
               data-action="set-scouting-subtab"
               data-subtab="map">
-              ${icon('radar', { size: 14 })} <span>Regionen</span>
+              ${icon('radar', { size: 14 })}
+              <span>Regionen</span>
+              <span class="scout-tab-count">${EUROPE_SCOUTING_REGIONS.length}</span>
             </button>
             <button
               type="button"
@@ -311,7 +340,9 @@ export function renderScoutingDashboardView(
               class="scout-seg-tab ${safeSubTab === 'heatmap' ? 'is-active' : ''}"
               data-action="set-scouting-subtab"
               data-subtab="heatmap">
-              ${icon('layoutGrid', { size: 14 })} <span>45° Heatmap</span>
+              ${icon('layoutGrid', { size: 14 })}
+              <span>45° Heatmap</span>
+              <span class="scout-tab-count ${heatmap.criticalCount > 0 ? 'is-alert' : ''}">${heatmap.criticalCount}</span>
             </button>
             <button
               type="button"
@@ -321,7 +352,9 @@ export function renderScoutingDashboardView(
               data-action="set-scouting-subtab"
               data-subtab="scouts"
               data-testid="scouting-tab-scouts">
-              ${icon('userPlus', { size: 14 })} <span>Scouts &amp; Netzwerk</span>
+              ${icon('userPlus', { size: 14 })}
+              <span>Scouts &amp; Netzwerk</span>
+              <span class="scout-tab-count">${ownScouts.length}</span>
             </button>
           </nav>
 
@@ -340,9 +373,11 @@ export function renderScoutingDashboardView(
           ${renderEuropeInteractiveMap({ regionsStats, selectedRegionId: safeRegionId })}
 
           <!-- Right Mission Builder Card -->
-          <aside class="scout-mission-panel" data-testid="scouting-assignment-launcher">
+          <aside class="scout-mission-panel scout-t-surface" data-testid="scouting-assignment-launcher">
             <div class="scout-builder-head">
+              <span class="scout-t-kicker">AUFTRAGS-KONFIGURATOR</span>
               <h2 class="scout-builder-region-name">${esc(selectedRegion.label)}</h2>
+              <span class="scout-t-subtitle">${esc(selectedRegion.subtitle)}</span>
             </div>
 
             <div class="scout-builder-stats">
@@ -420,11 +455,20 @@ export function renderScoutingDashboardView(
           </aside>
         </div>
 
-        <!-- Active Scouting Missions Strip -->
-        <section class="scout-missions-strip" data-testid="active-scouting-assignments">
-          <div class="scout-missions-head">
-            <div>
+        <!-- Active Scouting Missions Pipeline -->
+        <section class="scout-missions-strip scout-t-surface" data-testid="active-scouting-assignments">
+          <div class="scout-missions-head scout-t-section-head">
+            <div class="scout-t-head-copy">
               <h3 class="scout-section-title">Aufträge (${activeAssignments.length} aktiv · ${completedAssignments.length} fertig)</h3>
+              <span class="scout-t-subtitle">Laufende Regions- und Einzelspieler-Beobachtungen</span>
+            </div>
+            <div class="scout-t-count-group">
+              <span class="scout-t-count-pill ${activeAssignments.length > 0 ? 'is-gold' : ''}">
+                <span class="scout-t-count-num">${activeAssignments.length}</span> Aktiv
+              </span>
+              <span class="scout-t-count-pill">
+                <span class="scout-t-count-num">${completedAssignments.length}</span> Fertig
+              </span>
             </div>
           </div>
 
@@ -434,6 +478,7 @@ export function renderScoutingDashboardView(
                 const pct = Math.max(0, Math.min(100, Number(a.progressPct) || 0));
                 const isPlayerMission = a.type === 'player';
                 const discoveredCount = (a.discoveredPlayerIds || []).length;
+                const isDiscovered = isPlayerMission ? pct >= 50 : pct >= 35;
                 const statusMsg = isPlayerMission
                   ? (pct >= 50
                       ? 'Vorbericht (50%) freigeschaltet · Vollbericht bei 100%'
@@ -450,17 +495,17 @@ export function renderScoutingDashboardView(
                 return `
                   <article class="scout-mission-card ${isPlayerMission ? 'is-player-mission' : ''}" data-assignment-id="${esc(a.id)}" data-assignment-type="${isPlayerMission ? 'player' : 'region'}">
                     <div class="scout-mission-card-top">
-                      <div>
-                        <span class="scout-mission-region-tag">${esc(tagText)}</span>
+                      <div class="scout-mission-identity">
+                        <span class="scout-mission-region-tag ${isPlayerMission ? 'is-gold' : 'is-steel'}">${esc(tagText)}</span>
                         <h4 class="scout-mission-scout-name">${esc(titleText)}</h4>
                         <small class="scout-mission-dates">${esc(formatDateDe(a.startDate))} – ${esc(formatDateDe(a.estimatedEndDate))}${isPlayerMission && a.playerClub ? ` · ${esc(a.playerClub)}` : ''}</small>
                       </div>
-                      <span class="scout-mission-pct-badge">${pct}%</span>
+                      <span class="scout-mission-pct-badge ${isDiscovered ? 'is-emerald' : 'is-gold'}">${pct}%</span>
                     </div>
 
                     <div class="scout-progress-block">
                       <div class="scout-progress-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Scouting-Fortschritt">
-                        <div class="scout-progress-fill" style="--scout-progress:${pct}%;"></div>
+                        <div class="scout-progress-fill ${isDiscovered ? 'is-emerald' : ''}" style="--scout-progress:${pct}%;width:${pct}%;"></div>
                         ${isPlayerMission
                           ? '<span class="scout-progress-tick is-50" style="left:50%;" aria-hidden="true"></span>'
                           : '<span class="scout-progress-tick is-35" aria-hidden="true"></span><span class="scout-progress-tick is-65" aria-hidden="true"></span>'}
@@ -478,7 +523,7 @@ export function renderScoutingDashboardView(
                       </div>
                     </div>
 
-                    <div class="scout-mission-status ${(isPlayerMission ? pct >= 50 : pct >= 35) ? 'is-discovered' : ''}">
+                    <div class="scout-mission-status ${isDiscovered ? 'is-discovered' : ''}">
                       ${esc(statusMsg)}
                     </div>
 

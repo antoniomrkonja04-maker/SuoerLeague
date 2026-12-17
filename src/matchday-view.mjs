@@ -33,18 +33,20 @@ export function renderMatchdayCard(league, managerTeamId) {
     actionHtml = `<button type="button" class="button primary small" data-action="open-live-match" data-fixture-id="${escapeHtml(matchday.fixture.id)}">In-App-Match simulieren</button>`;
   }
 
+  const statusTone = currentFixture ? 'is-gold' : 'is-steel';
+
   return `
-    <section class="widget-card is-matchday matchday-card" aria-label="Matchday" data-testid="matchday-card">
-      <div class="widget-card-header">
-        <div class="widget-card-title">
-          <span class="widget-badge is-gold">MATCHDAY</span>
+    <section class="widget-card is-matchday matchday-card sl-sea-matchday ${currentFixture ? 'is-today-active' : ''}" aria-label="Matchday" data-testid="matchday-card">
+      <div class="widget-card-header sl-md-head">
+        <div class="widget-card-title sl-md-title-wrap">
+          <span class="widget-badge sl-sea-badge ${statusTone}">MATCHDAY</span>
           <h3>${currentFixture ? 'Dein Spieltag' : 'Spieltag im Blick'}</h3>
         </div>
-        <span class="matchday-date">${escapeHtml(kickoffLabel)} · ${escapeHtml(dateLabel)}</span>
+        <span class="matchday-date sl-sea-context-pill">${escapeHtml(kickoffLabel)} · ${escapeHtml(dateLabel)}</span>
       </div>
       <div class="widget-card-body matchday-card-body">
         ${matchday.fixture ? `<p class="matchday-matchup">${matchup}</p>` : ''}
-        ${actionHtml}
+        <div class="sl-md-actions">${actionHtml}</div>
       </div>
     </section>
   `.trim();

@@ -1608,7 +1608,7 @@ function renderHeroTrophyShowcase(championName = '') {
 
 function renderOverview() {
   const league = activeLeague();
-  if (!league) return `<section class="welcome-card"><div class="welcome-copy"><div class="eyebrow">EUROPEAN SUPER LEAGUE</div><h1>SUPER LEAGUE.<br>EUER SPIELFELD.</h1><p>Wählt eure 30 Vereine, draftet eure Kader im Snake Draft und startet direkt in die Saison.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="button primary" data-action="go-setup">Liga-Setup starten</button><button class="button light" data-view="transfers">TransferHub</button><button class="button light" data-view="news">NewsHub</button></div></div>${renderHeroTrophyShowcase('30 Teams · 1 Champion')}</section>`;
+  if (!league) return `<section class="welcome-card hub-ov-welcome"><div class="welcome-copy"><div class="eyebrow">EUROPEAN SUPER LEAGUE</div><h1>SUPER LEAGUE.<br>EUER SPIELFELD.</h1><p>Wählt eure 30 Vereine, draftet eure Kader im Snake Draft und startet direkt in die Saison.</p><div class="hub-ov-welcome-actions"><button class="button primary" data-action="go-setup">Liga-Setup starten</button><button class="button light" data-view="transfers">TransferHub</button><button class="button light" data-view="news">NewsHub</button></div></div>${renderHeroTrophyShowcase('30 Teams · 1 Champion')}</section>`;
 
   const realPool = getRealDraftPool();
   const targetPicks = getDraftTargetPicks(league.teams.length, realPool.length);
@@ -1638,13 +1638,13 @@ function renderOverview() {
 
   if (!draftDone) {
     const isHostUser = !isLockedOnlineMember() && canManagerAutoDraft(activeManager(), league.adminName);
-    return `${pageHeader('EUROPEAN SUPER LEAGUE', 'Snake Draft aktiv', `${league.draft.picks.length} von ${targetPicks} Spielern gewählt (${draftPct}%).`, `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="button primary" data-view="draft">Zum Snake Draft</button>${isHostUser ? '<button class="button light" data-action="auto-draft-all">Auto-Draft</button><button class="button light" data-action="reset-local">Zurücksetzen</button>' : ''}</div>`)}
-      <section class="welcome-card">
+    return `${pageHeader('EUROPEAN SUPER LEAGUE', 'Snake Draft aktiv', `${league.draft.picks.length} von ${targetPicks} Spielern gewählt (${draftPct}%).`, `<div class="hub-ov-header-actions"><button class="button primary" data-view="draft">Zum Snake Draft</button>${isHostUser ? '<button class="button light" data-action="auto-draft-all">Auto-Draft</button><button class="button light" data-action="reset-local">Zurücksetzen</button>' : ''}</div>`)}
+      <section class="welcome-card hub-ov-welcome">
         <div class="welcome-copy">
           <div class="eyebrow">${escapeHtml(league.season)} · DRAFT PHASE</div>
           <h1>${escapeHtml(league.name)}</h1>
           <p>Schließe den Snake Draft ab (${league.draft.picks.length} / ${targetPicks} Picks), um den Spielbetrieb freizuschalten.</p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <div class="hub-ov-welcome-actions">
             <button class="button primary" data-view="draft">Zum Snake Draft</button>
             ${canManagerAutoDraft(activeManager(), league.adminName) ? '<button class="button light" data-action="auto-draft-all">Auto-Draft</button>' : ''}
             <button class="button light" data-action="open-negotiations-room">Verhandlungen</button>
@@ -1654,53 +1654,72 @@ function renderOverview() {
       </section>`;
   }
 
-  // --- WIDGET 1: NEWS & SOCIAL TICKER ---
+  // --- DATA FOR OVERVIEW PIPELINE & MODULES ---
   const allNews = buildNewsFeed(league);
-  const topNews = allNews.slice(0, 4);
-  const newsItemsHtml = topNews.length ? topNews.map((post) => {
-    const isSlander = post.category === 'hatercentral' || post.type === 'defeat-slander';
-    return `
-      <article class="widget-news-item ${isSlander ? 'is-slander' : ''}" data-view="news">
-        <div class="widget-news-head">
-          <span class="widget-news-avatar">${escapeHtml(post.authorAvatar || 'CI')}</span>
-          <div class="widget-news-author">
-            <strong>${escapeHtml(post.authorName || 'Career Insider')}</strong>
-            <small>${escapeHtml(post.authorHandle || '@career_insider')}</small>
-          </div>
-          <span class="widget-news-badge ${isSlander ? 'is-flame' : ''}">${escapeHtml(post.badge || 'LIGA')}</span>
-        </div>
-        <p class="widget-news-text">${escapeHtml(post.text)}</p>
-        <div class="widget-news-footer">
-          <span class="widget-news-comments">${(post.comments?.length || 0)} Reaktionen</span>
-          <button type="button" class="widget-mini-link" data-view="news">Im NewsHub ansehen →</button>
-        </div>
-      </article>
-    `;
-  }).join('') : '<div class="widget-empty">Noch keine Liga-Meldungen vorhanden.</div>';
-
-  const newsWidgetHtml = `
-    <section class="widget-card is-news" aria-label="Widget: NewsHub">
-      <div class="widget-card-header">
-        <div class="widget-card-title">
-          <span class="widget-badge is-live">${icon('news', { size: 14 })} LIVE TICKER</span>
-          <h3>News &amp; Social Slander</h3>
-        </div>
-        <button type="button" class="widget-header-btn" data-view="news">NewsHub (${allNews.length}) →</button>
-      </div>
-      <div class="widget-card-body widget-scrollable">
-        ${newsItemsHtml}
-      </div>
-    </section>
-  `;
-
-  // --- WIDGET 2: AUFSTELLUNG DES TEAMS (4-3-3 Pitch) ---
+  const topNews = allNews.slice(0, 5);
   const teamRoster = getTeamRoster(league, managerTeam.id, state.players);
   const shirtNumbers = resolveTeamShirtNumbers(league, managerTeam.id, teamRoster);
   const squad = getTeamSquad(league, managerTeam.id);
   const startersCount = Object.values(squad.starters).filter(Boolean).length;
   const teamStrength = calculateTeamPesStrength(managerTeam.id, league, state.players);
+  const strengthVal = Math.max(0, Math.min(99, Number(teamStrength.overall || teamStrength.ovr || 80) || 80));
   const rosterById = new Map(teamRoster.map((p) => [p.id, p]));
+  const schedule = league.schedule ?? [];
+  const currentDateIso = league.currentDate || '2026-08-01';
+  const teamsById = new Map(league.teams.map((t) => [t.id, t]));
+  const upcomingFixtures = schedule
+    .filter((f) => f.date >= currentDateIso && f.status !== 'completed')
+    .slice(0, 6);
+  const standings = rankTeamsFromResults(league.teams, league.matchHistory ?? []);
+  const myStanding = standings.find((row) => row.teamId === managerTeam.id) || null;
+  const openDealsCount = (league.pendingDeals ?? []).filter((d) => d.status === 'open').length;
+  const formattedBudget = Number(managerTeam.budget ?? 150).toLocaleString('de-DE');
 
+  // --- MODULE 1: NEWS & SOCIAL TICKER ---
+  const newsItemsHtml = topNews.length ? topNews.map((post) => {
+    const isSlander = post.category === 'hatercentral' || post.type === 'defeat-slander';
+    const safeAvatar = String(post.authorAvatar || post.authorName || 'CI')
+      .replace(/[^A-Za-zÄÖÜäöüß0-9]/g, '')
+      .slice(0, 2)
+      .toUpperCase() || 'CI';
+    return `
+      <article class="hub-ov-news-row widget-news-item ${isSlander ? 'is-slander' : ''}" data-view="news">
+        <div class="hub-ov-news-head widget-news-head">
+          <span class="hub-ov-avatar widget-news-avatar">${escapeHtml(safeAvatar)}</span>
+          <div class="hub-ov-news-author widget-news-author">
+            <strong>${escapeHtml(post.authorName || 'Career Insider')}</strong>
+            <small>${escapeHtml(post.authorHandle || '@career_insider')}</small>
+          </div>
+          <span class="hub-ov-badge widget-news-badge ${isSlander ? 'is-rose is-flame' : 'is-steel'}">${escapeHtml(post.badge || 'LIGA')}</span>
+        </div>
+        <p class="hub-ov-news-text widget-news-text">${escapeHtml(post.text)}</p>
+        <div class="hub-ov-news-foot widget-news-footer">
+          <span class="widget-news-comments">${(post.comments?.length || 0)} Reaktionen</span>
+          <button type="button" class="hub-ov-link-btn widget-mini-link" data-view="news">Im NewsHub</button>
+        </div>
+      </article>
+    `;
+  }).join('') : '<div class="hub-ov-empty widget-empty">Noch keine Liga-Meldungen vorhanden.</div>';
+
+  const newsWidgetHtml = `
+    <section class="hub-ov-panel widget-card is-news" aria-label="Widget: NewsHub">
+      <header class="hub-ov-panel-head widget-card-header">
+        <div class="hub-ov-panel-title widget-card-title">
+          <span class="hub-ov-kicker">${icon('news', { size: 13 })} LIVE TICKER</span>
+          <h3>News &amp; Social Slander</h3>
+          <span class="hub-ov-count-chip">${allNews.length}</span>
+        </div>
+        <button type="button" class="hub-ov-ghost-btn widget-header-btn" data-view="news">NewsHub</button>
+      </header>
+      <div class="hub-ov-panel-body widget-card-body widget-scrollable">
+        <div class="hub-ov-list">
+          ${newsItemsHtml}
+        </div>
+      </div>
+    </section>
+  `;
+
+  // --- MODULE 2: AUFSTELLUNG DES TEAMS (4-3-3 Pitch) ---
   const pitchSlotsHtml = SQUAD_SLOTS.map((slot) => {
     const pId = squad.starters[slot.id];
     const p = pId ? rosterById.get(pId) : null;
@@ -1727,44 +1746,36 @@ function renderOverview() {
     `;
   }).join('');
 
-  const strengthVal = Math.max(0, Math.min(99, Number(teamStrength.overall || teamStrength.ovr || 80) || 80));
   const squadWidgetHtml = `
-    <section class="widget-card is-squad" aria-label="Widget: Aufstellung des Teams">
-      <div class="widget-card-header">
-        <div class="widget-card-title">
-          <span class="widget-badge is-gold">${icon('squad', { size: 14 })} STARTELF · 4-3-3</span>
+    <section class="hub-ov-panel widget-card is-squad" aria-label="Widget: Aufstellung des Teams">
+      <header class="hub-ov-panel-head widget-card-header">
+        <div class="hub-ov-panel-title widget-card-title">
+          <span class="hub-ov-kicker is-gold">${icon('squad', { size: 13 })} STARTELF · 4-3-3</span>
           <h3>Aufstellung · ${escapeHtml(managerTeam.name)}</h3>
         </div>
-        <div class="widget-header-meta">
-          <span class="widget-strength-pill" title="FIFA 16 Teamstärke: ${strengthVal}">Stärke <b>${strengthVal}</b></span>
-          <button type="button" class="widget-header-btn" data-view="squad">Squad Hub →</button>
+        <div class="hub-ov-panel-actions widget-header-meta">
+          <span class="hub-ov-rating-chip widget-strength-pill" title="FIFA 16 Teamstärke: ${strengthVal}">OVR <b>${strengthVal}</b></span>
+          <button type="button" class="hub-ov-ghost-btn widget-header-btn" data-view="squad">Squad Hub</button>
         </div>
-      </div>
-      <div class="widget-card-body widget-pitch-container">
-        <div class="widget-pitch-field">
+      </header>
+      <div class="hub-ov-panel-body widget-card-body widget-pitch-container">
+        <div class="widget-pitch-field hub-ov-pitch-field">
           <div class="pitch-line pitch-halfway"></div>
           <div class="pitch-circle"></div>
           <div class="pitch-box pitch-box-top"></div>
           <div class="pitch-box pitch-box-bottom"></div>
           ${pitchSlotsHtml}
         </div>
-        <div class="widget-pitch-footer">
-          <span>${startersCount}/11 Startplätze besetzt</span>
-          <span class="widget-sub-meta">${teamRoster.length} Spieler im Kader · ${escapeHtml(managerTeam.managerName || 'Manager')}</span>
-          <button type="button" class="widget-mini-link" data-view="squad">Taktik bearbeiten →</button>
+        <div class="hub-ov-pitch-foot widget-pitch-footer">
+          <span class="hub-ov-pitch-stat"><b>${startersCount}/11</b> Startplätze</span>
+          <span class="widget-sub-meta">${teamRoster.length} Spieler · ${escapeHtml(managerTeam.managerName || 'Manager')}</span>
+          <button type="button" class="hub-ov-link-btn widget-mini-link" data-view="squad">Taktik bearbeiten</button>
         </div>
       </div>
     </section>
   `;
 
-  // --- WIDGET 3: NÄCHSTE SPIELE (Fixtures Stream) ---
-  const schedule = league.schedule ?? [];
-  const currentDateIso = league.currentDate || '2026-08-01';
-  const teamsById = new Map(league.teams.map((t) => [t.id, t]));
-  const upcomingFixtures = schedule
-    .filter((f) => f.date >= currentDateIso && f.status !== 'completed')
-    .slice(0, 6);
-
+  // --- MODULE 3: NÄCHSTE SPIELE (Fixtures Stream) ---
   const fixtureItemsHtml = upcomingFixtures.length ? upcomingFixtures.map((f) => {
     const homeTeam = teamsById.get(f.homeId);
     const awayTeam = teamsById.get(f.awayId);
@@ -1772,43 +1783,43 @@ function renderOverview() {
     const isHumanMatch = homeTeam?.managerType === 'human' && awayTeam?.managerType === 'human';
     const isToday = f.date === currentDateIso;
     return `
-      <div class="widget-fixture-row ${isUserMatch ? 'is-user-match' : ''} ${isHumanMatch ? 'is-human-duel' : ''}">
-        <div class="widget-fixture-meta">
-          <span class="widget-fixture-round">ST ${f.round}</span>
-          <span class="widget-fixture-date ${isToday ? 'is-today' : ''}">${isToday ? 'HEUTE' : escapeHtml(f.date)}</span>
-          ${isHumanMatch ? '<span class="widget-human-tag">1v1 HOLO</span>' : ''}
+      <div class="hub-ov-fixture-row widget-fixture-row ${isUserMatch ? 'is-user-match' : ''} ${isHumanMatch ? 'is-human-duel' : ''}">
+        <div class="hub-ov-fixture-meta widget-fixture-meta">
+          <span class="hub-ov-round-chip widget-fixture-round">ST ${f.round}</span>
+          <span class="hub-ov-fixture-date widget-fixture-date ${isToday ? 'is-today' : ''}">${isToday ? 'HEUTE' : escapeHtml(f.date)}</span>
         </div>
-        <div class="widget-fixture-teams">
-          <span class="widget-fixture-team ${homeTeam?.id === managerTeam.id ? 'is-highlight' : ''}">${homeTeam ? renderClubCrest(homeTeam, { league, size: 18 }) : ''} ${escapeHtml(homeTeam?.name || f.homeId)}</span>
+        <div class="hub-ov-fixture-teams widget-fixture-teams">
+          <span class="widget-fixture-team ${homeTeam?.id === managerTeam.id ? 'is-highlight' : ''}">${homeTeam ? renderClubCrest(homeTeam, { league, size: 18 }) : ''} <span>${escapeHtml(homeTeam?.name || f.homeId)}</span></span>
           <span class="widget-fixture-vs">vs</span>
-          <span class="widget-fixture-team ${awayTeam?.id === managerTeam.id ? 'is-highlight' : ''}">${awayTeam ? renderClubCrest(awayTeam, { league, size: 18 }) : ''} ${escapeHtml(awayTeam?.name || f.awayId)}</span>
+          <span class="widget-fixture-team ${awayTeam?.id === managerTeam.id ? 'is-highlight' : ''}">${awayTeam ? renderClubCrest(awayTeam, { league, size: 18 }) : ''} <span>${escapeHtml(awayTeam?.name || f.awayId)}</span></span>
         </div>
-        <div class="widget-fixture-actions">
+        <div class="hub-ov-fixture-actions widget-fixture-actions">
           ${isHumanMatch ? `
-            <button type="button" class="widget-action-btn is-play" data-view="calendar" title="Im Kalender öffnen">KALENDER</button>
+            <button type="button" class="hub-ov-badge is-gold widget-action-btn is-play" data-view="calendar" title="Im Kalender öffnen">1v1 · KALENDER</button>
           ` : `
-            <span class="widget-sim-badge">CPU</span>
+            <span class="hub-ov-badge is-steel widget-sim-badge">CPU</span>
           `}
         </div>
       </div>
     `;
-  }).join('') : '<div class="widget-empty">Alle regulären Saisonspiele abgeschlossen!</div>';
+  }).join('') : '<div class="hub-ov-empty widget-empty">Alle regulären Saisonspiele abgeschlossen!</div>';
 
   const fixturesWidgetHtml = `
-    <section class="widget-card is-fixtures" aria-label="Widget: Nächste Spiele">
-      <div class="widget-card-header">
-        <div class="widget-card-title">
-          <span class="widget-badge is-blue">${icon('calendar', { size: 14 })} SPIELPLAN</span>
+    <section class="hub-ov-panel widget-card is-fixtures" aria-label="Widget: Nächste Spiele">
+      <header class="hub-ov-panel-head widget-card-header">
+        <div class="hub-ov-panel-title widget-card-title">
+          <span class="hub-ov-kicker is-steel">${icon('calendar', { size: 13 })} SPIELPLAN</span>
           <h3>Nächste Spiele</h3>
+          <span class="hub-ov-count-chip">${upcomingFixtures.length}</span>
         </div>
-        <div class="widget-header-actions">
-          ${isHost && !isMultiManagerLeague ? '<button type="button" class="widget-header-action-btn" data-action="step-matchday" title="Simuliert zum nächsten Spieltag">Nächster Spieltag →</button>' : ''}
-          ${isSyncAdmin && isMultiManagerLeague ? `<button type="button" class="widget-header-action-btn is-h2h-skip" data-action="admin-force-next-human-matchday" title="${escapeHtml(h2hSkipTitle)}"${canSkipToH2H ? '' : ' disabled'}>${h2hAlreadyToday ? 'Heute 1v1-Spieltag' : 'Zum 1v1-Spieltag'}</button>` : ''}
-          <button type="button" class="widget-header-btn" data-view="calendar">Kalender →</button>
+        <div class="hub-ov-panel-actions widget-header-actions">
+          ${isHost && !isMultiManagerLeague ? '<button type="button" class="hub-ov-action-chip widget-header-action-btn" data-action="step-matchday" title="Simuliert zum nächsten Spieltag">Nächster Spieltag</button>' : ''}
+          ${isSyncAdmin && isMultiManagerLeague ? `<button type="button" class="hub-ov-action-chip widget-header-action-btn is-h2h-skip" data-action="admin-force-next-human-matchday" title="${escapeHtml(h2hSkipTitle)}"${canSkipToH2H ? '' : ' disabled'}>${h2hAlreadyToday ? 'Heute 1v1-Spieltag' : 'Zum 1v1-Spieltag'}</button>` : ''}
+          <button type="button" class="hub-ov-ghost-btn widget-header-btn" data-view="calendar">Kalender</button>
         </div>
-      </div>
-      <div class="widget-card-body widget-scrollable">
-        <div class="widget-fixtures-list">
+      </header>
+      <div class="hub-ov-panel-body widget-card-body widget-scrollable">
+        <div class="hub-ov-list widget-fixtures-list">
           ${fixtureItemsHtml}
         </div>
       </div>
@@ -1817,9 +1828,8 @@ function renderOverview() {
 
   const matchdayWidgetHtml = renderMatchdayCard(league, managerTeam.id);
 
-  // --- WIDGET 4: LIGATABELLE (Condensed Standings) ---
-  const standings = rankTeamsFromResults(league.teams, league.matchHistory ?? []);
-  const condensedStandings = standings.slice(0, 24); // Top 24 (Plätze 1–8 Achtelfinale, 9–24 Play-offs)
+  // --- MODULE 4: LIGATABELLE (Condensed Standings) ---
+  const condensedStandings = standings.slice(0, 24);
   const standingsRowsHtml = condensedStandings.map((row) => {
     const isMyTeam = row.teamId === managerTeam.id;
     const isKnockoutZone = row.rank <= 8;
@@ -1827,11 +1837,11 @@ function renderOverview() {
     const diff = row.goalsFor - row.goalsAgainst;
     const diffLabel = diff > 0 ? `+${diff}` : `${diff}`;
     return `
-      <tr class="widget-table-row ${isMyTeam ? 'is-active-team' : ''} ${isKnockoutZone ? 'is-knockout-zone' : isPlayoffZone ? 'is-playoff-zone' : ''}">
+      <tr class="hub-ov-table-row widget-table-row ${isMyTeam ? 'is-active-team' : ''} ${isKnockoutZone ? 'is-knockout-zone' : isPlayoffZone ? 'is-playoff-zone' : ''}">
         <td class="col-rank"><b>${row.rank}</b></td>
         <td class="col-team">
           <button type="button" class="table-team-link widget-table-team-name" data-action="open-club-page" data-team-id="${escapeHtml(row.teamId)}" title="${escapeHtml(row.teamName)} Vereinspage öffnen">${renderClubCrest({ id: row.teamId, name: row.teamName }, { league, size: 18 })} <span>${escapeHtml(row.teamName)}</span></button>
-          ${isMyTeam ? '<span class="widget-my-pill">DEIN TEAM</span>' : ''}
+          ${isMyTeam ? '<span class="hub-ov-my-pill widget-my-pill">DEIN TEAM</span>' : ''}
         </td>
         <td class="col-played">${row.played}</td>
         <td class="col-diff">${diffLabel}</td>
@@ -1841,20 +1851,20 @@ function renderOverview() {
   }).join('');
 
   const tableWidgetHtml = `
-    <section class="widget-card is-table" aria-label="Widget: Ligatabelle">
-      <div class="widget-card-header">
-        <div class="widget-card-title">
-          <span class="widget-badge is-emerald">${icon('table', { size: 14 })} TABELLE</span>
+    <section class="hub-ov-panel widget-card is-table" aria-label="Widget: Ligatabelle">
+      <header class="hub-ov-panel-head widget-card-header">
+        <div class="hub-ov-panel-title widget-card-title">
+          <span class="hub-ov-kicker is-emerald">${icon('table', { size: 13 })} TABELLE</span>
           <h3>Ligatabelle · Top 24</h3>
         </div>
-        <button type="button" class="widget-header-btn" data-view="table">Volle Tabelle (30) →</button>
-      </div>
-      <div class="widget-card-body widget-scrollable">
-        <div class="widget-table-legend">
-          <span class="leg-item is-knockout">● Plätze 1–8: Direkt Achtelfinale</span>
-          <span class="leg-item is-playoff">● Plätze 9–24: K.-o.-Play-offs</span>
+        <button type="button" class="hub-ov-ghost-btn widget-header-btn" data-view="table">Volle Tabelle (30)</button>
+      </header>
+      <div class="hub-ov-panel-body widget-card-body widget-scrollable">
+        <div class="hub-ov-table-legend widget-table-legend">
+          <span class="leg-item is-knockout"><i class="hub-ov-zone-dot is-emerald" aria-hidden="true"></i> Plätze 1–8: Achtelfinale</span>
+          <span class="leg-item is-playoff"><i class="hub-ov-zone-dot is-steel" aria-hidden="true"></i> Plätze 9–24: Play-offs</span>
         </div>
-        <table class="widget-mini-table">
+        <table class="hub-ov-mini-table widget-mini-table">
           <thead>
             <tr>
               <th>#</th>
@@ -1874,31 +1884,70 @@ function renderOverview() {
 
   const compactMatchdayHtml = matchdayWidgetHtml.replace(
     '<section class="widget-card is-matchday',
-    '<section style="min-height:0;" class="widget-card is-matchday',
+    '<section style="min-height:0;" class="widget-card is-matchday hub-ov-matchday-inner',
   );
   const cohesionStripHtml = renderTeamMoraleCohesionBadge(league, managerTeam.id);
 
   return `
-    ${pageHeader(
-      'EUROPEAN SUPER LEAGUE',
-      escapeHtml(managerTeam.name),
-      `${escapeHtml(managerTeam.managerName || 'Manager')} · ${escapeHtml(currentDateIso)}`,
-      `<div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="button primary small" data-view="calendar">MATCHDAY</button>
-        ${isHost && !isMultiManagerLeague ? '<button class="button light small" data-action="step-matchday">Nächster Spieltag</button>' : ''}
-        ${isSyncAdmin && isMultiManagerLeague ? `<button type="button" class="button light small mp-overview-h2h-btn" data-action="admin-force-next-human-matchday" title="${escapeHtml(h2hSkipTitle)}"${canSkipToH2H ? '' : ' disabled'}>${icon('matches', { size: 13 })} <span>${h2hAlreadyToday ? 'Heute 1v1-Spieltag' : 'Bis zum nächsten 1v1-Spieltag'}${h2hSubtitle ? ` \u00B7 ${escapeHtml(h2hSubtitle)}` : ''}</span></button>` : ''}
-        <button class="button light small" data-view="news">NewsHub</button>
-        <button class="button light small" data-action="open-negotiations-room">Verhandlungen</button>
-      </div>`
-    )}
-    ${cohesionStripHtml}
-    <div class="dashboard-widgets-grid magic-bento sl-overview-bento" data-magic-bento="1" data-spotlight-radius="320">
-      <div class="magic-bento__cell sl-overview-matchday-cell" style="grid-column:1 / -1;"><div class="magic-bento__card sl-overview-bento-card" style="min-height:0;"><span class="magic-bento__light" aria-hidden="true"></span><div class="magic-bento__content">${compactMatchdayHtml}</div><span class="magic-bento__rim" aria-hidden="true"></span><span class="magic-bento__border" aria-hidden="true"></span></div></div>
-      <div class="magic-bento__cell"><div class="magic-bento__card sl-overview-bento-card"><span class="magic-bento__light" aria-hidden="true"></span><div class="magic-bento__content">${newsWidgetHtml}</div><span class="magic-bento__rim" aria-hidden="true"></span><span class="magic-bento__border" aria-hidden="true"></span></div></div>
-      <div class="magic-bento__cell"><div class="magic-bento__card sl-overview-bento-card"><span class="magic-bento__light" aria-hidden="true"></span><div class="magic-bento__content">${squadWidgetHtml}</div><span class="magic-bento__rim" aria-hidden="true"></span><span class="magic-bento__border" aria-hidden="true"></span></div></div>
-      <div class="magic-bento__cell"><div class="magic-bento__card sl-overview-bento-card"><span class="magic-bento__light" aria-hidden="true"></span><div class="magic-bento__content">${fixturesWidgetHtml}</div><span class="magic-bento__rim" aria-hidden="true"></span><span class="magic-bento__border" aria-hidden="true"></span></div></div>
-      <div class="magic-bento__cell"><div class="magic-bento__card sl-overview-bento-card"><span class="magic-bento__light" aria-hidden="true"></span><div class="magic-bento__content">${tableWidgetHtml}</div><span class="magic-bento__rim" aria-hidden="true"></span><span class="magic-bento__border" aria-hidden="true"></span></div></div>
-    </div>
+    <section class="hub-ov-page" aria-label="Dashboard Übersicht">
+      <header class="hub-ov-header">
+        <div class="hub-ov-header-left">
+          <div class="hub-ov-crest">${renderClubCrest(managerTeam, { league, size: 36 })}</div>
+          <div class="hub-ov-title-group">
+            <div class="hub-ov-title-row">
+              <h1>${escapeHtml(managerTeam.name)}</h1>
+              <span class="hub-ov-context-pill">${escapeHtml(league.season || '2026/27')} · ${escapeHtml(currentDateIso)}</span>
+            </div>
+            <p class="hub-ov-subtitle">European Super League · ${escapeHtml(managerTeam.managerName || 'Manager')}</p>
+          </div>
+        </div>
+        <div class="hub-ov-header-right">
+          <div class="hub-ov-header-actions">
+            <button class="button primary small" data-view="calendar">MATCHDAY</button>
+            ${isHost && !isMultiManagerLeague ? '<button class="button light small" data-action="step-matchday">Nächster Spieltag</button>' : ''}
+            ${isSyncAdmin && isMultiManagerLeague ? `<button type="button" class="button light small mp-overview-h2h-btn" data-action="admin-force-next-human-matchday" title="${escapeHtml(h2hSkipTitle)}"${canSkipToH2H ? '' : ' disabled'}>${icon('matches', { size: 13 })} <span>${h2hAlreadyToday ? 'Heute 1v1-Spieltag' : 'Bis zum nächsten 1v1-Spieltag'}${h2hSubtitle ? ` \u00B7 ${escapeHtml(h2hSubtitle)}` : ''}</span></button>` : ''}
+            <button class="button light small" data-view="news">NewsHub <span class="hub-ov-btn-count">${allNews.length}</span></button>
+            <button class="button light small" data-action="open-negotiations-room">Verhandlungen</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="hub-ov-kpi-strip" role="region" aria-label="Vereins-Kennzahlen">
+        <button type="button" class="hub-ov-kpi-cell" data-view="table">
+          <span class="hub-ov-kpi-label">Tabellenplatz</span>
+          <strong class="hub-ov-kpi-num">${myStanding ? `#${myStanding.rank}` : '—'}</strong>
+          <span class="hub-ov-kpi-meta">${myStanding ? `${myStanding.points} Pkt · ${myStanding.played} Sp` : 'Saisonstart'}</span>
+        </button>
+        <button type="button" class="hub-ov-kpi-cell" data-view="squad">
+          <span class="hub-ov-kpi-label">Teamstärke</span>
+          <strong class="hub-ov-kpi-num">${strengthVal}</strong>
+          <span class="hub-ov-kpi-meta">${startersCount}/11 Startelf · ${teamRoster.length} Kader</span>
+        </button>
+        <button type="button" class="hub-ov-kpi-cell" data-view="finances">
+          <span class="hub-ov-kpi-label">Transferbudget</span>
+          <strong class="hub-ov-kpi-num">${formattedBudget} <small>Mio. €</small></strong>
+          <span class="hub-ov-kpi-meta">${openDealsCount} offene Deals</span>
+        </button>
+        <button type="button" class="hub-ov-kpi-cell" data-view="news">
+          <span class="hub-ov-kpi-label">Liga-Puls</span>
+          <strong class="hub-ov-kpi-num">${allNews.length}</strong>
+          <span class="hub-ov-kpi-meta">Aktuelle Meldungen</span>
+        </button>
+      </div>
+
+      ${cohesionStripHtml ? `<div class="hub-ov-cohesion-wrap">${cohesionStripHtml}</div>` : ''}
+
+      <div class="hub-ov-matchday-strip">
+        ${compactMatchdayHtml}
+      </div>
+
+      <div class="hub-ov-grid dashboard-widgets-grid">
+        ${squadWidgetHtml}
+        ${tableWidgetHtml}
+        ${fixturesWidgetHtml}
+        ${newsWidgetHtml}
+      </div>
+    </section>
   `;
 }
 

@@ -152,17 +152,18 @@ export function renderClubPageView({
     <span class="form-pill is-${res.toLowerCase()}">${res}</span>
   `).join('') || '<span class="draft-sub">—</span>';
 
-  // Navigation Tabs
+  // Navigation Tabs with crisp numeric count pills
   const tabs = [
-    { id: 'overview', label: 'Übersicht & Bilanz' },
-    { id: 'roster', label: `Kader & Spieler (${roster.length})` },
-    { id: 'lineup', label: 'Startelf & Taktik (4-3-3)' },
-    { id: 'matches', label: `Spielplan & Resultate (${clubFixtures.length})` },
+    { id: 'overview', label: 'Übersicht & Bilanz', count: null },
+    { id: 'roster', label: 'Kader & Spieler', count: roster.length },
+    { id: 'lineup', label: `Startelf & Taktik (${squad.formation || '4-3-3'})`, count: null },
+    { id: 'matches', label: 'Spielplan & Resultate', count: clubFixtures.length },
   ];
 
   const tabButtonsHtml = tabs.map((t) => `
-    <button type="button" class="club-nav-tab ${activeTab === t.id ? 'is-active' : ''}" data-action="set-club-page-tab" data-tab="${t.id}">
-      ${escapeHtml(t.label)}
+    <button type="button" class="club-nav-tab ${activeTab === t.id ? 'is-active' : ''}" data-action="set-club-page-tab" data-tab="${t.id}" role="tab" aria-selected="${activeTab === t.id ? 'true' : 'false'}">
+      <span>${escapeHtml(t.label)}</span>
+      ${t.count !== null ? `<span class="club-tab-count">${t.count}</span>` : ''}
     </button>
   `).join('');
 
@@ -241,7 +242,7 @@ export function renderClubPageView({
               <strong class="club-match-duel-line">
                 ${renderClubCrest(homeClub, { league, size: 20 })}
                 <span>${escapeHtml(homeClub.name)}</span>
-                <span>${f.homeScore} : ${f.awayScore}</span>
+                <span class="club-match-score-inline">${f.homeScore} : ${f.awayScore}</span>
                 <span>${escapeHtml(awayClub.name)}</span>
                 ${renderClubCrest(awayClub, { league, size: 20 })}
               </strong>
@@ -257,21 +258,24 @@ export function renderClubPageView({
 
     tabContentHtml = `
       <div class="club-overview-grid">
-        <section class="panel club-stars-showcase">
-          <div class="panel-header">
+        <section class="panel club-t-surface club-stars-showcase">
+          <div class="panel-header club-t-panel-head">
             <div>
               <h3>Vereins-Superstars &amp; Collector Cards</h3>
               <small>Top-Spieler von ${escapeHtml(team.name)} · 90+ OVR mit prismatischem Holo-Effekt</small>
             </div>
-            <span>SAISON ${escapeHtml(seasonLabel)}</span>
+            <span class="club-t-meta-pill">SAISON ${escapeHtml(seasonLabel)}</span>
           </div>
           <div class="sd-collector-grid is-club-stars">
             ${starCardsHtml}
           </div>
         </section>
 
-        <section class="panel club-metrics-panel">
-          <div class="panel-header"><h3>Saison-Kennzahlen</h3><span>LIGAPHASE</span></div>
+        <section class="panel club-t-surface club-metrics-panel">
+          <div class="panel-header club-t-panel-head">
+            <h3>Saison-Kennzahlen</h3>
+            <span class="club-t-meta-pill">LIGAPHASE</span>
+          </div>
           <div class="club-stat-cards-grid">
             <div class="club-stat-card" data-rb-spotlight>
               <span class="card-label">TABELLENPLATZ</span>
@@ -295,20 +299,26 @@ export function renderClubPageView({
             </div>
           </div>
           <div class="club-form-row">
-            <span class="card-label">AKTUELLE FORM:</span>
+            <span class="card-label">AKTUELLE FORM</span>
             <div class="club-form-pills">${formBadgesHtml}</div>
           </div>
         </section>
 
-        <section class="panel club-scorers-panel">
-          <div class="panel-header"><h3>Vereins-Toptorjäger</h3><span>SAISON ${escapeHtml(seasonLabel)}</span></div>
+        <section class="panel club-t-surface club-scorers-panel">
+          <div class="panel-header club-t-panel-head">
+            <h3>Vereins-Toptorjäger</h3>
+            <span class="club-t-meta-pill">${clubScorers.length} Schützen</span>
+          </div>
           <div class="club-scorers-list">
             ${scorersListHtml}
           </div>
         </section>
 
-        <section class="panel club-recent-matches-panel is-full-span">
-          <div class="panel-header"><h3>Letzte Spielergebnisse</h3><span>MIT DETAILLIERTEN STATS</span></div>
+        <section class="panel club-t-surface club-recent-matches-panel is-full-span">
+          <div class="panel-header club-t-panel-head">
+            <h3>Letzte Spielergebnisse</h3>
+            <span class="club-t-meta-pill">${recentMatches.length} Partien</span>
+          </div>
           <div class="club-matches-list">
             ${recentMatchesHtml}
           </div>
@@ -390,24 +400,26 @@ export function renderClubPageView({
     }).join('');
 
     tabContentHtml = `
-      <section class="panel club-roster-panel is-deck">
-        <div class="panel-header">
+      <section class="panel club-t-surface club-roster-panel is-deck">
+        <div class="panel-header club-t-panel-head">
           <div>
             <h3>Kader Collector-Deck (${roster.length} Spieler)</h3>
             <small>Kaderwert: ${formatEur(totalMarketValue)} · Ø OVR: ${escapeHtml(displayedAvgOvr)} · ${revealedHoloCount}x 90+ Holo Icons${enforceRivalFog ? ' (Scouting-Nebel aktiv)' : ''}</small>
           </div>
+          <span class="club-t-meta-pill">${roster.length} Profis</span>
         </div>
         <div class="sd-collector-grid is-club-roster-deck">
           ${collectorRosterHtml}
         </div>
       </section>
 
-      <section class="panel club-roster-panel">
-        <div class="panel-header">
+      <section class="panel club-t-surface club-roster-panel">
+        <div class="panel-header club-t-panel-head">
           <div>
             <h3>Kaderübersicht &amp; Saison-Telemetrie (${roster.length} Spieler)</h3>
             <small>Alle Einsätze, Tore, Vorlagen, Durchschnittsnoten &amp; Marktwerte</small>
           </div>
+          <span class="club-t-meta-pill">${formatEur(totalMarketValue)}</span>
         </div>
         <div class="table-scroll">
           <table class="player-table club-roster-table">
@@ -453,12 +465,13 @@ export function renderClubPageView({
     }).join('');
 
     tabContentHtml = `
-      <section class="panel club-lineup-panel">
-        <div class="panel-header">
+      <section class="panel club-t-surface club-lineup-panel">
+        <div class="panel-header club-t-panel-head">
           <div>
             <h3>Startelf &amp; Taktische Ausrichtung</h3>
             <small>Formation: ${escapeHtml(squad.formation || '4-3-3')} · Stil: ${escapeHtml(squad.tacticalPreset || 'Gegenpressing')}</small>
           </div>
+          <span class="club-t-meta-pill">${escapeHtml(squad.formation || '4-3-3')}</span>
         </div>
         <div class="squad-layout">
           <div class="squad-pitch-panel">
@@ -478,10 +491,10 @@ export function renderClubPageView({
               </div>
             </header>
             <div class="club-tactic-info-card">
-              <div class="info-row"><span>Taktik-Stil:</span><strong>${escapeHtml(squad.tacticalPreset || 'Ballbesitz-Dominanz')}</strong></div>
-              <div class="info-row"><span>Formation:</span><strong>${escapeHtml(squad.formation || '4-3-3')}</strong></div>
-              <div class="info-row"><span>Kaderstärke:</span><strong>${escapeHtml(displayedAvgOvr)} OVR</strong></div>
-              <div class="info-row"><span>Heimvorteil:</span><strong>Aktiv (+0.22)</strong></div>
+              <div class="info-row"><span>Taktik-Stil</span><strong>${escapeHtml(squad.tacticalPreset || 'Ballbesitz-Dominanz')}</strong></div>
+              <div class="info-row"><span>Formation</span><strong>${escapeHtml(squad.formation || '4-3-3')}</strong></div>
+              <div class="info-row"><span>Kaderstärke</span><strong>${escapeHtml(displayedAvgOvr)} OVR</strong></div>
+              <div class="info-row"><span>Heimvorteil</span><strong>Aktiv (+0.22)</strong></div>
             </div>
           </aside>
         </div>
@@ -526,7 +539,7 @@ export function renderClubPageView({
           <div class="club-fixture-duel">
             ${renderClubCrest(homeClub, { league, size: 20 })}
             <strong>${escapeHtml(homeClub.name)}</strong>
-            <span>vs</span>
+            <span class="club-fixture-vs">vs</span>
             <strong>${escapeHtml(awayClub.name)}</strong>
             ${renderClubCrest(awayClub, { league, size: 20 })}
           </div>
@@ -539,11 +552,15 @@ export function renderClubPageView({
     }).join('');
 
     tabContentHtml = `
-      <section class="panel club-fixtures-panel">
-        <div class="panel-header">
+      <section class="panel club-t-surface club-fixtures-panel">
+        <div class="panel-header club-t-panel-head">
           <div>
             <h3>Saisonspielplan (58 Spieltage)</h3>
             <small>${completedFixtures.length} abgeschlossen · ${upcomingFixtures.length} verbleibend</small>
+          </div>
+          <div class="club-t-count-group">
+            <span class="club-t-meta-pill is-emerald">${completedFixtures.length} gespielt</span>
+            <span class="club-t-meta-pill">${upcomingFixtures.length} offen</span>
           </div>
         </div>
         <div class="club-fixtures-list">
@@ -554,8 +571,8 @@ export function renderClubPageView({
   }
 
   return `
-    <div class="club-profile-page">
-      <!-- Breadcrumb Bar -->
+    <div class="club-profile-page is-talent-ui">
+      <!-- Single-Line Action & Context Bar -->
       <nav class="club-breadcrumb-bar" aria-label="Vereinsnavigation">
         <button type="button" class="button light small" data-action="back-from-club-page">
           ${icon('back', { size: 14 })} <span>Zurück zur Ligatabelle</span>
@@ -568,7 +585,7 @@ export function renderClubPageView({
         </div>
       </nav>
 
-      <!-- Club Hero Header -->
+      <!-- Focal Club Hero Header -->
       <header class="club-hero-card">
         <div class="club-hero-crest">
           ${renderClubCrest(team, { league, size: 64, className: 'club-hero-crest-badge', alt: `${team.name} Wappen` })}
@@ -594,15 +611,15 @@ export function renderClubPageView({
             ` : ''}
           </div>
           <div class="club-hero-sub-row">
-            <span>Platz <strong>#${standingRow.rank}</strong> in der Ligatabelle</span>
-            <span>·</span>
-            <span><strong>${standingRow.points}</strong> Punkte</span>
-            <span>·</span>
-            <span>Kaderwert: <strong>${formatEur(totalMarketValue)}</strong></span>
-            <span>·</span>
-            <span>Budget: <strong>${formatEur(finance.transferBudget)}</strong></span>
-            <span>·</span>
-            <span>Kader: <strong>${roster.length}</strong> Spieler</span>
+            <span class="club-hero-metric">Platz <strong>#${standingRow.rank}</strong></span>
+            <span class="club-hero-sep" aria-hidden="true">·</span>
+            <span class="club-hero-metric"><strong>${standingRow.points}</strong> Punkte</span>
+            <span class="club-hero-sep" aria-hidden="true">·</span>
+            <span class="club-hero-metric">Kaderwert <strong>${formatEur(totalMarketValue)}</strong></span>
+            <span class="club-hero-sep" aria-hidden="true">·</span>
+            <span class="club-hero-metric">Budget <strong>${formatEur(finance.transferBudget)}</strong></span>
+            <span class="club-hero-sep" aria-hidden="true">·</span>
+            <span class="club-hero-metric">Kader <strong>${roster.length}</strong> Spieler</span>
           </div>
         </div>
       </header>
@@ -612,9 +629,11 @@ export function renderClubPageView({
         const isHumanRival = team.managerType === 'human';
         const pricePct = Math.round((rel.priceMod - 1) * 100);
         const priceHint = pricePct === 0 ? 'Neutral (0%)' : (pricePct > 0 ? `+${pricePct}% Aufschlag` : `${pricePct}% Rabatt`);
+        const priceTone = pricePct < 0 ? 'is-emerald' : pricePct > 0 ? 'is-rose' : 'is-neutral';
         const patienceHint = rel.patienceMod > 0 ? `+${rel.patienceMod} Runde` : rel.patienceMod < 0 ? `${rel.patienceMod} Runde` : '0 (Standard)';
+        const patienceTone = rel.patienceMod > 0 ? 'is-emerald' : rel.patienceMod < 0 ? 'is-rose' : 'is-neutral';
         const f2fUnlocked = isHumanRival || rel.score >= FACE_TO_FACE_THRESHOLD;
-        const pctToF2F = Math.min(100, Math.round((rel.score / FACE_TO_FACE_THRESHOLD) * 100));
+        const scorePct = Math.max(0, Math.min(100, Number(rel.score) || 0));
         const missingPts = Math.max(0, FACE_TO_FACE_THRESHOLD - rel.score);
         const recentEvents = (rel.history || []).slice(-3).reverse();
         const tierSlug = rel.tier === 'Ausgezeichnet'
@@ -627,13 +646,13 @@ export function renderClubPageView({
                 ? 'hostile'
                 : 'neutral';
         return `
-          <section class="panel club-relationship-panel is-tier-${tierSlug}" data-rb-spotlight data-testid="club-relationship-panel">
+          <section class="panel club-t-surface club-relationship-panel is-tier-${tierSlug}" data-rb-spotlight data-testid="club-relationship-panel">
             <div class="club-rel-head">
               <div class="club-rel-title-group">
                 <span class="club-rel-eyebrow">VEREINSBEZIEHUNG &amp; VERHANDLUNGSDRAHT</span>
                 <div class="club-rel-tier-row">
                   <strong>${escapeHtml(rel.tier)}</strong>
-                  <span class="club-rel-score-badge">${rel.score} / 100</span>
+                  <span class="club-rel-score-badge is-tier-${tierSlug}">${rel.score} / 100</span>
                   <span class="club-rel-f2f-chip ${f2fUnlocked ? 'is-unlocked' : 'is-locked'}">
                     ${isHumanRival ? 'Face-to-Face (H2H) aktiv' : f2fUnlocked ? `Face-to-Face freigeschaltet (>= ${FACE_TO_FACE_THRESHOLD})` : `Face-to-Face ab ${FACE_TO_FACE_THRESHOLD} (noch +${missingPts})`}
                   </span>
@@ -656,16 +675,20 @@ export function renderClubPageView({
             <div class="club-rel-metrics-row">
               <div class="club-rel-mod-item">
                 <span>Ablöse-Modifikator</span>
-                <strong>${escapeHtml(priceHint)}</strong>
+                <strong class="${priceTone}">${escapeHtml(priceHint)}</strong>
               </div>
               <div class="club-rel-mod-item">
                 <span>Verhandlungsgeduld</span>
-                <strong>${escapeHtml(patienceHint)}</strong>
+                <strong class="${patienceTone}">${escapeHtml(patienceHint)}</strong>
               </div>
               <div class="club-rel-mod-item is-progress">
-                <span>Fortschritt zu Face-to-Face (${rel.score}/${FACE_TO_FACE_THRESHOLD})</span>
-                <div class="club-rel-progress-track">
-                  <div class="club-rel-progress-fill ${f2fUnlocked ? 'is-unlocked' : ''}" style="width:${isHumanRival ? 100 : pctToF2F}%"></div>
+                <div class="club-rel-meter-head">
+                  <span>Fortschritt zu Face-to-Face (${rel.score}/${FACE_TO_FACE_THRESHOLD})</span>
+                  <small class="club-rel-meter-pct">${isHumanRival ? '100%' : `${scorePct}%`}</small>
+                </div>
+                <div class="club-rel-progress-track" role="progressbar" aria-valuenow="${scorePct}" aria-valuemin="0" aria-valuemax="100" aria-label="Vereinsbeziehung">
+                  <div class="club-rel-progress-fill ${f2fUnlocked ? 'is-unlocked' : ''} is-tier-${tierSlug}" style="width:${isHumanRival ? 100 : scorePct}%"></div>
+                  <span class="club-rel-threshold-tick" style="left:${FACE_TO_FACE_THRESHOLD}%;" title="Face-to-Face Schwelle (${FACE_TO_FACE_THRESHOLD})" aria-hidden="true"></span>
                 </div>
               </div>
             </div>
@@ -674,7 +697,7 @@ export function renderClubPageView({
                 ${recentEvents.map((ev) => `
                   <div class="club-rel-event-row">
                     <span>${escapeHtml(ev.reason || 'Beziehungs-Update')}</span>
-                    <strong class="${ev.delta >= 0 ? 'is-pos' : 'is-neg'}">${ev.delta >= 0 ? `+${ev.delta}` : ev.delta}</strong>
+                    <strong class="club-rel-delta-pill ${ev.delta >= 0 ? 'is-pos' : 'is-neg'}">${ev.delta >= 0 ? `+${ev.delta}` : ev.delta}</strong>
                   </div>
                 `).join('')}
               </div>
@@ -796,7 +819,7 @@ export function renderMatchReportModal(league, fixtureId, { activeManagerTeamId 
 
   return `
     <div class="modal-backdrop is-open" role="dialog" aria-modal="true" aria-labelledby="match-report-heading">
-      <div class="modal-card match-report-modal">
+      <div class="modal-card match-report-modal is-talent-ui">
         <header class="match-report-header">
           <div class="report-kicker">
             <span id="match-report-heading">SPIELTAG ${fixture.round || '—'} · ${escapeHtml(fixture.date || '')} · MATCH TELEMETRY</span>
@@ -931,4 +954,3 @@ function renderStatBar(label, homeVal, awayVal, homePct, awayPct) {
     </div>
   `;
 }
-

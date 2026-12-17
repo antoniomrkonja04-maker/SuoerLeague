@@ -660,7 +660,7 @@ export function renderAdminForceModal(league, { open = false, isSimulating = fal
       aria-labelledby="admin-force-modal-title"
       data-fixed-overlay="true"
     >
-      <section class="mp-modal-card" role="document">
+      <section class="mp-modal-card bee-modal-shell" role="document">
         <header class="mp-modal-head">
           <div class="mp-modal-title-wrap">
             <span class="mp-modal-zap-badge" aria-hidden="true">${icon('zap', { size: 18 })}</span>
@@ -1656,22 +1656,33 @@ export function renderFmInboxView({
     `;
   }
 
+  const totalUnread = tabCounts.ALL?.unread || 0;
+  const queuedCount = getQueuedActions(league, managerId).length;
+
   return `
-    <section class="mp-inbox-page" data-testid="fm-inbox-view" data-active-tab="${escapeHtml(normalizedTab)}">
-      <header class="mp-inbox-header">
-        <div class="mp-inbox-header-copy">
-          <span class="mp-inbox-eyebrow">MULTIPLAYER POSTFACH · TAG ${dayNumber} · ${escapeHtml(currentDateDe)}</span>
-          <h1>Postfach · ${escapeHtml(myTeam?.name || 'Verein')}</h1>
+    <section class="mp-inbox-page bee-inbox-view" data-testid="fm-inbox-view" data-active-tab="${escapeHtml(normalizedTab)}">
+      <header class="mp-inbox-header bee-page-header">
+        <div class="mp-inbox-header-copy bee-header-left">
+          <div class="bee-header-title-row">
+            <h1>Postfach · ${escapeHtml(myTeam?.name || 'Verein')}</h1>
+            <span class="bee-context-pill">Tag ${dayNumber} · ${escapeHtml(currentDateDe)}</span>
+          </div>
+          <span class="mp-inbox-eyebrow">MULTIPLAYER POSTFACH · TAGES-SYNC &amp; ENTSCHEIDUNGEN</span>
         </div>
-        <div class="mp-inbox-header-actions">
-          <button type="button" class="mp-header-nav-btn" data-view="transfers">
-            ${icon('transfers', { size: 14 })}
-            <span>TransferHub</span>
-          </button>
-          <button type="button" class="mp-header-nav-btn" data-view="finances">
-            ${icon('deals', { size: 14 })}
-            <span>Finanzen &amp; Gehalt</span>
-          </button>
+        <div class="mp-inbox-header-actions bee-header-right">
+          <span class="bee-health-chip${totalUnread > 0 ? ' is-gold' : ''}">
+            <strong>${totalUnread}</strong> ungelesen · <strong>${queuedCount}</strong> vorgemerkt
+          </span>
+          <div class="bee-segmented-nav" role="group" aria-label="Schnellnavigation">
+            <button type="button" class="mp-header-nav-btn" data-view="transfers">
+              ${icon('transfers', { size: 14 })}
+              <span>TransferHub</span>
+            </button>
+            <button type="button" class="mp-header-nav-btn" data-view="finances">
+              ${icon('deals', { size: 14 })}
+              <span>Finanzen &amp; Gehalt</span>
+            </button>
+          </div>
         </div>
       </header>
 

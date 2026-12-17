@@ -12,6 +12,33 @@ import {
 
 const COHESION_RING_RADIUS = 48;
 const COHESION_RING_CIRCUMFERENCE = Number((2 * Math.PI * COHESION_RING_RADIUS).toFixed(2));
+let activeDynamicsTierFilter = 'all';
+
+if (typeof document !== 'undefined' && !document.__slDynamicsFilterBound) {
+  document.__slDynamicsFilterBound = true;
+  document.addEventListener('click', (event) => {
+    const tierBtn = event.target?.closest?.('[data-dyn-tier-filter]');
+    if (!tierBtn) return;
+    event.preventDefault();
+    const nextTier = tierBtn.getAttribute('data-dyn-tier-filter') || 'all';
+    activeDynamicsTierFilter = nextTier;
+    const board = tierBtn.closest('[data-testid="social-hierarchy-board"]');
+    if (!board) return;
+    board.querySelectorAll('[data-dyn-tier-filter]').forEach((btn) => {
+      const isActive = (btn.getAttribute('data-dyn-tier-filter') || 'all') === nextTier;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+    const grid = board.querySelector('.dynamics-hierarchy-grid');
+    if (grid) {
+      grid.classList.toggle('is-single-tier', nextTier !== 'all');
+    }
+    board.querySelectorAll('[data-social-tier]').forEach((col) => {
+      const tier = col.getAttribute('data-social-tier');
+      col.hidden = nextTier !== 'all' && tier !== nextTier;
+    });
+  });
+}
 
 const escapeHtml = (value = '') =>
   String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -152,70 +179,63 @@ function renderSocialPlayerCard(player, social, morale, dynamics, injury, teamId
 
   const languageHtml = hasBarrier
     ? `
-      <div class="dynamics-lang-block">
-        <div class="dynamics-lang-row">
-          <span class="dynamics-pill is-warn">${icon('message', { size: 12 })} Sprachbarriere</span>
+      <div class="dynamics-lang-block sl-dyn-lang-strip">
+        <div class="dynamics-lang-row sl-dyn-lang-row">
+          <span class="sl-dyn-flag is-gold">Sprachbarriere</span>
           ${courseActive
-            ? `<span class="dynamics-pill is-info">Sprachkurs ${courseProgress}%</span>`
+            ? `<span class="sl-dyn-flag is-steel">Sprachkurs ${courseProgress}%</span>`
             : (isEditable
-              ? `<button type="button" class="dynamics-action-pill is-course-cta" data-action="enroll-language-course" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(player.id)}">${icon('sparkle', { size: 12 })} Sprachkurs finanzieren (${LANGUAGE_COURSE_COST} Mio.)</button>`
-              : '<span class="dynamics-pill">Kein Kurs</span>')}
+              ? `<button type="button" class="dynamics-action-pill is-course-cta sl-dyn-btn-subtle" data-action="enroll-language-course" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(player.id)}">Sprachkurs finanzieren (${LANGUAGE_COURSE_COST} Mio.)</button>`
+              : '<span class="sl-dyn-flag is-muted">Kein Kurs</span>')}
         </div>
         ${courseActive
-          ? `<div class="dynamics-progress-track is-course" aria-label="Sprachkurs Fortschritt ${courseProgress} Prozent"><div class="dynamics-progress-fill is-course" style="width:${courseProgress}%"></div></div>`
+          ? `<div class="dynamics-progress-track is-course sl-dyn-bar-track" aria-label="Sprachkurs Fortschritt ${courseProgress} Prozent"><div class="dynamics-progress-fill is-course sl-dyn-bar-fill is-steel" style="width:${courseProgress}%"></div></div>`
           : ''}
       </div>
     `
     : '';
 
-  const podBadge = inPod
-    ? `<span class="dynamics-pill is-pod">${icon('userPlus', { size: 11 })} Pod</span>`
-    : '';
-  const transferListedBadge = transferListed
-    ? '<span class="dynamics-pill is-transfer-listed">Transferliste</span>'
-    : '';
-  const injuryBadge = injury
-    ? `<span class="dynamics-pill is-critical is-injured" title="${escapeHtml(`${injury.type} bis ${injury.dateDe}`)}">Verletzt bis ${escapeHtml(injury.dateDe)}</span>`
-    : '';
+  const statusFlags = [];
+  if (inPod) statusFlags.push('<span class="sl-dyn-flag is-steel">Pod</span>');
+  if (transferListed) statusFlags.push('<span class="sl-dyn-flag is-gold">Transferliste</span>');
+  if (injury) statusFlags.push(`<span class="sl-dyn-flag is-rose" title="${escapeHtml(`${injury.type} bis ${injury.dateDe}`)}">Verletzt bis ${escapeHtml(injury.dateDe)}</span>`);
+
+  const moraleSem = moraleScore >= 65 ? 'is-emerald' : (moraleScore >= 45 ? 'is-steel' : (moraleScore > 25 ? 'is-gold' : 'is-rose'));
 
   return `
-    <article class="dynamics-player-card is-tier-${escapeHtml(tierKey)}${injury ? ' is-injured' : ''}" data-player-id="${escapeHtml(player.id)}" data-social-group="${escapeHtml(tierKey)}">
-      <div class="dynamics-player-top">
-        <div class="dynamics-portrait-frame">
-          ${renderPlayerPortrait(player, { size: 48, className: 'dynamics-portrait' })}
+    <article class="dynamics-player-card sl-dyn-player-row is-tier-${escapeHtml(tierKey)}${injury ? ' is-injured' : ''}" data-player-id="${escapeHtml(player.id)}" data-social-group="${escapeHtml(tierKey)}">
+      <div class="sl-dyn-row-main">
+        <div class="dynamics-portrait-frame sl-dyn-avatar">
+          ${renderPlayerPortrait(player, { size: 40, className: 'dynamics-portrait' })}
         </div>
-        <div class="dynamics-player-meta">
-          <div class="dynamics-player-title">
+        <div class="sl-dyn-row-copy">
+          <div class="sl-dyn-row-title">
             <strong title="${escapeHtml(player.name)}">${escapeHtml(player.name)}</strong>
-            <span class="dynamics-ovr-chip">${escapeHtml(player.position || 'ZM')} · ${Number(player.rating) || 75}</span>
+            <span class="sl-dyn-pos-ovr">${escapeHtml(player.position || 'ZM')} · ${Number(player.rating) || 75}</span>
           </div>
-          <div class="dynamics-player-subline">
+          <div class="dynamics-player-subline sl-dyn-row-meta">
             <span>${escapeHtml(social?.personality || 'Profi')}</span>
             <span aria-hidden="true">·</span>
             <span>${Number(social?.seasonsAtClub ?? 0)} J.</span>
             <span aria-hidden="true">·</span>
             <span title="Versprochene Kaderrolle">${escapeHtml(promisedRole)}</span>
+            <span aria-hidden="true">·</span>
+            <span title="GM-Vertrauen">GM-Trust ${gmTrust}</span>
           </div>
-          <div class="dynamics-player-tags">
-            <span class="dynamics-pill ${moraleBadgeTone(moraleScore)}">Moral ${moraleScore}</span>
-            <span class="dynamics-pill ${moraleBadgeTone(gmTrust)}" title="GM-Vertrauen">GM-Trust ${gmTrust}</span>
-            ${podBadge}
-            ${transferListedBadge}
-            ${injuryBadge}
-          </div>
+        </div>
+        <div class="sl-dyn-row-right">
+          <span class="dynamics-pill sl-dyn-rating-badge ${moraleBadgeTone(moraleScore)} ${moraleSem}">Moral ${moraleScore}</span>
         </div>
       </div>
 
-      <div class="dynamics-bond-block">
-        <div class="dynamics-bond-row">
-          <span>Bindung</span>
-          <strong>${bond}%</strong>
+      <div class="sl-dyn-bond-inline">
+        <div class="sl-dyn-bar-track" aria-label="Bindung ${bond} Prozent">
+          <div class="sl-dyn-bar-fill is-tier-${escapeHtml(tierKey)}" style="width:${bond}%"></div>
         </div>
-        <div class="dynamics-progress-track" aria-label="Bindung ${bond} Prozent">
-          <div class="dynamics-progress-fill is-tier-${escapeHtml(tierKey)}" style="width:${bond}%"></div>
-        </div>
+        <span class="sl-dyn-bond-val">Bindung <b>${bond}%</b></span>
       </div>
 
+      ${statusFlags.length ? `<div class="sl-dyn-flag-row">${statusFlags.join('')}</div>` : ''}
       ${languageHtml}
     </article>
   `;
@@ -243,42 +263,42 @@ function renderMentoringSection(teamId, rosterMap, socialGroup, isEditable) {
       const mentor = rosterMap.get(pod.mentorId);
       const mentees = (pod.menteeIds || []).map((id) => rosterMap.get(id)).filter(Boolean);
       return `
-        <article class="dynamics-pod-card" data-pod-id="${escapeHtml(pod.id)}">
-          <header class="dynamics-pod-head">
-            <div class="dynamics-pod-title">
-              <span class="dynamics-pill is-pod">${icon('shield', { size: 12 })} 3er-Mentoring-Pod</span>
-              <span class="dynamics-pod-sessions">${Number(pod.sessionsCompleted) || 0} Einheiten</span>
+        <article class="dynamics-pod-card sl-dyn-pod-row" data-pod-id="${escapeHtml(pod.id)}">
+          <header class="dynamics-pod-head sl-dyn-pod-head">
+            <div class="dynamics-pod-title sl-dyn-pod-title">
+              <span class="sl-dyn-pod-label">3er-Mentoring-Pod</span>
+              <span class="sl-dyn-count-chip">${Number(pod.sessionsCompleted) || 0} Einheiten</span>
             </div>
             ${isEditable
-              ? `<button type="button" class="dynamics-action-pill is-ghost-danger" data-action="remove-mentoring-group" data-team-id="${escapeHtml(teamId)}" data-pod-id="${escapeHtml(pod.id)}">${icon('trash', { size: 12 })} Auflösen</button>`
+              ? `<button type="button" class="dynamics-action-pill is-ghost-danger sl-dyn-btn-danger" data-action="remove-mentoring-group" data-team-id="${escapeHtml(teamId)}" data-pod-id="${escapeHtml(pod.id)}">${icon('trash', { size: 12 })} Auflösen</button>`
               : ''}
           </header>
 
-          <div class="dynamics-pod-trio">
-            <div class="dynamics-pod-member is-mentor">
-              <div class="dynamics-pod-avatar">
-                ${mentor ? renderPlayerPortrait(mentor, { size: 40 }) : ''}
+          <div class="dynamics-pod-trio sl-dyn-pod-trio">
+            <div class="dynamics-pod-member is-mentor sl-dyn-pod-member">
+              <div class="dynamics-pod-avatar sl-dyn-avatar">
+                ${mentor ? renderPlayerPortrait(mentor, { size: 38 }) : ''}
               </div>
-              <div class="dynamics-pod-member-copy">
-                <span class="dynamics-pod-role-badge is-mentor">Mentor · Kerngruppe</span>
+              <div class="dynamics-pod-member-copy sl-dyn-pod-copy">
+                <span class="sl-dyn-pod-role is-gold">Mentor · Kerngruppe</span>
                 <strong>${escapeHtml(mentor?.name || pod.mentorId)}</strong>
                 ${mentor ? `<small>${escapeHtml(mentor.position || 'ZM')} · OVR ${Number(mentor.rating) || 75}</small>` : ''}
               </div>
             </div>
 
-            <div class="dynamics-pod-connector" aria-hidden="true">
+            <div class="dynamics-pod-connector sl-dyn-pod-connector" aria-hidden="true">
               <span class="dynamics-pod-connector-stem"></span>
               <span class="dynamics-pod-connector-branch"></span>
             </div>
 
-            <div class="dynamics-pod-mentees">
+            <div class="dynamics-pod-mentees sl-dyn-pod-mentees">
               ${mentees.map((m) => `
-                <div class="dynamics-pod-member is-mentee">
-                  <div class="dynamics-pod-avatar">
+                <div class="dynamics-pod-member is-mentee sl-dyn-pod-member">
+                  <div class="dynamics-pod-avatar sl-dyn-avatar">
                     ${renderPlayerPortrait(m, { size: 34 })}
                   </div>
-                  <div class="dynamics-pod-member-copy">
-                    <span class="dynamics-pod-role-badge is-mentee">Mentee</span>
+                  <div class="dynamics-pod-member-copy sl-dyn-pod-copy">
+                    <span class="sl-dyn-pod-role is-steel">Mentee</span>
                     <strong>${escapeHtml(m.name)}</strong>
                     <small>${escapeHtml(m.position || 'ZM')} · OVR ${Number(m.rating) || 75}</small>
                   </div>
@@ -290,11 +310,10 @@ function renderMentoringSection(teamId, rosterMap, socialGroup, isEditable) {
       `;
     }).join('')
     : `
-      <div class="dynamics-empty-state">
-        <span class="dynamics-empty-icon">${icon('userPlus', { size: 20 })}</span>
+      <div class="dynamics-empty-state sl-dyn-empty">
         <div>
           <strong>Keine aktiven Mentoring-Pods</strong>
-          <p class="dynamics-empty-hint">1 Kerngruppen-Mentor + 2 Mentees.</p>
+          <p class="dynamics-empty-hint">Wähle oben 1 Kerngruppen-Mentor und 2 Mentees, um Integration und Bindung zu beschleunigen.</p>
         </div>
       </div>
     `;
@@ -303,8 +322,8 @@ function renderMentoringSection(teamId, rosterMap, socialGroup, isEditable) {
 
   const builderHtml = isEditable
     ? `
-      <form class="dynamics-mentoring-form" data-action="create-mentoring-group" data-team-id="${escapeHtml(teamId)}">
-        <div class="dynamics-form-field">
+      <form class="dynamics-mentoring-form sl-dyn-pod-form" data-action="create-mentoring-group" data-team-id="${escapeHtml(teamId)}">
+        <div class="dynamics-form-field sl-dyn-field">
           <label for="dynamics-mentor-select">Mentor</label>
           <select id="dynamics-mentor-select" name="mentorId" ${canBuildPod ? '' : 'disabled'}>
             ${freeCoreMentors.length
@@ -312,19 +331,19 @@ function renderMentoringSection(teamId, rosterMap, socialGroup, isEditable) {
               : '<option value="">Kein freier Mentor</option>'}
           </select>
         </div>
-        <div class="dynamics-form-field">
+        <div class="dynamics-form-field sl-dyn-field">
           <label for="dynamics-mentee-1">Mentee 1</label>
           <select id="dynamics-mentee-1" name="menteeId1" ${canBuildPod ? '' : 'disabled'}>
             ${freeMentees.map(({ player, social }) => `<option value="${escapeHtml(player.id)}">${escapeHtml(player.name)} (${escapeHtml(SOCIAL_GROUP_LABELS[social.group] || social.group)} · ${social.bondScore}%)</option>`).join('')}
           </select>
         </div>
-        <div class="dynamics-form-field">
+        <div class="dynamics-form-field sl-dyn-field">
           <label for="dynamics-mentee-2">Mentee 2</label>
           <select id="dynamics-mentee-2" name="menteeId2" ${canBuildPod ? '' : 'disabled'}>
             ${freeMentees.slice().reverse().map(({ player, social }) => `<option value="${escapeHtml(player.id)}">${escapeHtml(player.name)} (${escapeHtml(SOCIAL_GROUP_LABELS[social.group] || social.group)} · ${social.bondScore}%)</option>`).join('')}
           </select>
         </div>
-        <button type="submit" class="button primary small dynamics-pod-submit" ${canBuildPod ? '' : 'disabled'}>
+        <button type="submit" class="button primary small dynamics-pod-submit sl-dyn-cta" ${canBuildPod ? '' : 'disabled'}>
           ${icon('plus', { size: 14 })} Pod erstellen
         </button>
       </form>
@@ -332,19 +351,22 @@ function renderMentoringSection(teamId, rosterMap, socialGroup, isEditable) {
     : '';
 
   return `
-    <section class="panel dynamics-mentoring-section" data-testid="mentoring-pods-section">
-      <div class="panel-header dynamics-section-head">
-        <div>
-          <h2>${icon('userPlus', { size: 18 })} Mentoring-Pods</h2>
+    <section class="panel dynamics-mentoring-section sl-dyn-section" data-testid="mentoring-pods-section">
+      <div class="sl-dyn-shell">
+        <div class="panel-header dynamics-section-head sl-dyn-sec-head">
+          <div class="sl-dyn-sec-title">
+            <h2>Mentoring-Pods</h2>
+            <span class="sl-dyn-sec-sub">1 Kerngruppen-Mentor + 2 Mentees</span>
+          </div>
+          <div class="dynamics-section-counter sl-dyn-counters">
+            <span class="sl-dyn-meta-chip">Aktiv <span class="sl-dyn-count-chip">${pods.length}</span></span>
+            <span class="sl-dyn-meta-chip">Mentoren frei <span class="sl-dyn-count-chip">${freeCoreMentors.length}</span></span>
+          </div>
         </div>
-        <div class="dynamics-section-counter">
-          <span class="dynamics-pill is-pod">${pods.length} aktiv</span>
-          <span class="dynamics-pill is-subtle">${freeCoreMentors.length} Mentoren frei</span>
+        ${builderHtml}
+        <div class="dynamics-pods-list sl-dyn-pods-list">
+          ${activePodsHtml}
         </div>
-      </div>
-      ${builderHtml}
-      <div class="dynamics-pods-list">
-        ${activePodsHtml}
       </div>
     </section>
   `;
@@ -362,44 +384,51 @@ function renderCrisisRadarSection(teamId, moraleOverview, isEditable, league = n
       const promisedRole = String(dyn.promisedRole || league?.contracts?.[entry.id]?.promisedRole || defaultRoleForRating(entry.rating));
       const transferListed = Boolean(dyn.transferListed ?? m.transferListed ?? entry.transferListed);
       const flags = [];
-      flags.push(`<span class="dynamics-pill is-role">${escapeHtml(promisedRole)}</span>`);
-      flags.push(`<span class="dynamics-pill ${moraleBadgeTone(gmTrust)}">GM-Trust ${gmTrust}</span>`);
-      if (injury) flags.push(`<span class="dynamics-pill is-critical is-injured" title="${escapeHtml(`${injury.type} bis ${injury.dateDe}`)}">Verletzt bis ${escapeHtml(injury.dateDe)}</span>`);
-      if (m.mediaEscalated) flags.push('<span class="dynamics-pill is-critical">Medien-Eskalation</span>');
-      if (m.homesick) flags.push('<span class="dynamics-pill is-warn">Heimweh</span>');
-      if (m.outOfPositionMatches > 0) flags.push(`<span class="dynamics-pill is-warn">Positionsfremd (${m.outOfPositionMatches}x)</span>`);
-      if (m.benchStreak >= 2) flags.push(`<span class="dynamics-pill is-warn">Bank-Serie (${m.benchStreak})</span>`);
-      if (transferListed) flags.push('<span class="dynamics-pill is-transfer-listed">Transferliste</span>');
+      if (injury) flags.push(`<span class="sl-dyn-flag is-rose" title="${escapeHtml(`${injury.type} bis ${injury.dateDe}`)}">Verletzt bis ${escapeHtml(injury.dateDe)}</span>`);
+      if (m.mediaEscalated) flags.push('<span class="sl-dyn-flag is-rose">Medien-Eskalation</span>');
+      if (m.homesick) flags.push('<span class="sl-dyn-flag is-gold">Heimweh</span>');
+      if (m.outOfPositionMatches > 0) flags.push(`<span class="sl-dyn-flag is-gold">Positionsfremd (${m.outOfPositionMatches}x)</span>`);
+      if (m.benchStreak >= 2) flags.push(`<span class="sl-dyn-flag is-gold">Bank-Serie (${m.benchStreak})</span>`);
+      if (transferListed) flags.push('<span class="sl-dyn-flag is-steel">Transferliste</span>');
 
       const reasonsHtml = (m.reasons || []).length
-        ? `<ul class="dynamics-reasons-list">${m.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ul>`
+        ? `<ul class="dynamics-reasons-list sl-dyn-reasons">${m.reasons.map((r) => `<li>${escapeHtml(r)}</li>`).join('')}</ul>`
         : '';
 
       const actionsHtml = isEditable
         ? `
-          <div class="dynamics-crisis-actions">
-            <button type="button" class="dynamics-action-pill" data-action="morale-talk" data-talk-action="promise-playtime" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(entry.id)}">${icon('play', { size: 12 })} Spielzeit versprechen</button>
+          <div class="dynamics-crisis-actions sl-dyn-crisis-actions">
+            <button type="button" class="dynamics-action-pill sl-dyn-btn-subtle" data-action="morale-talk" data-talk-action="promise-playtime" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(entry.id)}">Spielzeit versprechen</button>
             ${m.homesick
-              ? `<button type="button" class="dynamics-action-pill is-primary" data-action="morale-talk" data-talk-action="grant-leave" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(entry.id)}">${icon('home', { size: 12 })} Heimaturlaub gewähren</button>`
-              : `<button type="button" class="dynamics-action-pill" data-action="morale-talk" data-talk-action="grant-leave" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(entry.id)}">${icon('home', { size: 12 })} Sonderurlaub</button>`}
-            <button type="button" class="dynamics-action-pill is-ghost-danger" data-action="morale-talk" data-talk-action="sell-player" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(entry.id)}">${icon('deals', { size: 12 })} Freigabe erteilen</button>
+              ? `<button type="button" class="dynamics-action-pill is-primary sl-dyn-btn-gold" data-action="morale-talk" data-talk-action="grant-leave" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(entry.id)}">Heimaturlaub gewähren</button>`
+              : `<button type="button" class="dynamics-action-pill sl-dyn-btn-subtle" data-action="morale-talk" data-talk-action="grant-leave" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(entry.id)}">Sonderurlaub</button>`}
+            <button type="button" class="dynamics-action-pill is-ghost-danger sl-dyn-btn-danger" data-action="morale-talk" data-talk-action="sell-player" data-team-id="${escapeHtml(teamId)}" data-player-id="${escapeHtml(entry.id)}">Freigabe erteilen</button>
           </div>
         `
         : '';
 
+      const scoreSem = m.score <= 25 ? 'is-rose' : 'is-gold';
+
       return `
-        <article class="dynamics-crisis-card ${moraleBadgeTone(m.score)}" data-crisis-player-id="${escapeHtml(entry.id)}">
-          <div class="dynamics-crisis-head">
-            <div class="dynamics-portrait-frame is-crisis">
-              ${renderPlayerPortrait(entry, { size: 46 })}
+        <article class="dynamics-crisis-card sl-dyn-crisis-row ${moraleBadgeTone(m.score)} ${scoreSem}" data-crisis-player-id="${escapeHtml(entry.id)}">
+          <div class="sl-dyn-crisis-top">
+            <div class="dynamics-portrait-frame is-crisis sl-dyn-avatar">
+              ${renderPlayerPortrait(entry, { size: 42 })}
             </div>
-            <div class="dynamics-crisis-info">
-              <div class="dynamics-crisis-title">
+            <div class="sl-dyn-crisis-copy">
+              <div class="sl-dyn-row-title">
                 <strong>${escapeHtml(entry.name)}</strong>
-                <span class="dynamics-pill ${moraleBadgeTone(m.score)}">Moral ${m.score} · ${escapeHtml(m.status)}</span>
+                <span class="sl-dyn-pos-ovr">${escapeHtml(entry.position || 'ZM')} · OVR ${Number(entry.rating) || 75}</span>
               </div>
-              <span class="dynamics-crisis-sub">${escapeHtml(entry.position || 'ZM')} · OVR ${Number(entry.rating) || 75}</span>
-              ${flags.length ? `<div class="dynamics-crisis-flags">${flags.join('')}</div>` : ''}
+              <div class="dynamics-player-subline sl-dyn-row-meta">
+                <span>${escapeHtml(promisedRole)}</span>
+                <span aria-hidden="true">·</span>
+                <span>GM-Trust ${gmTrust}</span>
+              </div>
+              ${flags.length ? `<div class="sl-dyn-flag-row">${flags.join('')}</div>` : ''}
+            </div>
+            <div class="sl-dyn-row-right">
+              <span class="dynamics-pill sl-dyn-rating-badge ${moraleBadgeTone(m.score)} ${scoreSem}">Moral ${m.score} · ${escapeHtml(m.status)}</span>
             </div>
           </div>
           ${reasonsHtml}
@@ -408,30 +437,29 @@ function renderCrisisRadarSection(teamId, moraleOverview, isEditable, league = n
       `;
     }).join('')
     : `
-      <div class="dynamics-empty-state is-calm">
-        <span class="dynamics-empty-icon is-calm">${icon('check', { size: 20 })}</span>
+      <div class="dynamics-empty-state is-calm sl-dyn-empty is-calm">
         <div>
           <strong>Stabile Kabine</strong>
-          <p class="dynamics-empty-hint">Keine akuten Problemfälle.</p>
+          <p class="dynamics-empty-hint">Keine akuten Problemfälle im Kader. Spielzeit und Rollenverteilung bleiben im Gleichgewicht.</p>
         </div>
       </div>
     `;
 
   const offersHtml = incomingOffers.length
     ? `
-      <div class="dynamics-unhappy-offers">
-        <div class="dynamics-offers-head">
-          <h3>${icon('deals', { size: 15 })} Rivalen-Angebote</h3>
-          <span class="dynamics-pill is-warn">${incomingOffers.length} offen</span>
+      <div class="dynamics-unhappy-offers sl-dyn-offers">
+        <div class="dynamics-offers-head sl-dyn-offers-head">
+          <h3>Rivalen-Angebote</h3>
+          <span class="sl-dyn-count-chip">${incomingOffers.length} offen</span>
         </div>
-        <div class="dynamics-offers-grid">
+        <div class="dynamics-offers-grid sl-dyn-offers-list">
           ${incomingOffers.map((offer) => `
-            <div class="dynamics-offer-chip">
-              <div class="dynamics-offer-main">
+            <div class="dynamics-offer-chip sl-dyn-offer-row">
+              <div class="sl-dyn-offer-left">
                 <strong>${escapeHtml(offer.buyerTeamName)}</strong>
-                <span class="dynamics-offer-fee">${escapeHtml(offer.fee)} Mio. EUR</span>
+                <span>${escapeHtml(offer.playerName)} · Im Postfach</span>
               </div>
-              <small><strong>${escapeHtml(offer.playerName)}</strong> · Im Postfach</small>
+              <span class="dynamics-offer-fee sl-dyn-offer-fee">${escapeHtml(offer.fee)} Mio. EUR</span>
             </div>
           `).join('')}
         </div>
@@ -439,23 +467,28 @@ function renderCrisisRadarSection(teamId, moraleOverview, isEditable, league = n
     `
     : '';
 
+  const avgSem = averageScore >= 65 ? 'is-emerald' : (averageScore >= 45 ? 'is-steel' : 'is-rose');
+
   return `
-    <section class="panel dynamics-crisis-radar" data-testid="morale-crisis-radar">
-      <div class="panel-header dynamics-section-head">
-        <div>
-          <h2>${icon('radar', { size: 18 })} Krisen-Radar</h2>
+    <section class="panel dynamics-crisis-radar sl-dyn-section" data-testid="morale-crisis-radar">
+      <div class="sl-dyn-shell">
+        <div class="panel-header dynamics-section-head sl-dyn-sec-head">
+          <div class="sl-dyn-sec-title">
+            <h2>Krisen-Radar</h2>
+            <span class="sl-dyn-sec-sub">Unzufriedene Spieler, Eskalationen und offene Gespräche</span>
+          </div>
+          <div class="dynamics-radar-summary sl-dyn-counters">
+            <span class="dynamics-pill sl-dyn-rating-badge ${moraleBadgeTone(averageScore)} ${avgSem}">Moral Ø ${averageScore} (${escapeHtml(status)})</span>
+            <span class="sl-dyn-meta-chip">Problemfälle <span class="sl-dyn-count-chip">${unhappyPlayers.length}</span></span>
+            ${mediaEscalatedPlayers.length ? `<span class="sl-dyn-flag is-rose">${mediaEscalatedPlayers.length} Medien</span>` : ''}
+            ${homesickPlayers.length ? `<span class="sl-dyn-flag is-gold">${homesickPlayers.length} Heimweh</span>` : ''}
+          </div>
         </div>
-        <div class="dynamics-radar-summary">
-          <span class="dynamics-pill ${moraleBadgeTone(averageScore)}">Moral Ø ${averageScore} (${escapeHtml(status)})</span>
-          <span class="dynamics-pill ${unhappyPlayers.length ? 'is-warn' : 'is-high'}">${unhappyPlayers.length} Problemfälle</span>
-          ${mediaEscalatedPlayers.length ? `<span class="dynamics-pill is-critical">${mediaEscalatedPlayers.length} Medien</span>` : ''}
-          ${homesickPlayers.length ? `<span class="dynamics-pill is-warn">${homesickPlayers.length} Heimweh</span>` : ''}
+        <div class="dynamics-crisis-list sl-dyn-crisis-list">
+          ${crisisRowsHtml}
         </div>
+        ${offersHtml}
       </div>
-      <div class="dynamics-crisis-list">
-        ${crisisRowsHtml}
-      </div>
-      ${offersHtml}
     </section>
   `;
 }
@@ -523,74 +556,101 @@ export function renderDynamicsView(league, allPlayers = [], { activeManagerTeamI
     other: { subtitle: 'Neuzugänge' },
   };
 
-  return `
-    <div class="dynamics-view" data-view-root="dynamics" data-team-id="${escapeHtml(teamId)}">
-      <section class="panel dynamics-hero" data-testid="dynamics-cohesion-hero">
-        <div class="dynamics-hero-top">
-          <div class="dynamics-hero-heading">
-            <h2>${icon('shield', { size: 18 })} Kabine &amp; Kerngruppen · ${escapeHtml(targetTeam.name)}</h2>
-          </div>
-          <div class="dynamics-hero-badges">
-            <span class="dynamics-pill is-personality">${icon('star', { size: 12 })} Dominante Persönlichkeit: <strong>${escapeHtml(cohesion.dominantPersonality)}</strong></span>
-            <span class="dynamics-pill ${moodBadgeTone(cohesion.cohesionScore)}">${icon('heart', { size: 12 })} <strong>${escapeHtml(cohesion.dressingRoomMood)}</strong></span>
-          </div>
-        </div>
+  const moodSem = cohesion.cohesionScore >= 75 ? 'is-emerald' : (cohesion.cohesionScore >= 48 ? 'is-steel' : 'is-rose');
+  const impactSem = bonusValue > 0 ? 'is-emerald' : (bonusValue < 0 ? 'is-rose' : 'is-steel');
+  const tierFilterTabs = [
+    { key: 'all', label: 'Alle Gruppen', count: roster.length },
+    { key: 'core', label: SOCIAL_GROUP_LABELS.core, count: tiered.core.length },
+    { key: 'secondary', label: SOCIAL_GROUP_LABELS.secondary, count: tiered.secondary.length },
+    { key: 'other', label: SOCIAL_GROUP_LABELS.other, count: tiered.other.length },
+  ];
 
-        <div class="dynamics-hero-bento">
-          <div class="dynamics-bento-card is-ring-card">
-            ${renderCohesionRing(cohesion.cohesionScore, cohesion.dressingRoomMood, teamId)}
-            <div class="dynamics-ring-meta">
-              <span class="dynamics-metric-label">Zusammenhalt</span>
-              <span class="dynamics-impact-pill ${impactTone}" data-testid="match-impact-pill">
-                ${icon('sparkle', { size: 12 })} Match-Impact <strong>${bonusPrefix}${bonusValue}%</strong>
+  return `
+    <div class="dynamics-view sl-dyn-root" data-view-root="dynamics" data-team-id="${escapeHtml(teamId)}">
+      <section class="panel dynamics-hero sl-dyn-hero" data-testid="dynamics-cohesion-hero">
+        <div class="sl-dyn-hero-shell">
+          <header class="dynamics-hero-top sl-dyn-header-bar">
+            <div class="dynamics-hero-heading sl-dyn-title-group">
+              <div class="sl-dyn-title-row">
+                <h2>Kabine &amp; Kerngruppen</h2>
+                <span class="sl-dyn-context-pill">${escapeHtml(targetTeam.name)}</span>
+              </div>
+              <p class="sl-dyn-subtitle">Dominante Persönlichkeit: <strong>${escapeHtml(cohesion.dominantPersonality)}</strong> · ${roster.length} Kader-Spieler</p>
+            </div>
+            <div class="dynamics-hero-badges sl-dyn-header-right">
+              <span class="dynamics-pill sl-dyn-rating-badge ${moodBadgeTone(cohesion.cohesionScore)} ${moodSem}">${escapeHtml(cohesion.dressingRoomMood)}</span>
+              <span class="dynamics-impact-pill sl-dyn-impact-chip ${impactTone} ${impactSem}" data-testid="match-impact-pill">
+                Match-Impact <strong>${bonusPrefix}${bonusValue}%</strong>
                 <small>(x${cohesion.tacticalMatchMultiplier.toFixed(2)})</small>
               </span>
             </div>
-          </div>
+          </header>
 
-          <div class="dynamics-bento-card">
-            <span class="dynamics-metric-label">Kerngruppe in Startelf</span>
-            <strong class="dynamics-metric-value is-volt">${coreStarterPct}%</strong>
-            <div class="dynamics-segmented-bar" aria-label="Gruppenverteilung">
-              <span class="is-core" style="width:${coreSharePct}%"></span>
-              <span class="is-secondary" style="width:${secondarySharePct}%"></span>
-              <span class="is-other" style="width:${otherSharePct}%"></span>
+          <div class="dynamics-hero-bento sl-dyn-kpi-strip">
+            <div class="dynamics-bento-card is-ring-card sl-dyn-kpi-cell is-ring">
+              ${renderCohesionRing(cohesion.cohesionScore, cohesion.dressingRoomMood, teamId)}
+              <div class="dynamics-ring-meta sl-dyn-kpi-copy">
+                <span class="dynamics-metric-label sl-dyn-kpi-label">Zusammenhalt</span>
+                <p class="sl-dyn-kpi-desc">Einfluss auf Passsicherheit, Pressing-Timing und Rückstand-Moral im Spiel.</p>
+              </div>
             </div>
-            <small>${cohesion.groupCounts.core} Kern · ${cohesion.groupCounts.secondary} Sekundär · ${cohesion.groupCounts.other} Sonstige</small>
-          </div>
 
-          <div class="dynamics-bento-card">
-            <span class="dynamics-metric-label">Sprachbarrieren</span>
-            <strong class="dynamics-metric-value ${cohesion.languageBarriersCount > 0 ? 'is-warn' : 'is-calm'}">${cohesion.languageBarriersCount}</strong>
-            <small>${cohesion.activeMentoringPods} Mentoring-Pods aktiv</small>
+            <div class="dynamics-bento-card sl-dyn-kpi-cell">
+              <span class="dynamics-metric-label sl-dyn-kpi-label">Kerngruppe in Startelf</span>
+              <strong class="dynamics-metric-value sl-dyn-kpi-num is-volt">${coreStarterPct}%</strong>
+              <div class="dynamics-segmented-bar sl-dyn-seg-bar" aria-label="Gruppenverteilung">
+                <span class="is-core" style="width:${coreSharePct}%"></span>
+                <span class="is-secondary" style="width:${secondarySharePct}%"></span>
+                <span class="is-other" style="width:${otherSharePct}%"></span>
+              </div>
+              <small class="sl-dyn-kpi-sub">${cohesion.groupCounts.core} Kern · ${cohesion.groupCounts.secondary} Sekundär · ${cohesion.groupCounts.other} Sonstige</small>
+            </div>
+
+            <div class="dynamics-bento-card sl-dyn-kpi-cell">
+              <span class="dynamics-metric-label sl-dyn-kpi-label">Sprachbarrieren</span>
+              <strong class="dynamics-metric-value sl-dyn-kpi-num ${cohesion.languageBarriersCount > 0 ? 'is-warn' : 'is-calm'}">${cohesion.languageBarriersCount}</strong>
+              <small class="sl-dyn-kpi-sub">${cohesion.activeMentoringPods} Mentoring-Pods aktiv · ${moraleOverview.unhappyPlayers.length} Problemfälle</small>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="panel dynamics-hierarchy-section" data-testid="social-hierarchy-board">
-        <div class="panel-header dynamics-section-head">
-          <div>
-            <h2>${icon('layoutGrid', { size: 18 })} Soziale Hierarchie</h2>
-          </div>
-        </div>
-
-        <div class="dynamics-hierarchy-grid">
-          ${(['core', 'secondary', 'other']).map((tierKey) => `
-            <div class="dynamics-tier-col is-${tierKey}" data-social-tier="${tierKey}">
-              <header class="dynamics-tier-head">
-                <div class="dynamics-tier-title">
-                  <h3>${escapeHtml(SOCIAL_GROUP_LABELS[tierKey])}</h3>
-                  <small>${tierMeta[tierKey].subtitle}</small>
-                </div>
-                <span class="dynamics-tier-count is-${tierKey}">${tiered[tierKey].length}</span>
-              </header>
-              <div class="dynamics-tier-list">
-                ${tiered[tierKey].length
-                  ? tiered[tierKey].map(({ player, social, morale, dynamics, injury }) => renderSocialPlayerCard(player, social, morale, dynamics, injury, teamId, isEditable)).join('')
-                  : '<p class="dynamics-empty-hint">Keine Spieler in dieser Gruppe.</p>'}
-              </div>
+      <section class="panel dynamics-hierarchy-section sl-dyn-section" data-testid="social-hierarchy-board">
+        <div class="sl-dyn-shell">
+          <div class="panel-header dynamics-section-head sl-dyn-sec-head">
+            <div class="sl-dyn-sec-title">
+              <h2>Soziale Hierarchie</h2>
+              <span class="sl-dyn-sec-sub">Bindung, Rollenverständnis und Sprachintegration nach Gruppen</span>
             </div>
-          `).join('')}
+            <div class="sl-dyn-filter-bar" role="toolbar" aria-label="Hierarchie-Gruppen filtern">
+              ${tierFilterTabs.map((tab) => {
+                const isActive = activeDynamicsTierFilter === tab.key;
+                return `<button type="button" class="sl-dyn-filter-pill${isActive ? ' is-active' : ''}" data-dyn-tier-filter="${tab.key}" aria-pressed="${isActive ? 'true' : 'false'}"><span>${escapeHtml(tab.label)}</span><span class="sl-dyn-count-chip">${tab.count}</span></button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="dynamics-hierarchy-grid sl-dyn-tier-grid${activeDynamicsTierFilter !== 'all' ? ' is-single-tier' : ''}">
+            ${(['core', 'secondary', 'other']).map((tierKey) => {
+              const isHidden = activeDynamicsTierFilter !== 'all' && activeDynamicsTierFilter !== tierKey;
+              return `
+                <div class="dynamics-tier-col sl-dyn-tier-col is-${tierKey}" data-social-tier="${tierKey}"${isHidden ? ' hidden' : ''}>
+                  <header class="dynamics-tier-head sl-dyn-tier-head">
+                    <div class="dynamics-tier-title sl-dyn-tier-title">
+                      <h3>${escapeHtml(SOCIAL_GROUP_LABELS[tierKey])}</h3>
+                      <small>${tierMeta[tierKey].subtitle}</small>
+                    </div>
+                    <span class="dynamics-tier-count sl-dyn-count-chip is-${tierKey}">${tiered[tierKey].length}</span>
+                  </header>
+                  <div class="dynamics-tier-list sl-dyn-tier-list">
+                    ${tiered[tierKey].length
+                      ? tiered[tierKey].map(({ player, social, morale, dynamics, injury }) => renderSocialPlayerCard(player, social, morale, dynamics, injury, teamId, isEditable)).join('')
+                      : '<p class="dynamics-empty-hint sl-dyn-empty-inline">Keine Spieler in dieser Gruppe.</p>'}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
         </div>
       </section>
 

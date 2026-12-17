@@ -265,55 +265,58 @@ export function renderPreseasonBiddingView({
   }).join('');
 
   const myOffersHtml = myActiveOffers.length ? myActiveOffers.map((o) => `
-    <div class="bidding-card" style="padding:11px 13px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <div>
-          <strong>${esc(o.playerName)}</strong>
-          <small style="display:block;color:var(--sl-ink-faint, #94a3b8);">
-            ${esc(o.position)} · OVR ${o.rating} · ${Number(o.salary).toFixed(1)}M/J. + ${Number(o.signingBonus).toFixed(1)}M Handgeld · ${o.years} J. · ${esc(o.promisedRole)}
-          </small>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <span style="font-size:12px;font-weight:700;color:var(--sl-gold, #e2c07c);">-${Number(o.reservedCost).toFixed(1)} Mio. €</span>
-          <button type="button" class="button light small" data-action="select-bidding-player" data-player-id="${esc(o.playerId)}">Bearbeiten</button>
-          <button type="button" class="button light small" data-action="withdraw-bidding-offer" data-player-id="${esc(o.playerId)}">Zurückziehen</button>
-        </div>
+    <div class="bid-offer-row">
+      <div class="bid-offer-row-info">
+        <strong class="bid-offer-row-name">${esc(o.playerName)}</strong>
+        <small class="bid-offer-row-meta">
+          <span class="bid-pos-tag">${esc(o.position)}</span>
+          <span>OVR ${o.rating}</span>
+          <span>${Number(o.salary).toFixed(1)}M/J. + ${Number(o.signingBonus).toFixed(1)}M Handgeld</span>
+          <span>${o.years} J.</span>
+          <span>${esc(o.promisedRole)}</span>
+        </small>
+      </div>
+      <div class="bid-offer-row-actions">
+        <span class="bid-offer-row-cost">-${Number(o.reservedCost).toFixed(1)} Mio. €</span>
+        <button type="button" class="button light small" data-action="select-bidding-player" data-player-id="${esc(o.playerId)}">Bearbeiten</button>
+        <button type="button" class="button light small" data-action="withdraw-bidding-offer" data-player-id="${esc(o.playerId)}">Zurückziehen</button>
       </div>
     </div>
-  `).join('') : '<p style="margin:0;font-size:13px;color:var(--sl-ink-faint, #94a3b8);">Noch keine aktiven Gebote für heute abgegeben.</p>';
+  `).join('') : '<p class="bid-empty-note">Noch keine aktiven Gebote für heute abgegeben.</p>';
 
   const recap = bidding.lastRecap || null;
-  let recapHtml = '<p style="margin:0;font-size:13px;color:var(--sl-ink-faint, #94a3b8);">Noch kein Tages-Recap vorhanden. Sobald Tag 1 ausgewertet wird, erscheinen hier Gewinner &amp; Überbietungen.</p>';
+  let recapHtml = '<p class="bid-empty-note">Noch kein Tages-Recap vorhanden. Sobald Tag 1 ausgewertet wird, erscheinen hier Gewinner &amp; Überbietungen.</p>';
   if (recap) {
     const myWon = (recap.won ?? []).filter((w) => w.teamId === teamId);
     const otherWon = (recap.won ?? []).filter((w) => w.teamId !== teamId);
     const myOutbid = (recap.outbid ?? []).filter((o) => o.teamId === teamId);
     const myRejected = (recap.rejected ?? []).filter((r) => r.teamId === teamId);
     recapHtml = `
-      <div style="display:grid;gap:8px;font-size:12.5px;">
-        <div style="color:var(--sl-ink-dim, #cbd5e1);">
-          <strong>Tag ${recap.day} Auswertung</strong> (${esc(recap.triggeredBy || 'TIMER')}) · ${(recap.won ?? []).length} Verpflichtungen gesamt
+      <div class="bid-recap-stack">
+        <div class="bid-recap-summary">
+          <strong>Tag ${recap.day} Auswertung</strong>
+          <span>(${esc(recap.triggeredBy || 'TIMER')}) · ${(recap.won ?? []).length} Verpflichtungen gesamt</span>
         </div>
         ${myWon.map((w) => `
-          <div class="bidding-card" style="padding:9px 12px;border-color:rgba(80,200,140,0.35);">
-            <strong style="color:var(--sl-emerald, #50c88c);">Zuschlag: ${esc(w.playerName)}</strong>
+          <div class="bid-recap-row is-won">
+            <strong>Zuschlag: ${esc(w.playerName)}</strong>
             <span>Für ${Number(w.reservedCost).toFixed(1)} Mio. € (${Number(w.salary).toFixed(1)}M/J. + ${Number(w.signingBonus).toFixed(1)}M Handgeld · ${esc(w.promisedRole)})</span>
           </div>
         `).join('')}
         ${myOutbid.map((o) => `
-          <div class="bidding-card" style="padding:9px 12px;border-color:var(--unslop-active-border);">
-            <strong style="color:var(--sl-gold, #e2c07c);">Überboten: ${esc(o.playerName)}</strong>
+          <div class="bid-recap-row is-outbid">
+            <strong>Überboten: ${esc(o.playerName)}</strong>
             <span>Wechselt zu ${esc(o.winnerTeamName)} · Reservierte ${Number(o.releasedBudget).toFixed(1)} Mio. € wieder freigegeben.</span>
           </div>
         `).join('')}
         ${myRejected.map((r) => `
-          <div class="bidding-card" style="padding:9px 12px;border-color:rgba(224,92,116,0.4);">
-            <strong style="color:var(--sl-danger, #e05c74);">Abgelehnt: ${esc(r.playerName)}</strong>
+          <div class="bid-recap-row is-rejected">
+            <strong>Abgelehnt: ${esc(r.playerName)}</strong>
             <span>${esc(r.feedback || r.reason)}</span>
           </div>
         `).join('')}
         ${otherWon.length ? `
-          <div style="color:var(--sl-ink-faint, #94a3b8);font-size:11.5px;">
+          <div class="bid-recap-other">
             Weitere Liga-Zuschläge: ${otherWon.slice(0, 6).map((w) => `${esc(w.playerName)} -> ${esc(w.teamName)}`).join(' · ')}${otherWon.length > 6 ? ` (+${otherWon.length - 6})` : ''}
           </div>
         ` : ''}
@@ -640,71 +643,102 @@ export function renderFreeAgencyView({
     const isWonderkid = Boolean(p.isGeneratedTalent) || (Number(p.age) <= 21 && Number(p.potential) >= 83);
     const bidderCount = getBidderCountForPlayer(league, p.id);
     const queued = queuedByPlayer.get(p.id);
+    const ovr = Number(p.rating) || 74;
+    const isHolo = isHolo90Rating(ovr);
+    const tier = isHolo ? 'holo-90' : getCollectorCardTier(ovr);
     return `
-      <div class="bidding-card" style="padding:12px 14px;${isSelected ? 'border-color:var(--unslop-active-border);background:var(--unslop-glass-bg-elevated);' : ''}">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            ${renderPlayerPortrait(p, { size: 38 })}
-            <div>
-              <strong style="display:block;font-size:14px;">${esc(p.name)} ${isWonderkid ? '<span class="bidding-mood-badge is-attraction">Wunderkind</span>' : ''}</strong>
-              <small style="color:var(--sl-ink-faint, #94a3b8);">
-                ${esc(p.position || 'CM')} · OVR <b>${Number(p.rating) || 74}</b>${p.potential ? ` (POT ${p.potential})` : ''} · ${Number(p.age) || 22} J.
-              </small>
+      <div class="bid-player-row ${isSelected ? 'is-selected' : ''} ${queued ? 'has-my-offer' : ''} ${isHolo ? 'is-holo-90' : `is-tier-${tier}`}">
+        <div class="bid-player-row-left">
+          ${renderRatingMedallion(ovr, { compact: true })}
+          ${renderPlayerPortrait(p, { size: 42 })}
+          <div class="bid-player-row-meta">
+            <div class="bid-player-name-line">
+              <strong class="bid-player-name ${isHolo ? 'is-holo-text' : ''}">${esc(p.name)}</strong>
+              ${isWonderkid ? '<span class="bidding-mood-badge is-attraction">Wunderkind</span>' : ''}
             </div>
+            <small>
+              <span class="bid-pos-tag">${esc(p.position || 'CM')}</span>
+              <span>OVR ${ovr}${p.potential ? ` (POT ${p.potential})` : ''}</span>
+              <span>${Number(p.age) || 22} J.</span>
+            </small>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="bidding-mood-badge">${bidderCount} interessierte Vereine</span>
-            ${queued ? '<span class="bidding-mood-badge is-negotiable">Vorgemerkt</span>' : ''}
-            <button type="button" class="button ${isSelected ? 'primary' : 'light'} small" data-action="select-fa-player" data-player-id="${esc(p.id)}">
-              ${isSelected ? 'Ausgewählt' : 'Verhandeln'}
-            </button>
-          </div>
+        </div>
+        <div class="bid-player-row-right">
+          <span class="bid-interest-pill ${bidderCount > 0 ? 'is-hot' : ''}">${bidderCount} interessierte Vereine</span>
+          ${queued ? '<span class="bidding-mood-badge is-negotiable">Vorgemerkt</span>' : ''}
+          <button
+            type="button"
+            class="bid-row-btn ${isSelected ? 'is-selected' : ''}"
+            data-action="select-fa-player"
+            data-player-id="${esc(p.id)}"
+          >${isSelected ? 'Ausgewählt' : 'Verhandeln'}</button>
         </div>
       </div>
     `;
   }).join('');
 
   const queuedRowsHtml = queuedFaBids.length ? queuedFaBids.map((bid) => `
-    <div class="bidding-card" style="padding:11px 13px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <div>
-          <strong>${esc(bid.playerName)}</strong>
-          <small style="display:block;color:var(--sl-ink-faint, #94a3b8);">
-            ${esc(bid.position)} · OVR ${bid.rating} · ${Number(bid.salary).toFixed(1)} Mio. €/J. + ${Number(bid.signingBonus).toFixed(1)} Mio. € Handgeld · ${bid.years} J. · ${esc(bid.promisedRole)}
-          </small>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="button light small" data-action="select-fa-player" data-player-id="${esc(bid.playerId)}">Ändern</button>
-          <button type="button" class="button light small" data-action="cancel-free-agent-bid" data-action-id="${esc(bid.id)}">Entfernen</button>
-        </div>
+    <div class="bid-offer-row">
+      <div class="bid-offer-row-info">
+        <strong class="bid-offer-row-name">${esc(bid.playerName)}</strong>
+        <small class="bid-offer-row-meta">
+          <span class="bid-pos-tag">${esc(bid.position)}</span>
+          <span>OVR ${bid.rating}</span>
+          <span>${Number(bid.salary).toFixed(1)} Mio. €/J. + ${Number(bid.signingBonus).toFixed(1)} Mio. € Handgeld</span>
+          <span>${bid.years} J.</span>
+          <span>${esc(bid.promisedRole)}</span>
+        </small>
+      </div>
+      <div class="bid-offer-row-actions">
+        <button type="button" class="button light small" data-action="select-fa-player" data-player-id="${esc(bid.playerId)}">Ändern</button>
+        <button type="button" class="button light small" data-action="cancel-free-agent-bid" data-action-id="${esc(bid.id)}">Entfernen</button>
       </div>
     </div>
-  `).join('') : '<p style="margin:0;font-size:13px;color:var(--sl-ink-faint, #94a3b8);">Noch keine Free-Agent-Angebote für den nächsten Tages-Sync vorgemerkt.</p>';
+  `).join('') : '<p class="bid-empty-note">Noch keine Free-Agent-Angebote für den nächsten Tages-Sync vorgemerkt.</p>';
 
   return `
-    <section class="bidding-page" data-testid="free-agency-view" style="display:grid;gap:16px;">
-      <header class="bidding-header-strip">
-        <div>
-          <span class="sl-kicker">SAISON FREE AGENCY · GANZJÄHRIG GEÖFFNET</span>
-          <h1 style="margin:4px 0 2px;">${esc(team?.name || 'Verein')} · Vertragslose Profis &amp; Wunderkinder</h1>
-          <small style="color:var(--sl-ink-dim, #cbd5e1);display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-            <span>Transferbudget (Handgeld): <strong data-testid="fa-transfer-budget">${renderOdometerCounter(availTransferBudget, { id: `fa-tx-${teamId}`, decimals: 1, suffix: ' Mio. €', size: 'md', tone: 'gold' })}</strong></span>
-            <span>Gehaltsbudget (Jahresgehalt): <strong data-testid="fa-wage-budget">${renderOdometerCounter(availWageBudget, { id: `fa-wage-${teamId}`, decimals: 1, suffix: ' Mio. €/J.', size: 'md', tone: 'emerald' })}</strong></span>
-          </small>
+    <section class="bidding-page bid-warroom is-free-agency" data-testid="free-agency-view">
+      <header class="bidding-header-strip bid-hud-bar">
+        <div class="bid-hud-club">
+          ${team ? renderClubCrest(team, { size: 44, league }) : ''}
+          <div>
+            <span class="sl-kicker">SAISON FREE AGENCY · GANZJÄHRIG GEÖFFNET</span>
+            <h1 class="bid-hud-title">${esc(team?.name || 'Verein')} · Vertragslose Profis &amp; Wunderkinder</h1>
+          </div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+
+        <div class="bid-hud-actions">
           <button type="button" class="button light small" data-view="finances">Budget-Regler (Finanzen)</button>
           <button type="button" class="button light small" data-view="scouting">Scouting</button>
         </div>
+
+        <div class="bid-hud-kpis is-two-col">
+          <div class="bid-kpi-tile">
+            <span class="bid-kpi-label">TRANSFERBUDGET (HANDGELD)</span>
+            <div class="bid-kpi-val" data-testid="fa-transfer-budget">
+              ${renderOdometerCounter(availTransferBudget, { id: `fa-tx-${teamId}`, decimals: 1, suffix: ' Mio. €', size: 'lg', tone: 'gold' })}
+            </div>
+            <small>${reservedBonus > 0 ? `${fmtMoney(reservedBonus)} vorgemerkt` : 'Sofort verfügbar'}</small>
+          </div>
+          <div class="bid-kpi-tile">
+            <span class="bid-kpi-label">GEHALTSBUDGET (JAHRESGEHALT)</span>
+            <div class="bid-kpi-val" data-testid="fa-wage-budget">
+              ${renderOdometerCounter(availWageBudget, { id: `fa-wage-${teamId}`, decimals: 1, suffix: ' Mio. €/J.', size: 'lg', tone: 'emerald' })}
+            </div>
+            <small>${reservedSalary > 0 ? `${fmtMoney(reservedSalary)}/J. vorgemerkt` : 'Freier Gehaltsspielraum'}</small>
+          </div>
+        </div>
       </header>
 
-      <div class="bidding-grid">
-        <section class="bidding-card" data-testid="fa-pool-panel">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div class="bidding-grid bid-warroom-grid">
+        <section class="bidding-card bid-pool-panel" data-testid="fa-pool-panel">
+          <div class="bid-panel-head">
             <div>
-              <h2 style="margin:0;">Vertragslose Spieler (${filteredPlayers.length})</h2>
-              <small style="color:var(--sl-ink-faint, #94a3b8);">Angebote werden beim nächsten Tages-Sync gegen konkurrierende CPU-Klubs ausgewertet.</small>
+              <h2 class="bid-panel-title">Vertragslose Spieler <span class="bid-count-pill">${filteredPlayers.length}</span></h2>
+              <small class="bid-panel-sub">Angebote werden beim nächsten Tages-Sync gegen konkurrierende CPU-Klubs ausgewertet.</small>
             </div>
+          </div>
+
           <div class="bid-search-wrap">
             <span class="bid-search-icon" aria-hidden="true">${icon('search', { size: 15 })}</span>
             <input
@@ -725,16 +759,19 @@ export function renderFreeAgencyView({
           </div>
         </section>
 
-        <div style="display:grid;gap:16px;">
-          <section class="bidding-card" data-testid="fa-offer-panel">
+        <div class="bid-right-col">
+          <section class="bidding-card bid-offer-studio" data-testid="fa-offer-panel">
             ${selectedPlayer ? `
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                <div style="display:flex;align-items:center;gap:10px;">
-                  ${renderPlayerPortrait(selectedPlayer, { size: 46 })}
+              <div class="bid-offer-hero ${isHolo90Rating(selectedPlayer.rating) ? 'is-holo-90' : `is-tier-${getCollectorCardTier(selectedPlayer.rating)}`}">
+                <div class="bid-offer-player">
+                  ${renderRatingMedallion(selectedPlayer.rating, { compact: false })}
+                  ${renderPlayerPortrait(selectedPlayer, { size: 54 })}
                   <div>
                     <span class="sl-kicker">FREE AGENT ANGEBOT</span>
-                    <h2 style="margin:2px 0;">${esc(selectedPlayer.name)}</h2>
-                    <small style="color:var(--sl-ink-dim, #cbd5e1);">
+                    <div class="bid-offer-name-row">
+                      <h2 class="bid-offer-name ${isHolo90Rating(selectedPlayer.rating) ? 'is-holo-text' : ''}">${esc(selectedPlayer.name)}</h2>
+                    </div>
+                    <small class="bid-offer-meta">
                       ${esc(selectedPlayer.position || 'CM')} · OVR ${Number(selectedPlayer.rating) || 74} · ${Number(selectedPlayer.age) || 22} J.
                     </small>
                   </div>
@@ -742,32 +779,32 @@ export function renderFreeAgencyView({
                 <button type="button" class="button light small" data-action="open-pes-player" data-player-id="${esc(selectedPlayer.id)}">Hexagon</button>
               </div>
 
-              <form id="free-agency-offer-form" data-player-id="${esc(selectedPlayer.id)}" style="display:grid;gap:10px;">
-                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
-                  <label class="field">
+              <form id="free-agency-offer-form" class="bid-offer-form" data-player-id="${esc(selectedPlayer.id)}">
+                <div class="bid-form-grid">
+                  <label class="bid-field">
                     <span>Jahresgehalt (aus Gehaltsbudget)</span>
-                    <input type="number" name="salary" min="0.1" max="50" step="0.1" value="${Number(formSalary).toFixed(1)}" required>
+                    <input class="bid-input" type="number" name="salary" min="0.1" max="50" step="0.1" value="${Number(formSalary).toFixed(1)}" required>
                   </label>
-                  <label class="field">
+                  <label class="bid-field">
                     <span>Handgeld (aus Transferbudget)</span>
-                    <input type="number" name="signingBonus" min="0" max="150" step="0.1" value="${Number(formBonus).toFixed(1)}" required>
+                    <input class="bid-input" type="number" name="signingBonus" min="0" max="150" step="0.1" value="${Number(formBonus).toFixed(1)}" required>
                   </label>
-                  <label class="field">
+                  <label class="bid-field">
                     <span>Laufzeit (Jahre)</span>
-                    <select name="years">
+                    <select class="bid-select" name="years">
                       ${[1, 2, 3, 4, 5].map((yr) => `<option value="${yr}" ${Number(formYears) === yr ? 'selected' : ''}>${yr} Jahr${yr > 1 ? 'e' : ''}</option>`).join('')}
                     </select>
                   </label>
-                  <label class="field">
+                  <label class="bid-field">
                     <span>Versprochene Rolle</span>
-                    <select name="promisedRole">
+                    <select class="bid-select" name="promisedRole">
                       ${BIDDING_PROMISED_ROLES.map((r) => `<option value="${esc(r)}" ${formRole === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}
                     </select>
                   </label>
                 </div>
-                <label class="field">
+                <label class="bid-field">
                   <span>Ausstiegsklausel (optional, Mio. €)</span>
-                  <input type="number" name="releaseClause" min="1" max="500" step="1" value="${formClause !== '' && formClause !== null ? esc(String(formClause)) : ''}" placeholder="Leer = automatische Klausel">
+                  <input class="bid-input" type="number" name="releaseClause" min="1" max="500" step="1" value="${formClause !== '' && formClause !== null ? esc(String(formClause)) : ''}" placeholder="Leer = automatische Klausel">
                 </label>
 
                 ${renderDemandEvaluationBox(league, selectedPlayer, {
@@ -778,18 +815,24 @@ export function renderFreeAgencyView({
                   releaseClause: formClause,
                 }, teamId)}
 
-                <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;">
-                  <button type="submit" class="button primary" data-testid="fa-submit-btn">
+                <div class="bid-submit-bar">
+                  <div class="bid-cost-summary">
+                    <span>Handgeld + Jahresgehalt</span>
+                    <strong>${fmtMoney(Number(formBonus))} + ${fmtMoney(Number(formSalary))}/J.</strong>
+                  </div>
+                  <button type="submit" class="button primary bid-submit-cta" data-testid="fa-submit-btn">
                     ${existingQueued ? 'Vorgemerktes Angebot aktualisieren' : 'Für Tages-Sync vormerken'}
                   </button>
                 </div>
               </form>
-            ` : '<p style="margin:0;">Aktuell sind keine vertragslosen Spieler verfügbar.</p>'}
+            ` : '<p class="bid-empty-note">Aktuell sind keine vertragslosen Spieler verfügbar.</p>'}
           </section>
 
-          <section class="bidding-card" data-testid="fa-queued-panel">
-            <h3 style="margin:0;">Vorgemerkte Free-Agent-Gebote (${queuedFaBids.length})</h3>
-            <div style="display:grid;gap:8px;">
+          <section class="bidding-card bid-secondary-card" data-testid="fa-queued-panel">
+            <div class="bid-panel-head">
+              <h3 class="bid-panel-title">Vorgemerkte Free-Agent-Gebote <span class="bid-count-pill">${queuedFaBids.length}</span></h3>
+            </div>
+            <div class="bid-offers-stack">
               ${queuedRowsHtml}
             </div>
           </section>
@@ -860,25 +903,23 @@ export function renderCareerWaitingLobby({
       || (p.username && String(t.ownerUsername || t.managerName || '').toLowerCase() === String(p.username).toLowerCase())
     ));
     return `
-      <div class="bidding-card" style="padding:11px 14px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            ${claimedTeam ? renderClubCrest(claimedTeam, { league, size: 28 }) : ''}
-            <div>
-              <strong>@${esc(p.username || 'Manager')}</strong>
-              <small style="display:block;color:var(--sl-ink-faint, #94a3b8);">
-                ${p.role === 'host' ? 'LIGA-HOST' : 'MITSPIELER'}
-                ${claimedTeam ? ` · ${esc(claimedTeam.name)}` : ' · Wartet auf Teamwahl'}
-              </small>
-            </div>
+      <div class="bid-offer-row">
+        <div class="bid-lobby-participant-left">
+          ${claimedTeam ? renderClubCrest(claimedTeam, { league, size: 28 }) : ''}
+          <div>
+            <strong>@${esc(p.username || 'Manager')}</strong>
+            <small class="bid-offer-row-meta">
+              ${p.role === 'host' ? 'LIGA-HOST' : 'MITSPIELER'}
+              ${claimedTeam ? ` · ${esc(claimedTeam.name)}` : ' · Wartet auf Teamwahl'}
+            </small>
           </div>
-          <span class="bidding-mood-badge ${claimedTeam ? 'is-attraction' : 'is-negotiable'}">
-            ${claimedTeam ? 'Club gewählt' : 'In Lobby'}
-          </span>
         </div>
+        <span class="bidding-mood-badge ${claimedTeam ? 'is-attraction' : 'is-negotiable'}">
+          ${claimedTeam ? 'Club gewählt' : 'In Lobby'}
+        </span>
       </div>
     `;
-  }).join('') : '<p style="margin:0;color:var(--sl-ink-faint, #94a3b8);">Noch keine Teilnehmer in der Lobby.</p>';
+  }).join('') : '<p class="bid-empty-note">Noch keine Teilnehmer in der Lobby.</p>';
 
   let hostCtaHtml = '';
   if (isHost) {
@@ -911,50 +952,52 @@ export function renderCareerWaitingLobby({
   }
 
   return `
-    <section class="bidding-page" data-testid="career-waiting-lobby" style="display:grid;gap:16px;">
-      <header class="bidding-header-strip">
-        <div>
-          <span class="sl-kicker">KARRIERE WARTERAUM · ${esc(phase)}</span>
-          <h1 style="margin:4px 0 2px;">${esc(league.name || 'Super League')} (${esc(league.season || '2026/27')})</h1>
-          <small style="color:var(--sl-ink-dim, #cbd5e1);">
-            ${esc(phaseTitleMap[phase] || 'Online-Karriere')} · ${cfg.teamCount} Teams · ${cfg.tierCount} ${cfg.tierCount === 1 ? 'Liga' : 'Ligen'} · ${cfg.startingBudget} Mio. € Startbudget · ${cfg.acquisitionMode === 'bidding' ? 'Daily Bidding' : 'Snake Draft'}
-          </small>
+    <section class="bidding-page bid-warroom is-lobby" data-testid="career-waiting-lobby">
+      <header class="bidding-header-strip bid-hud-bar">
+        <div class="bid-hud-club">
+          <div>
+            <span class="sl-kicker">KARRIERE WARTERAUM · ${esc(phase)}</span>
+            <h1 class="bid-hud-title">${esc(league.name || 'Super League')} (${esc(league.season || '2026/27')})</h1>
+            <small class="bid-panel-sub">
+              ${esc(phaseTitleMap[phase] || 'Online-Karriere')} · ${cfg.teamCount} Teams · ${cfg.tierCount} ${cfg.tierCount === 1 ? 'Liga' : 'Ligen'} · ${cfg.startingBudget} Mio. € Startbudget · ${cfg.acquisitionMode === 'bidding' ? 'Daily Bidding' : 'Snake Draft'}
+            </small>
+          </div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="bid-hud-actions">
           ${hostCtaHtml}
         </div>
       </header>
 
-      <div class="bidding-grid">
-        <section class="bidding-card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div class="bidding-grid bid-warroom-grid">
+        <section class="bidding-card bid-secondary-card">
+          <div class="bid-panel-head">
             <div>
               <span class="sl-kicker">EINLADUNGS-CODE</span>
-              <h2 style="margin:2px 0;" data-testid="lobby-invite-code">${esc(inviteCode)}</h2>
+              <h2 class="bid-lobby-code" data-testid="lobby-invite-code">${esc(inviteCode)}</h2>
             </div>
             <button type="button" class="button primary small" data-action="copy-text" data-copy-value="${esc(inviteCode)}" data-copy-label="Einladungs-Code">
               ${icon('copy', { size: 13 })} <span>Code kopieren</span>
             </button>
           </div>
           ${publicUrl ? `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--unslop-divider);">
-              <small style="color:var(--sl-ink-dim, #cbd5e1);">Öffentlicher Link: <code>${esc(publicUrl)}/?join=${encodeURIComponent(inviteCode)}</code></small>
+            <div class="bid-lobby-link-row">
+              <small>Öffentlicher Link: <code>${esc(publicUrl)}/?join=${encodeURIComponent(inviteCode)}</code></small>
               <button type="button" class="button light small" data-action="copy-text" data-copy-value="${esc(`${publicUrl}/?join=${encodeURIComponent(inviteCode)}`)}" data-copy-label="Direktlink">Link kopieren</button>
             </div>
           ` : ''}
-          <p style="margin:4px 0 0;font-size:12.5px;color:var(--sl-ink-faint, #94a3b8);">
+          <p class="bid-empty-note">
             ${isHost
               ? 'Sobald alle Mitspieler beigetreten sind, schalte mit dem Button oben rechts zur nächsten Phase weiter.'
               : 'Du bist mit der Karriere verbunden. Sobald der Host die nächste Phase startet, wirst du automatisch weitergeleitet.'}
           </p>
         </section>
 
-        <section class="bidding-card" data-testid="lobby-participants-list">
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <h3 style="margin:0;">Verbundene Manager (${combinedParticipants.length})</h3>
+        <section class="bidding-card bid-secondary-card" data-testid="lobby-participants-list">
+          <div class="bid-panel-head">
+            <h3 class="bid-panel-title">Verbundene Manager <span class="bid-count-pill">${combinedParticipants.length}</span></h3>
             <span class="bidding-mood-badge">Max. ${cfg.teamCount} Plätze</span>
           </div>
-          <div style="display:grid;gap:8px;">
+          <div class="bid-offers-stack">
             ${participantsHtml}
           </div>
         </section>

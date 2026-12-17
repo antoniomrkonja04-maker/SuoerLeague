@@ -1,0 +1,1639 @@
+/* ============================================================================
+   SUPER LEAGUE — SCOUTING DASHBOARD & CLUB PAGE (Bee: scouting-bee)
+   Direction: the-talent-app structured pipeline/detail cards + antislop DURING
+   Palette: Obsidian (#040814 / #070c18 / #0c1324 / #111a30), Slate Ink
+   (#f4f7fc / #aebdd2 / #7c8ba1), Cold Steel (#8fb0d4), Champagne Gold (#e2c07c)
+   Semantic badges: Emerald (#50c88c), Gold (#e2c07c), Steel (#8fb0d4), Rose (#e05c74)
+   ============================================================================ */
+
+/* Local tokens scoped to our two owned views */
+.scouting-dashboard-page.is-talent-ui,
+.club-profile-page.is-talent-ui,
+.match-report-modal.is-talent-ui {
+  --t-bg-base: #040814;
+  --t-surface-1: #070c18;
+  --t-surface-2: #0c1324;
+  --t-surface-hover: #111a30;
+  --t-border: rgba(255, 255, 255, 0.08);
+  --t-border-subtle: rgba(255, 255, 255, 0.055);
+  --t-border-hover: rgba(255, 255, 255, 0.16);
+  --t-ink: #f4f7fc;
+  --t-ink-dim: #aebdd2;
+  --t-ink-muted: #7c8ba1;
+  --t-gold: #e2c07c;
+  --t-gold-soft: rgba(226, 192, 124, 0.12);
+  --t-gold-border: rgba(226, 192, 124, 0.42);
+  --t-steel: #8fb0d4;
+  --t-steel-soft: rgba(143, 176, 212, 0.12);
+  --t-steel-border: rgba(143, 176, 212, 0.30);
+  --t-emerald: #50c88c;
+  --t-emerald-soft: rgba(80, 200, 140, 0.12);
+  --t-emerald-border: rgba(80, 200, 140, 0.34);
+  --t-rose: #e05c74;
+  --t-rose-soft: rgba(224, 92, 116, 0.12);
+  --t-rose-border: rgba(224, 92, 116, 0.36);
+  --t-radius-panel: 12px;
+  --t-radius-card: 10px;
+  --t-radius-control: 8px;
+  font-family: var(--unslop-font, 'Satoshi', 'General Sans', system-ui, sans-serif);
+  color: var(--t-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   1. EUROPA-SCOUTING DASHBOARD (.scouting-dashboard-page.is-talent-ui)
+   ============================================================================ */
+
+.scouting-dashboard-page.is-talent-ui {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Focal Header Strip (1 of 1 frosted glass surface on this screen) */
+.scouting-dashboard-page.is-talent-ui .scout-hero-strip.scout-t-header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: var(--t-radius-panel);
+  background: rgba(7, 12, 24, 0.78) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  border: 1px solid var(--t-border) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-hero-title {
+  margin: 0;
+  font-family: var(--unslop-font, 'Satoshi', sans-serif) !important;
+  font-size: 1.5rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
+  line-height: 1.2;
+  color: var(--t-ink);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-context-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--t-surface-2);
+  border: 1px solid var(--t-border);
+  color: var(--t-ink-dim);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-hero-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--t-ink-muted);
+}
+
+/* Flattened inline KPI strip — hairline dividers instead of nested boxes */
+.scouting-dashboard-page.is-talent-ui .scout-kpi-strip {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-wrap: wrap;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-kpi-pill {
+  min-width: 108px;
+  padding: 4px 18px;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 1px solid var(--t-border) !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform: none !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-kpi-pill:first-child {
+  border-left: 0 !important;
+  padding-left: 0;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-kpi-label {
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--t-ink-muted) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-kpi-value {
+  font-size: 2rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-ink) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-kpi-pill.is-volt .scout-kpi-value {
+  color: var(--t-gold) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-kpi-pill.is-emerald .scout-kpi-value {
+  color: var(--t-emerald) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-kpi-pill.is-ice .scout-kpi-value {
+  color: var(--t-steel) !important;
+}
+
+/* Actionable Tab Strip with Dark Numeric Count Chips */
+.scouting-dashboard-page.is-talent-ui .scout-hero-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--t-border);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-segmented-tabs {
+  display: inline-grid !important;
+  grid-template-columns: repeat(3, minmax(0, auto)) !important;
+  gap: 6px;
+  padding: 4px !important;
+  border-radius: 10px !important;
+  background: var(--t-bg-base) !important;
+  border: 1px solid var(--t-border) !important;
+  box-shadow: none !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-segmented-indicator {
+  display: none !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-seg-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--t-ink-dim);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-seg-tab:hover:not(.is-active) {
+  background: var(--t-surface-2);
+  color: var(--t-ink);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-seg-tab.is-active,
+.scouting-dashboard-page.is-talent-ui .scout-seg-tab[aria-selected="true"] {
+  background: var(--t-surface-2) !important;
+  border-color: var(--t-gold-border) !important;
+  color: var(--t-ink) !important;
+  font-weight: 600;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--t-ink-dim);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-seg-tab.is-active .scout-tab-count {
+  background: var(--t-gold-soft);
+  color: var(--t-gold);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-tab-count.is-alert {
+  background: var(--t-rose-soft);
+  color: var(--t-rose);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-cadence-badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--t-ink-muted);
+}
+
+/* Primary Matte Obsidian Containers (NO glass blur, NO nested shadows) */
+.scouting-dashboard-page.is-talent-ui .scout-t-surface {
+  background: var(--t-surface-1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--t-border) !important;
+  border-radius: var(--t-radius-panel) !important;
+  box-shadow: none !important;
+  padding: 20px 22px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--t-border) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-section-title {
+  margin: 0 !important;
+  font-size: 1.125rem !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--t-ink) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-subtitle {
+  font-size: 0.8125rem;
+  color: var(--t-ink-muted);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-count-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--t-surface-2);
+  border: 1px solid var(--t-border);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--t-ink-dim);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-count-pill.is-emerald {
+  background: var(--t-emerald-soft);
+  border-color: var(--t-emerald-border);
+  color: var(--t-emerald);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-count-pill.is-gold {
+  background: var(--t-gold-soft);
+  border-color: var(--t-gold-border);
+  color: var(--t-gold);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-count-num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Workspace Grid: Region Board + Mission Builder */
+.scouting-dashboard-page.is-talent-ui .scout-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* Structured Region Board (Scannable 2-col matte rows) */
+.scouting-dashboard-page.is-talent-ui .scout-region-board-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--t-radius-card);
+  background: var(--t-surface-2) !important;
+  border: 1px solid var(--t-border-subtle) !important;
+  box-shadow: none !important;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card:hover {
+  background: var(--t-surface-hover) !important;
+  border-color: var(--t-border-hover) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card.is-selected {
+  background: var(--t-surface-hover) !important;
+  border-color: var(--t-gold-border) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card:focus-visible {
+  outline: 2px solid var(--t-gold);
+  outline-offset: 2px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-title-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t-emerald);
+  box-shadow: none !important;
+  animation: none !important;
+  flex-shrink: 0;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card-main strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--t-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card-main small {
+  font-size: 0.75rem;
+  color: var(--t-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-micro-track {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-micro-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--t-emerald);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-region-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-region-badge.is-steel {
+  background: var(--t-steel-soft);
+  color: var(--t-steel);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-region-badge.is-emerald {
+  background: var(--t-emerald-soft);
+  color: var(--t-emerald);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-region-card-meta small {
+  font-size: 0.7rem;
+  color: var(--t-ink-muted);
+}
+
+/* Mission Builder Panel (Single flat matte card with hairline dividers) */
+.scouting-dashboard-page.is-talent-ui .scout-mission-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-builder-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--t-border);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-kicker {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--t-ink-muted);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-builder-region-name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--t-ink);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-builder-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--t-border);
+  padding-bottom: 14px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-builder-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 12px 0 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-builder-stat + .scout-builder-stat {
+  padding: 0 0 0 14px;
+  border-left: 1px solid var(--t-border) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-builder-stat small {
+  font-size: 0.75rem;
+  color: var(--t-ink-muted);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-builder-stat strong {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--t-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-builder-stat.is-highlight strong {
+  color: var(--t-gold);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-field-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--t-ink-dim);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-pos-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-pos-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--t-surface-2) !important;
+  border: 1px solid var(--t-border) !important;
+  color: var(--t-ink-dim) !important;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-pos-chip:hover {
+  background: var(--t-surface-hover) !important;
+  border-color: var(--t-border-hover) !important;
+  color: var(--t-ink) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-pos-chip.is-active {
+  background: var(--t-gold-soft) !important;
+  border-color: var(--t-gold-border) !important;
+  color: var(--t-gold) !important;
+  font-weight: 600;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-select-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-duration-tier-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-duration-tier {
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--t-surface-2);
+  border: 1px solid var(--t-border-subtle);
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--t-ink-muted);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-duration-tier.is-selected {
+  background: var(--t-gold-soft);
+  border-color: var(--t-gold-border);
+  color: var(--t-gold);
+  font-weight: 600;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--t-radius-control);
+  background: var(--t-surface-2) !important;
+  border: 1px solid var(--t-border) !important;
+  color: var(--t-ink) !important;
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-select:focus-visible {
+  outline: 2px solid var(--t-gold);
+  outline-offset: 1px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-realism-note {
+  font-size: 0.75rem;
+  color: var(--t-ink-muted);
+  padding-top: 4px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-realism-note strong {
+  color: var(--t-ink-dim);
+  font-weight: 600;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-launch-cta {
+  width: 100%;
+  justify-content: center;
+  padding: 11px 16px;
+  border-radius: var(--t-radius-control);
+  font-weight: 600;
+}
+
+/* Active Scouting Missions Pipeline Board */
+.scouting-dashboard-page.is-talent-ui .scout-missions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 12px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--t-radius-card) !important;
+  background: var(--t-surface-2) !important;
+  border: 1px solid var(--t-border) !important;
+  box-shadow: none !important;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-card:hover {
+  background: var(--t-surface-hover) !important;
+  border-color: var(--t-border-hover) !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-region-tag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-region-tag.is-steel {
+  background: var(--t-steel-soft);
+  color: var(--t-steel);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-region-tag.is-gold {
+  background: var(--t-gold-soft);
+  color: var(--t-gold);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-scout-name {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--t-ink);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-dates {
+  font-size: 0.75rem;
+  color: var(--t-ink-muted);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-pct-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-pct-badge.is-gold {
+  background: var(--t-gold-soft);
+  color: var(--t-gold);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-pct-badge.is-emerald {
+  background: var(--t-emerald-soft);
+  color: var(--t-emerald);
+}
+
+/* Calibrated Progress Rail & Milestones */
+.scouting-dashboard-page.is-talent-ui .scout-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-progress-track {
+  position: relative;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--t-gold);
+  box-shadow: none !important;
+  transition: width 260ms ease;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-progress-fill.is-emerald {
+  background: var(--t-emerald);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-progress-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(4, 8, 20, 0.85);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-progress-tick.is-35 { left: 35%; }
+.scouting-dashboard-page.is-talent-ui .scout-progress-tick.is-65 { left: 65%; }
+
+.scouting-dashboard-page.is-talent-ui .scout-milestones-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--t-ink-muted);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-milestone-step.is-reached {
+  color: var(--t-ink-dim);
+  font-weight: 600;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-status {
+  font-size: 0.8125rem;
+  color: var(--t-ink-muted);
+  line-height: 1.4;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-status.is-discovered {
+  color: var(--t-emerald);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-mission-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--t-border-subtle);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-days-badge {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--t-ink-dim);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-empty-missions {
+  padding: 20px 16px;
+  border-radius: var(--t-radius-card);
+  background: var(--t-surface-2);
+  border: 1px dashed var(--t-border);
+  font-size: 0.875rem;
+  color: var(--t-ink-muted);
+  text-align: center;
+}
+
+/* Heatmap Header & Selected Slot Bar */
+.scouting-dashboard-page.is-talent-ui .scout-heatmap-metrics {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-heatmap-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--t-surface-2);
+  border: 1px solid var(--t-border);
+  font-size: 0.75rem;
+  color: var(--t-ink-muted);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-heatmap-metric strong {
+  color: var(--t-ink);
+  font-weight: 600;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-heatmap-metric.is-critical {
+  background: var(--t-rose-soft);
+  border-color: var(--t-rose-border);
+  color: var(--t-rose);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-heatmap-metric.is-critical strong {
+  color: var(--t-rose);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-heatmap-metric.is-ok strong {
+  color: var(--t-emerald);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-heatmap-slot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--t-border);
+  background: transparent !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-heatmap-slot-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--t-ink);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-urgency-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-urgency-pill.is-rose {
+  background: var(--t-rose-soft);
+  color: var(--t-rose);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-urgency-pill.is-gold {
+  background: var(--t-gold-soft);
+  color: var(--t-gold);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-t-urgency-pill.is-emerald {
+  background: var(--t-emerald-soft);
+  color: var(--t-emerald);
+}
+
+.scouting-dashboard-page.is-talent-ui .scout-heatmap-slot-detail {
+  margin-top: 3px;
+  font-size: 0.8125rem;
+  color: var(--t-ink-muted);
+}
+
+/* ============================================================================
+   2. CLUB PAGE & RELATIONSHIPS (.club-profile-page.is-talent-ui)
+   ============================================================================ */
+
+.club-profile-page.is-talent-ui {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Single-Line Breadcrumb & Switcher Bar (Matte Obsidian, no glass blur) */
+.club-profile-page.is-talent-ui .club-breadcrumb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-radius: var(--t-radius-panel);
+  background: var(--t-surface-1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--t-border) !important;
+  box-shadow: none !important;
+}
+
+.club-profile-page.is-talent-ui .club-switch-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.club-profile-page.is-talent-ui .club-switch-box label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--t-ink-muted);
+}
+
+.club-profile-page.is-talent-ui .club-switch-box select {
+  padding: 7px 12px;
+  border-radius: var(--t-radius-control);
+  background: var(--t-surface-2) !important;
+  border: 1px solid var(--t-border) !important;
+  color: var(--t-ink) !important;
+  font-size: 0.8125rem;
+}
+
+/* Focal Club Hero Header (1 of 1 frosted glass surface on Club Page) */
+.club-profile-page.is-talent-ui .club-hero-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  border-radius: var(--t-radius-panel) !important;
+  background: rgba(7, 12, 24, 0.78) !important;
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  border: 1px solid var(--t-border) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36) !important;
+}
+
+.club-profile-page.is-talent-ui .club-hero-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.club-profile-page.is-talent-ui .club-hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.club-profile-page.is-talent-ui .club-hero-title-row h2 {
+  margin: 0;
+  font-size: 1.5rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em;
+  color: var(--t-ink);
+}
+
+.club-profile-page.is-talent-ui .club-manager-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.club-profile-page.is-talent-ui .club-manager-tag.is-human {
+  background: var(--t-gold-soft);
+  border: 1px solid var(--t-gold-border);
+  color: var(--t-gold);
+}
+
+.club-profile-page.is-talent-ui .club-manager-tag.is-cpu {
+  background: var(--t-steel-soft);
+  border: 1px solid var(--t-steel-border);
+  color: var(--t-steel);
+}
+
+.club-profile-page.is-talent-ui .club-hero-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  color: var(--t-ink-muted);
+}
+
+.club-profile-page.is-talent-ui .club-hero-metric strong {
+  color: var(--t-ink);
+  font-weight: 600;
+}
+
+.club-profile-page.is-talent-ui .club-hero-sep {
+  color: rgba(255, 255, 255, 0.22);
+}
+
+/* Club Relationship & Negotiation Wire Card (Structured Matte Detail Card) */
+.club-profile-page.is-talent-ui .club-relationship-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 22px !important;
+  border-radius: var(--t-radius-panel) !important;
+  background: var(--t-surface-1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--t-border) !important;
+  border-left: 3px solid var(--t-steel) !important;
+  box-shadow: none !important;
+}
+
+.club-profile-page.is-talent-ui .club-relationship-panel.is-tier-excellent,
+.club-profile-page.is-talent-ui .club-relationship-panel.is-tier-good {
+  border-left-color: var(--t-emerald) !important;
+}
+
+.club-profile-page.is-talent-ui .club-relationship-panel.is-tier-neutral {
+  border-left-color: var(--t-gold) !important;
+}
+
+.club-profile-page.is-talent-ui .club-relationship-panel.is-tier-tense,
+.club-profile-page.is-talent-ui .club-relationship-panel.is-tier-hostile {
+  border-left-color: var(--t-rose) !important;
+}
+
+.club-profile-page.is-talent-ui .club-rel-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--t-ink-muted);
+}
+
+.club-profile-page.is-talent-ui .club-rel-tier-row strong {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--t-ink);
+}
+
+.club-profile-page.is-talent-ui .club-rel-score-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--t-surface-2);
+  border: 1px solid var(--t-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-ink);
+}
+
+.club-profile-page.is-talent-ui .club-rel-score-badge.is-tier-excellent,
+.club-profile-page.is-talent-ui .club-rel-score-badge.is-tier-good {
+  background: var(--t-emerald-soft);
+  border-color: var(--t-emerald-border);
+  color: var(--t-emerald);
+}
+
+.club-profile-page.is-talent-ui .club-rel-score-badge.is-tier-neutral {
+  background: var(--t-gold-soft);
+  border-color: var(--t-gold-border);
+  color: var(--t-gold);
+}
+
+.club-profile-page.is-talent-ui .club-rel-score-badge.is-tier-tense,
+.club-profile-page.is-talent-ui .club-rel-score-badge.is-tier-hostile {
+  background: var(--t-rose-soft);
+  border-color: var(--t-rose-border);
+  color: var(--t-rose);
+}
+
+.club-profile-page.is-talent-ui .club-rel-f2f-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--t-surface-2);
+  border: 1px solid var(--t-border);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--t-ink-dim);
+}
+
+.club-profile-page.is-talent-ui .club-rel-f2f-chip.is-unlocked {
+  background: var(--t-emerald-soft);
+  border-color: var(--t-emerald-border);
+  color: var(--t-emerald);
+}
+
+.club-profile-page.is-talent-ui .club-rel-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--t-border);
+}
+
+.club-profile-page.is-talent-ui .club-rel-mod-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 16px 0 0;
+}
+
+.club-profile-page.is-talent-ui .club-rel-mod-item + .club-rel-mod-item {
+  padding: 0 16px;
+  border-left: 1px solid var(--t-border-subtle);
+}
+
+.club-profile-page.is-talent-ui .club-rel-mod-item:last-child {
+  padding-right: 0;
+}
+
+.club-profile-page.is-talent-ui .club-rel-mod-item span {
+  font-size: 0.75rem;
+  color: var(--t-ink-muted);
+}
+
+.club-profile-page.is-talent-ui .club-rel-mod-item strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--t-ink);
+}
+
+.club-profile-page.is-talent-ui .club-rel-mod-item strong.is-emerald {
+  color: var(--t-emerald);
+}
+
+.club-profile-page.is-talent-ui .club-rel-mod-item strong.is-rose {
+  color: var(--t-rose);
+}
+
+.club-profile-page.is-talent-ui .club-rel-meter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.club-profile-page.is-talent-ui .club-rel-meter-pct {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--t-ink-dim);
+}
+
+.club-profile-page.is-talent-ui .club-rel-progress-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: visible;
+  margin-top: 4px;
+}
+
+.club-profile-page.is-talent-ui .club-rel-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--t-gold);
+  transition: width 260ms ease;
+}
+
+.club-profile-page.is-talent-ui .club-rel-progress-fill.is-unlocked,
+.club-profile-page.is-talent-ui .club-rel-progress-fill.is-tier-excellent,
+.club-profile-page.is-talent-ui .club-rel-progress-fill.is-tier-good {
+  background: var(--t-emerald);
+}
+
+.club-profile-page.is-talent-ui .club-rel-progress-fill.is-tier-tense,
+.club-profile-page.is-talent-ui .club-rel-progress-fill.is-tier-hostile {
+  background: var(--t-rose);
+}
+
+.club-profile-page.is-talent-ui .club-rel-threshold-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--t-ink);
+  opacity: 0.75;
+}
+
+.club-profile-page.is-talent-ui .club-rel-events {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--t-border);
+}
+
+.club-profile-page.is-talent-ui .club-rel-event-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--t-border-subtle);
+  font-size: 0.8125rem;
+  color: var(--t-ink-dim);
+}
+
+.club-profile-page.is-talent-ui .club-rel-event-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.club-profile-page.is-talent-ui .club-rel-delta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.club-profile-page.is-talent-ui .club-rel-delta-pill.is-pos {
+  background: var(--t-emerald-soft);
+  color: var(--t-emerald);
+}
+
+.club-profile-page.is-talent-ui .club-rel-delta-pill.is-neg {
+  background: var(--t-rose-soft);
+  color: var(--t-rose);
+}
+
+/* Actionable Navigation Tab Strip with Count Pills */
+.club-profile-page.is-talent-ui .club-nav-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px !important;
+  border-radius: var(--t-radius-panel) !important;
+  background: var(--t-surface-1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--t-border) !important;
+  box-shadow: none !important;
+}
+
+.club-profile-page.is-talent-ui .club-nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px !important;
+  border-radius: var(--t-radius-control) !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--t-ink-dim) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.club-profile-page.is-talent-ui .club-nav-tab:hover:not(.is-active) {
+  background: var(--t-surface-2) !important;
+  color: var(--t-ink) !important;
+}
+
+.club-profile-page.is-talent-ui .club-nav-tab.is-active {
+  background: var(--t-surface-2) !important;
+  border-color: var(--t-gold-border) !important;
+  color: var(--t-ink) !important;
+  font-weight: 600 !important;
+}
+
+.club-profile-page.is-talent-ui .club-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--t-ink-dim);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.club-profile-page.is-talent-ui .club-nav-tab.is-active .club-tab-count {
+  background: var(--t-gold-soft);
+  color: var(--t-gold);
+}
+
+/* Primary Matte Surfaces inside Club Tabs */
+.club-profile-page.is-talent-ui .panel.club-t-surface {
+  background: var(--t-surface-1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--t-border) !important;
+  border-radius: var(--t-radius-panel) !important;
+  box-shadow: none !important;
+  padding: 20px 22px;
+}
+
+.club-profile-page.is-talent-ui .club-t-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--t-border);
+}
+
+.club-profile-page.is-talent-ui .club-t-panel-head h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--t-ink);
+}
+
+.club-profile-page.is-talent-ui .club-t-panel-head small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  color: var(--t-ink-muted);
+}
+
+.club-profile-page.is-talent-ui .club-t-count-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.club-profile-page.is-talent-ui .club-t-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--t-surface-2);
+  border: 1px solid var(--t-border);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--t-ink-dim);
+}
+
+.club-profile-page.is-talent-ui .club-t-meta-pill.is-emerald {
+  background: var(--t-emerald-soft);
+  border-color: var(--t-emerald-border);
+  color: var(--t-emerald);
+}
+
+/* Flattened Season Metrics Grid (Hairline divided instead of nested cards) */
+.club-profile-page.is-talent-ui .club-stat-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--t-border);
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius-card);
+  overflow: hidden;
+}
+
+.club-profile-page.is-talent-ui .club-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px !important;
+  border-radius: 0 !important;
+  background: var(--t-surface-2) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.club-profile-page.is-talent-ui .club-stat-card .card-label {
+  font-size: 0.7rem !important;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--t-ink-muted);
+}
+
+.club-profile-page.is-talent-ui .club-stat-card .card-val {
+  font-family: var(--unslop-font, 'Satoshi', sans-serif) !important;
+  font-size: 2rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--t-ink);
+}
+
+.club-profile-page.is-talent-ui .club-stat-card .card-val small {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--t-ink-muted);
+}
+
+.club-profile-page.is-talent-ui .club-stat-card .card-sub {
+  font-size: 0.75rem;
+  color: var(--t-ink-muted);
+}
+
+.club-profile-page.is-talent-ui .club-stat-card .card-sub.is-knockout {
+  color: var(--t-emerald);
+}
+
+.club-profile-page.is-talent-ui .club-stat-card .card-sub.is-playoff {
+  color: var(--t-gold);
+}
+
+.club-profile-page.is-talent-ui .club-stat-card .card-sub.is-eliminated {
+  color: var(--t-rose);
+}
+
+.club-profile-page.is-talent-ui .club-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--t-border-subtle);
+}
+
+/* Flattened Scannable Rows: Top Scorers, Recent Matches, Fixtures */
+.club-profile-page.is-talent-ui .club-scorers-list,
+.club-profile-page.is-talent-ui .club-matches-list,
+.club-profile-page.is-talent-ui .club-fixtures-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.club-profile-page.is-talent-ui .club-scorer-row,
+.club-profile-page.is-talent-ui .club-match-card,
+.club-profile-page.is-talent-ui .club-fixture-item {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--t-border-subtle) !important;
+  box-shadow: none !important;
+  padding: 11px 8px;
+  transition: background-color 140ms ease;
+}
+
+.club-profile-page.is-talent-ui .club-scorer-row:last-child,
+.club-profile-page.is-talent-ui .club-match-card:last-child,
+.club-profile-page.is-talent-ui .club-fixture-item:last-child {
+  border-bottom: 0 !important;
+}
+
+.club-profile-page.is-talent-ui .club-scorer-row:hover,
+.club-profile-page.is-talent-ui .club-match-card:hover,
+.club-profile-page.is-talent-ui .club-fixture-item:hover {
+  background: var(--t-surface-hover) !important;
+}
+
+.club-profile-page.is-talent-ui .club-match-score-inline {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--t-surface-2);
+  border: 1px solid var(--t-border);
+  font-weight: 600;
+  color: var(--t-ink);
+}
+
+.club-profile-page.is-talent-ui .club-fixture-vs {
+  font-size: 0.75rem;
+  color: var(--t-ink-muted);
+}
+
+/* Matte Roster Table */
+.club-profile-page.is-talent-ui .club-roster-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.club-profile-page.is-talent-ui .club-roster-table thead th {
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--t-border);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--t-ink-muted);
+  text-align: left;
+}
+
+.club-profile-page.is-talent-ui .club-roster-table tbody td {
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--t-border-subtle);
+  font-size: 0.875rem;
+}
+
+.club-profile-page.is-talent-ui .club-roster-table tbody tr:hover {
+  background: var(--t-surface-hover);
+}
+
+.club-profile-page.is-talent-ui .club-tactic-info-card {
+  border-radius: var(--t-radius-card) !important;
+  background: var(--t-surface-2) !important;
+  border: 1px solid var(--t-border) !important;
+  padding: 4px 14px;
+}
+
+.club-profile-page.is-talent-ui .club-tactic-info-card .info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--t-border-subtle);
+  font-size: 0.875rem;
+}
+
+.club-profile-page.is-talent-ui .club-tactic-info-card .info-row:last-child {
+  border-bottom: 0;
+}
+
+.club-profile-page.is-talent-ui .club-tactic-info-card .info-row span {
+  color: var(--t-ink-muted);
+}
+
+/* Match Report Modal Polish */
+.match-report-modal.is-talent-ui {
+  background: #070c18 !important;
+  border: 1px solid var(--t-border) !important;
+  border-radius: var(--t-radius-panel) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
+}
+
+.match-report-modal.is-talent-ui .report-section {
+  border-top: 1px solid var(--t-border);
+  padding-top: 16px;
+}
+
+.match-report-modal.is-talent-ui .multiseed-prob-box {
+  background: var(--t-surface-2) !important;
+  border: 1px solid var(--t-border) !important;
+  border-radius: var(--t-radius-card) !important;
+  box-shadow: none !important;
+}
+
+/* ============================================================================
+   3. RESPONSIVE & REDUCED MOTION
+   ============================================================================ */
+
+@media (max-width: 1080px) {
+  .scouting-dashboard-page.is-talent-ui .scout-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .club-profile-page.is-talent-ui .club-rel-metrics-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .club-profile-page.is-talent-ui .club-rel-mod-item + .club-rel-mod-item {
+    padding-left: 0;
+    border-left: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--t-border-subtle);
+  }
+}
+
+@media (max-width: 720px) {
+  .scouting-dashboard-page.is-talent-ui .scout-region-board-list {
+    grid-template-columns: 1fr;
+  }
+
+  .scouting-dashboard-page.is-talent-ui .scout-segmented-tabs {
+    width: 100%;
+    grid-template-columns: 1fr !important;
+  }
+
+  .club-profile-page.is-talent-ui .club-hero-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .club-profile-page.is-talent-ui .club-stat-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scouting-dashboard-page.is-talent-ui *,
+  .club-profile-page.is-talent-ui *,
+  .match-report-modal.is-talent-ui * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

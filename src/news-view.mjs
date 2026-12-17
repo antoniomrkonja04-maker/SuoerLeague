@@ -275,29 +275,29 @@ function renderDesktopNewsPost(league, post, { activeManagerTeamId, expandedComm
     </form>
   </div>` : '';
 
-  return `<article class="news-post-card ${isLead ? 'is-lead-story' : ''} ${post.type === 'transfer-hijacked' ? 'is-hijack-post' : ''}" data-post-id="${escapeHtml(post.id)}" data-post-type="${escapeHtml(post.type)}">
-    ${renderNewsAvatar(league, post, isLead ? 42 : 34)}
-    <div class="news-post-body">
-      <header class="news-post-header">
-        <div class="news-post-author">
+  return `<article class="hub-nh-post news-post-card ${isLead ? 'is-lead-story' : ''} ${post.type === 'transfer-hijacked' ? 'is-hijack-post' : ''}" data-post-id="${escapeHtml(post.id)}" data-post-type="${escapeHtml(post.type)}">
+    ${renderNewsAvatar(league, post, isLead ? 40 : 34)}
+    <div class="hub-nh-post-body news-post-body">
+      <header class="hub-nh-post-header news-post-header">
+        <div class="hub-nh-post-author news-post-author">
           <strong>${escapeHtml(post.authorName)}</strong>
           ${post.verified ? '<span class="news-verified" title="Verifizierter Liga-Account">PRO</span>' : ''}
           <span class="news-handle">${escapeHtml(post.authorHandle)}</span>
-          <span class="news-dot">·</span>
+          <span class="news-dot" aria-hidden="true">·</span>
           <time>${formatTime(post.createdAt)}</time>
         </div>
-        <span class="news-type-badge is-${escapeHtml(post.category)}">${escapeHtml(isLead ? `TOP-MELDUNG · ${post.badge || 'NEWS'}` : (post.badge || 'NEWS'))}</span>
+        <span class="hub-nh-badge news-type-badge is-${escapeHtml(post.category)}">${escapeHtml(isLead ? `TOP · ${post.badge || 'NEWS'}` : (post.badge || 'NEWS'))}</span>
       </header>
-      <p class="news-post-text ${isLead ? 'is-lead-text' : ''}">${formatPostText(post.text)}</p>
-      <footer class="news-post-actions" aria-label="Beitragsaktionen">
-        <button type="button" class="news-action-btn ${commentsOpen ? 'is-active' : ''}" data-action="toggle-news-comments" data-post-id="${escapeHtml(post.id)}" aria-label="Kommentare (${commentList.length})">
-          ${icon('message', { size: 14 })} <span aria-hidden="true">Kommentare</span> <b>${commentList.length}</b>
+      <p class="hub-nh-post-text news-post-text ${isLead ? 'is-lead-text' : ''}">${formatPostText(post.text)}</p>
+      <footer class="hub-nh-post-actions news-post-actions" aria-label="Beitragsaktionen">
+        <button type="button" class="hub-nh-action-btn news-action-btn ${commentsOpen ? 'is-active' : ''}" data-action="toggle-news-comments" data-post-id="${escapeHtml(post.id)}" aria-label="Kommentare (${commentList.length})">
+          ${icon('message', { size: 14 })} <span aria-hidden="true">Kommentare</span> <b class="hub-nh-count">${commentList.length}</b>
         </button>
-        <button type="button" class="news-action-btn ${reposted ? 'is-reposted' : ''}" data-action="repost-news" data-post-id="${escapeHtml(post.id)}" aria-label="Repost (${(post.reposts ?? []).length})">
-          ${icon('repost', { size: 14 })} <span aria-hidden="true">Repost</span> <b>${(post.reposts ?? []).length}</b>
+        <button type="button" class="hub-nh-action-btn news-action-btn ${reposted ? 'is-reposted' : ''}" data-action="repost-news" data-post-id="${escapeHtml(post.id)}" aria-label="Repost (${(post.reposts ?? []).length})">
+          ${icon('repost', { size: 14 })} <span aria-hidden="true">Repost</span> <b class="hub-nh-count">${(post.reposts ?? []).length}</b>
         </button>
-        <button type="button" class="news-action-btn ${liked ? 'is-liked' : ''}" data-action="like-news" data-post-id="${escapeHtml(post.id)}" aria-label="Gefällt mir (${(post.likes ?? []).length})">
-          ${icon('heart', { size: 14 })} <span aria-hidden="true">Gefällt mir</span> <b>${(post.likes ?? []).length}</b>
+        <button type="button" class="hub-nh-action-btn news-action-btn ${liked ? 'is-liked' : ''}" data-action="like-news" data-post-id="${escapeHtml(post.id)}" aria-label="Gefällt mir (${(post.likes ?? []).length})">
+          ${icon('heart', { size: 14 })} <span aria-hidden="true">Gefällt mir</span> <b class="hub-nh-count">${(post.likes ?? []).length}</b>
         </button>
       </footer>
       ${commentsMarkup}
@@ -318,16 +318,16 @@ export function renderNewsView({
   const teamsById = new Map((league?.teams ?? []).map((t) => [t.id, t]));
   const openHijacksCount = (league?.pendingDeals ?? []).filter((d) => d.status === 'open').length;
   const breakingHeadline = allPosts[0]?.text
-    ? String(allPosts[0].text).slice(0, 128) + (String(allPosts[0].text).length > 128 ? '…' : '')
+    ? String(allPosts[0].text).slice(0, 136) + (String(allPosts[0].text).length > 136 ? '…' : '')
     : 'Saisonstart in der Super League — Transfers, Spieltage und Liga-News laufen live ein.';
 
-  const navItems = CATEGORIES.map((cat) => {
+  const filterTabs = CATEGORIES.map((cat) => {
     const count = filterNewsPosts(allPosts, cat.id, activeManagerTeamId).length;
     const isActive = cat.id === activeCategory;
-    return `<button type="button" class="news-nav-btn ${isActive ? 'is-active' : ''}" data-action="select-news-category" data-category="${cat.id}" aria-pressed="${isActive}">
-      <span class="news-nav-icon" aria-hidden="true">${icon(cat.iconName, { size: 15 })}</span>
-      <span class="news-nav-copy"><strong>${escapeHtml(cat.label)}</strong><small>${escapeHtml(cat.sub)}</small></span>
-      <span class="news-nav-count">${count}</span>
+    return `<button type="button" class="hub-nh-tab news-nav-btn ${isActive ? 'is-active' : ''}" data-action="select-news-category" data-category="${cat.id}" aria-pressed="${isActive}" title="${escapeHtml(cat.sub)}">
+      <span class="hub-nh-tab-icon" aria-hidden="true">${icon(cat.iconName, { size: 14 })}</span>
+      <span class="hub-nh-tab-label">${escapeHtml(cat.label)}</span>
+      <span class="hub-nh-tab-count news-nav-count">${count}</span>
     </button>`;
   }).join('');
 
@@ -335,57 +335,58 @@ export function renderNewsView({
   const restPosts = filteredPosts.slice(1);
   const postsHtml = filteredPosts.length
     ? `${leadPost ? renderDesktopNewsPost(league, leadPost, { activeManagerTeamId, expandedCommentsPostId, isLead: true }) : ''}${restPosts.map((post) => renderDesktopNewsPost(league, post, { activeManagerTeamId, expandedCommentsPostId, isLead: false })).join('')}`
-    : '<div class="empty-state"><strong>Noch keine Beiträge in diesem Kanal.</strong><p>Simuliere Spieltage, führe Transferverhandlungen oder veröffentliche das erste Statement.</p></div>';
+    : '<div class="hub-nh-empty empty-state"><strong>Noch keine Beiträge in diesem Kanal.</strong><p>Simuliere Spieltage, führe Transferverhandlungen oder veröffentliche das erste Statement.</p></div>';
 
-  return `<section class="calendar-page newshub-page nh-editorial-page" aria-label="NewsHub">
-    <!-- Compact Broadcast Breaking Strip -->
-    <div class="nh-breaking-strip" role="status" aria-label="Breaking Ticker">
-      <span class="nh-breaking-badge"><i class="nh-live-dot" aria-hidden="true"></i> LIVE-TICKER</span>
-      <p class="nh-breaking-text">${escapeHtml(breakingHeadline)}</p>
-      <button type="button" class="nh-breaking-cta" data-view="transfers">
-        Hijack-Radar (${openHijacksCount}) ${icon('arrowRight', { size: 13 })}
-      </button>
+  return `<section class="calendar-page newshub-page nh-editorial-page hub-nh-page" aria-label="NewsHub">
+    <div class="hub-nh-header-shell">
+      <div class="hub-nh-breaking nh-breaking-strip" role="status" aria-label="Breaking Ticker">
+        <span class="hub-nh-breaking-tag nh-breaking-badge">TICKER</span>
+        <p class="hub-nh-breaking-text nh-breaking-text">${escapeHtml(breakingHeadline)}</p>
+        <button type="button" class="hub-nh-breaking-cta nh-breaking-cta" data-view="transfers">
+          Hijack-Radar <span class="hub-nh-cta-count">${openHijacksCount}</span>
+        </button>
+      </div>
+
+      <header class="hub-nh-masthead nh-masthead">
+        <div class="hub-nh-title-group">
+          <h1>NewsHub</h1>
+          <span class="hub-nh-context-pill">${escapeHtml(league?.season || '2026/27')} · ${allPosts.length} Meldungen</span>
+        </div>
+        <div class="hub-nh-metrics nh-masthead-meta">
+          <div class="hub-nh-metric">
+            <span>Spitzenreiter</span>
+            <strong>${escapeHtml(leader?.teamName || 'Offen')}${leader ? ` (${leader.points} Pkt)` : ''}</strong>
+          </div>
+          <span class="hub-nh-metric-sep" aria-hidden="true"></span>
+          <div class="hub-nh-metric">
+            <span>Offene Deals</span>
+            <strong>${openHijacksCount}</strong>
+          </div>
+          <span class="hub-nh-metric-sep" aria-hidden="true"></span>
+          <div class="hub-nh-metric">
+            <span>Transfers</span>
+            <strong>${(league?.transfers ?? []).length}</strong>
+          </div>
+        </div>
+      </header>
+
+      <nav class="hub-nh-filter-bar" aria-label="NewsHub Filter">
+        ${filterTabs}
+      </nav>
     </div>
 
-    <header class="page-heading nh-masthead">
-      <div>
-        <div class="eyebrow">SUPER LEAGUE REDAKTION · ${escapeHtml(league?.season || '2026/27')} · ${allPosts.length} MELDUNGEN</div>
-        <h1>NewsHub</h1>
-      </div>
-      <div class="nh-masthead-meta">
-        <span>Spitzenreiter: <strong>${escapeHtml(leader?.teamName || 'Offen')}</strong>${leader ? ` (${leader.points} Pkt)` : ''}</span>
-        <span class="nh-meta-sep" aria-hidden="true">·</span>
-        <span>Offene Deals: <strong>${openHijacksCount}</strong></span>
-        <span class="nh-meta-sep" aria-hidden="true">·</span>
-        <span>Transfers: <strong>${(league?.transfers ?? []).length}</strong></span>
-      </div>
-    </header>
-
-    <div class="newshub-grid nh-editorial-grid">
-      <aside class="panel newshub-left nh-channel-rail" aria-label="NewsHub Filter">
-        <div class="panel-header"><h2>Kanäle</h2><span>${filteredPosts.length}</span></div>
-        <nav class="news-nav-list">${navItems}</nav>
-        ${managerTeam ? `<div class="news-club-card nh-club-badge-card">
-          <div class="nh-club-badge-crest">${renderClubCrest(managerTeam, { league, size: 34 })}</div>
-          <div class="nh-club-badge-copy">
-            <small>DEIN VEREIN</small>
-            <strong>${escapeHtml(managerTeam.name)}</strong>
-            <span>${Number(managerTeam.budget ?? 150).toLocaleString('de-DE')} Mio. € Budget</span>
-          </div>
-        </div>` : ''}
-      </aside>
-
-      <section class="panel newshub-center nh-feed-column" aria-label="Zentrale Timeline">
-        <form id="news-composer-form" class="news-composer nh-composer">
-          <div class="news-composer-top">
+    <div class="hub-nh-workspace newshub-grid nh-editorial-grid">
+      <section class="hub-nh-main newshub-center nh-feed-column" aria-label="Zentrale Timeline">
+        <form id="news-composer-form" class="hub-nh-composer news-composer nh-composer">
+          <div class="hub-nh-composer-top news-composer-top">
             ${managerTeam
               ? `<div class="news-post-avatar is-crest">${renderClubCrest(managerTeam, { league, size: 34 })}</div>`
               : '<div class="news-post-avatar">SL</div>'}
             <textarea id="news-post-input" name="postText" rows="2" maxlength="280" placeholder="Statement abgeben, Transfer-Hijack kommentieren oder im Fanbereich posten… (#SuperLeague)" aria-label="Neuen Beitrag im NewsHub verfassen" required></textarea>
           </div>
-          <div class="news-composer-bar">
-            <div class="news-composer-channel">
-              <label for="news-post-category" class="draft-sub">Kanal:</label>
+          <div class="hub-nh-composer-bar news-composer-bar">
+            <div class="hub-nh-composer-channel news-composer-channel">
+              <label for="news-post-category" class="draft-sub">Kanal</label>
               <select id="news-post-category" name="category" aria-label="Beitragskanal">
                 <option value="fans" ${activeCategory === 'fans' ? 'selected' : ''}>Fanbereich</option>
                 <option value="transfers" ${activeCategory === 'transfers' ? 'selected' : ''}>Transfernews</option>
@@ -396,34 +397,47 @@ export function renderNewsView({
           </div>
         </form>
 
-        <div class="news-timeline nh-timeline">
+        <div class="hub-nh-timeline news-timeline nh-timeline">
           ${postsHtml}
         </div>
       </section>
 
-      <aside class="newshub-right nh-radar-rail" aria-label="Trends und Liga-Widgets">
-        <section class="panel news-widget">
-          <div class="panel-header"><h2>Tabellenführer</h2><span>TOP 3</span></div>
-          ${leader ? `<div class="news-leader-box">
-            <div class="nh-mini-table">
-              ${topThree.map((row) => {
-                const rowTeam = teamsById.get(row.teamId) || { id: row.teamId, name: row.teamName };
-                return `<div class="nh-mini-row ${row.rank === 1 ? 'is-first' : ''}">
-                  <span class="nh-mini-rank">0${row.rank}</span>
-                  <span class="nh-mini-crest">${renderClubCrest(rowTeam, { league, size: 20 })}</span>
-                  <span class="nh-mini-name">${escapeHtml(row.teamName)}</span>
-                  <b class="nh-mini-pts">${row.points} Pkt</b>
-                </div>`;
-              }).join('')}
-            </div>
-          </div>` : '<div class="empty-state">Noch keine Tabelle verfügbar.</div>'}
+      <aside class="hub-nh-rail newshub-right nh-radar-rail" aria-label="Trends und Liga-Widgets">
+        ${managerTeam ? `<section class="hub-nh-rail-section hub-nh-club-strip">
+          <div class="hub-nh-club-crest">${renderClubCrest(managerTeam, { league, size: 32 })}</div>
+          <div class="hub-nh-club-copy">
+            <small>DEIN VEREIN</small>
+            <strong>${escapeHtml(managerTeam.name)}</strong>
+          </div>
+          <span class="hub-nh-club-budget">${Number(managerTeam.budget ?? 150).toLocaleString('de-DE')} Mio. €</span>
+        </section>` : ''}
+
+        <section class="hub-nh-rail-section news-widget">
+          <div class="hub-nh-rail-head">
+            <h2>Tabellenführer</h2>
+            <span class="hub-nh-rail-chip">TOP 3</span>
+          </div>
+          ${leader ? `<div class="hub-nh-rail-list nh-mini-table">
+            ${topThree.map((row) => {
+              const rowTeam = teamsById.get(row.teamId) || { id: row.teamId, name: row.teamName };
+              return `<div class="hub-nh-leader-row nh-mini-row ${row.rank === 1 ? 'is-first' : ''}">
+                <span class="nh-mini-rank">0${row.rank}</span>
+                <span class="nh-mini-crest">${renderClubCrest(rowTeam, { league, size: 20 })}</span>
+                <span class="nh-mini-name">${escapeHtml(row.teamName)}</span>
+                <b class="nh-mini-pts">${row.points} Pkt</b>
+              </div>`;
+            }).join('')}
+          </div>` : '<div class="hub-nh-rail-empty">Noch keine Tabelle verfügbar.</div>'}
         </section>
 
-        <section class="panel news-widget">
-          <div class="panel-header"><h2>Aktuelle Transfergerüchte</h2><span>RADAR</span></div>
-          <div class="news-widget-list nh-rumor-list">
+        <section class="hub-nh-rail-section news-widget">
+          <div class="hub-nh-rail-head">
+            <h2>Aktuelle Transfergerüchte</h2>
+            <span class="hub-nh-rail-chip">${rumors.length}</span>
+          </div>
+          <div class="hub-nh-rail-list news-widget-list nh-rumor-list">
             ${rumors.map((item) => `
-              <div class="news-widget-item nh-rumor-row">
+              <div class="hub-nh-rumor-row news-widget-item nh-rumor-row">
                 <div class="news-widget-item-copy">
                   <strong>${escapeHtml(item.title)}</strong>
                   <small>${escapeHtml(item.sub)}</small>
@@ -436,24 +450,30 @@ export function renderNewsView({
           </div>
         </section>
 
-        <section class="panel news-widget">
-          <div class="panel-header"><h2>Trending Topics</h2><span>PULS</span></div>
-          <div class="news-widget-list">
-            ${trends.map((item) => `<div class="news-widget-item nh-trend-row"><strong>${escapeHtml(item.tag)}</strong><small>${escapeHtml(item.meta)}</small></div>`).join('')}
+        <section class="hub-nh-rail-section news-widget">
+          <div class="hub-nh-rail-head">
+            <h2>Trending Topics</h2>
+            <span class="hub-nh-rail-chip">PULS</span>
+          </div>
+          <div class="hub-nh-rail-list news-widget-list">
+            ${trends.map((item) => `<div class="hub-nh-trend-row news-widget-item nh-trend-row"><strong>${escapeHtml(item.tag)}</strong><small>${escapeHtml(item.meta)}</small></div>`).join('')}
           </div>
         </section>
 
-        <section class="panel news-widget">
-          <div class="panel-header"><h2>Nächste große Spiele</h2><span>SPIELPLAN</span></div>
-          <div class="news-widget-list">
-            ${bigMatches.length ? bigMatches.map((entry) => `<div class="news-widget-item nh-fixture-row ${entry.isHuman ? 'is-human-highlight' : ''}">
+        <section class="hub-nh-rail-section news-widget">
+          <div class="hub-nh-rail-head">
+            <h2>Nächste große Spiele</h2>
+            <span class="hub-nh-rail-chip">SPIELPLAN</span>
+          </div>
+          <div class="hub-nh-rail-list news-widget-list">
+            ${bigMatches.length ? bigMatches.map((entry) => `<div class="hub-nh-fixture-row news-widget-item nh-fixture-row ${entry.isHuman ? 'is-human-highlight' : ''}">
               <div class="nh-fixture-teams">
                 ${entry.home ? renderClubCrest(entry.home, { league, size: 18 }) : ''}
                 <strong>${escapeHtml(entry.home?.name || entry.fixture.homeId)} vs ${escapeHtml(entry.away?.name || entry.fixture.awayId)}</strong>
                 ${entry.away ? renderClubCrest(entry.away, { league, size: 18 }) : ''}
               </div>
               <small>ST ${entry.fixture.round} · ${escapeHtml(entry.fixture.date)} · ${entry.isHuman ? 'Manager-Duell' : 'Top-Duell'}</small>
-            </div>`).join('') : '<div class="empty-state">Alle Saisonspiele abgeschlossen oder Spielplan steht nach dem Draft bereit.</div>'}
+            </div>`).join('') : '<div class="hub-nh-rail-empty">Alle Saisonspiele abgeschlossen oder Spielplan steht nach dem Draft bereit.</div>'}
           </div>
         </section>
       </aside>

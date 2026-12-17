@@ -97,11 +97,11 @@ function renderPromotionPlayoffsPanel(league, tierId, standings, isHost) {
   `;
 
   return `
-    <section class="panel tier-playoffs-panel" data-testid="promotion-playoffs-panel" data-tier-id="${escapeHtml(tierId)}">
-      <div class="panel-header">
+    <section class="panel tier-playoffs-panel sl-sea-surface" data-testid="promotion-playoffs-panel" data-tier-id="${escapeHtml(tierId)}">
+      <div class="panel-header sl-sea-section-head">
         <div>
           <h2>${icon('knockout', { size: 18 })} Aufstiegsspiele · ${escapeHtml(cfg.name)}</h2>
-          <span>Top 2 direkt · #3–#6 Playoff · KEINE K.-O.-PHASE</span>
+          <span class="sl-sea-section-sub">Top 2 direkt · #3–#6 Playoff · KEINE K.-O.-PHASE</span>
         </div>
         <div class="tier-po-actions">
           ${simSeasonBtn}
@@ -162,11 +162,11 @@ function renderPromotionPlayoffsPanel(league, tierId, standings, isHost) {
 function renderTier1StatusPanel(league, standings, promoRelegation) {
   const relegationZone = standings.slice(-3);
   return `
-    <section class="panel tier-playoffs-panel" data-testid="tier-1-pyramid-panel">
-      <div class="panel-header">
+    <section class="panel tier-playoffs-panel sl-sea-surface" data-testid="tier-1-pyramid-panel">
+      <div class="panel-header sl-sea-section-head">
         <div>
           <h2>${icon('shield', { size: 18 })} Super League · Auf- &amp; Abstieg</h2>
-          <span>K.-o.-Phase #1–24 · Abstieg #28–30</span>
+          <span class="sl-sea-section-sub">K.-o.-Phase #1–24 · Abstieg #28–30</span>
         </div>
         <div class="tier-po-actions">
           <button type="button" class="button light small" data-view="knockout">${icon('knockout', { size: 14 })} Zur K.-o.-Phase</button>
@@ -352,12 +352,12 @@ export function renderLowerTierClubView(league, teamId, { activeManagerTeamId = 
           </button>
         </div>
 
-        <div class="lt-club-kpi-strip">
-          <div class="lt-kpi-box"><small>Tabellenplatz</small><strong>#${rank} (${standingsRow.points} Pkt)</strong></div>
-          <div class="lt-kpi-box"><small>Bilanz (S-U-N)</small><strong>${standingsRow.wins}-${standingsRow.draws}-${standingsRow.losses}</strong></div>
-          <div class="lt-kpi-box"><small>Tore / TD</small><strong>${standingsRow.goalsFor}:${standingsRow.goalsAgainst} (${gdStr})</strong></div>
-          <div class="lt-kpi-box"><small>Kader / Ø OVR</small><strong>${squadCount} Spieler · ${avgOvr}</strong></div>
-          <div class="lt-kpi-box"><small>Vereinsbudget</small><strong>${team.budget ?? 40} Mio. €</strong></div>
+        <div class="lt-club-kpi-strip sl-sea-kpi-row">
+          <div class="lt-kpi-box sl-sea-kpi-cell"><small>Tabellenplatz</small><strong>#${rank} (${standingsRow.points} Pkt)</strong></div>
+          <div class="lt-kpi-box sl-sea-kpi-cell"><small>Bilanz (S-U-N)</small><strong>${standingsRow.wins}-${standingsRow.draws}-${standingsRow.losses}</strong></div>
+          <div class="lt-kpi-box sl-sea-kpi-cell"><small>Tore / TD</small><strong>${standingsRow.goalsFor}:${standingsRow.goalsAgainst} (${gdStr})</strong></div>
+          <div class="lt-kpi-box sl-sea-kpi-cell"><small>Kader / Ø OVR</small><strong>${squadCount} Spieler · ${avgOvr}</strong></div>
+          <div class="lt-kpi-box sl-sea-kpi-cell"><small>Vereinsbudget</small><strong>${team.budget ?? 40} Mio. €</strong></div>
         </div>
       </section>
 
@@ -397,14 +397,14 @@ export function renderLowerTierClubView(league, teamId, { activeManagerTeamId = 
         </article>
       </section>
 
-      <section class="panel" data-testid="lower-tier-club-squad">
-        <div class="panel-header">
+      <section class="panel sl-sea-surface" data-testid="lower-tier-club-squad">
+        <div class="panel-header sl-sea-section-head">
           <div>
             <h2>${icon('users', { size: 18 })} Kader · ${escapeHtml(team.name)} (${squadCount})</h2>
           </div>
         </div>
         <div class="standings-scroll">
-          <table class="player-table">
+          <table class="player-table sl-sea-table">
             <thead>
               <tr>
                 <th>#</th>
@@ -490,18 +490,20 @@ export function renderTiersView(
   const t3Progress = getLowerTierProgress(ensuredLeague, 'tier-3');
 
   const tabsHtml = [
-    { id: 'tier-1', label: 'Tier 1 · Super League', meta: `${t1Count} Teams · K.-o.-Phase` },
-    { id: 'tier-2', label: 'Tier 2 · 20 Teams', meta: `Championship · ${t2Progress.completed}/380` },
-    { id: 'tier-3', label: 'Tier 3 · 20 Teams', meta: `League One · ${t3Progress.completed}/380` },
+    { id: 'tier-1', label: 'Tier 1 · Super League', count: t1Count, meta: 'K.-o. #1–24 · 3 Absteiger' },
+    { id: 'tier-2', label: 'Tier 2 · 20 Teams', count: t2Count, meta: `Championship · ${t2Progress.completed}/380` },
+    { id: 'tier-3', label: 'Tier 3 · 20 Teams', count: t3Count, meta: `League One · ${t3Progress.completed}/380` },
   ].map((tab) => `
     <button type="button"
       class="tier-tab-btn ${safeTierId === tab.id ? 'is-active' : ''}"
       data-action="select-league-tier"
       data-tier-id="${tab.id}"
       aria-pressed="${safeTierId === tab.id ? 'true' : 'false'}">
-      ${safeTierId === tab.id ? '<span class="tier-border-trail" aria-hidden="true"></span>' : ''}
-      <strong>${escapeHtml(tab.label)}</strong>
-      <small>${escapeHtml(tab.meta)}</small>
+      <span class="tier-tab-copy">
+        <strong>${escapeHtml(tab.label)}</strong>
+        <small>${escapeHtml(tab.meta)}</small>
+      </span>
+      <span class="sl-sea-count-chip">${tab.count}</span>
     </button>
   `).join('');
 
@@ -551,25 +553,18 @@ export function renderTiersView(
 
   return `
     <div class="tiers-stage" data-testid="tiers-view" data-selected-tier="${escapeHtml(safeTierId)}">
-      <section class="tiers-pyramid-strip" aria-label="3-Ligen-Pyramide Übersicht">
-        <div class="tiers-pyramid-card ${safeTierId === 'tier-1' ? 'is-selected' : ''}">
-          ${safeTierId === 'tier-1' ? '<span class="tier-border-trail" aria-hidden="true"></span>' : ''}
-          <strong>Super League (${t1Count})</strong>
-          <span>K.-o. #1–24 · 3 Absteiger</span>
+      <header class="sl-sea-header-strip" aria-label="3-Ligen-Pyramide Übersicht">
+        <div class="sl-sea-header-left">
+          <h1>Ligen-Pyramide</h1>
+          <span class="sl-sea-context-pill">Saison ${escapeHtml(seasonLabel)}</span>
         </div>
-        <div class="tiers-pyramid-card ${safeTierId === 'tier-2' ? 'is-selected' : ''}">
-          ${safeTierId === 'tier-2' ? '<span class="tier-border-trail" aria-hidden="true"></span>' : ''}
-          <strong>Super League 2 (${t2Count})</strong>
-          <span>2 Direkt + Playoff · 3 Absteiger</span>
+        <div class="sl-sea-header-right">
+          <span class="sl-sea-metric-chip"><strong>${t1Count + t2Count + t3Count}</strong> Vereine · 3 Ligen</span>
+          <span class="sl-sea-badge is-gold">${escapeHtml(activeCfg.name)}</span>
         </div>
-        <div class="tiers-pyramid-card ${safeTierId === 'tier-3' ? 'is-selected' : ''}">
-          ${safeTierId === 'tier-3' ? '<span class="tier-border-trail" aria-hidden="true"></span>' : ''}
-          <strong>Super League 3 (${t3Count})</strong>
-          <span>2 Direkt + Playoff</span>
-        </div>
-      </section>
+      </header>
 
-      <nav class="tier-switcher-tabs" role="tablist" aria-label="Liga-Stufen wechseln">
+      <nav class="tier-switcher-tabs sl-sea-seg-group" role="tablist" aria-label="Liga-Stufen wechseln">
         ${tabsHtml}
       </nav>
 
@@ -577,17 +572,17 @@ export function renderTiersView(
         ? renderTier1StatusPanel(ensuredLeague, standings, promoRelegation)
         : renderPromotionPlayoffsPanel(ensuredLeague, safeTierId, standings, isHost)}
 
-      <section class="panel standings-panel" aria-label="Tabelle ${escapeHtml(activeCfg.name)}">
-        <div class="panel-header">
+      <section class="panel standings-panel sl-sea-surface" aria-label="Tabelle ${escapeHtml(activeCfg.name)}">
+        <div class="panel-header sl-sea-section-head">
           <div>
             <h2>${icon('table', { size: 18 })} ${escapeHtml(activeCfg.name)}</h2>
-            <span>Saison ${escapeHtml(seasonLabel)}</span>
+            <span class="sl-sea-section-sub">Saison ${escapeHtml(seasonLabel)}</span>
           </div>
-          <span class="tier-squad-pill">${standings.length} Vereine</span>
+          <span class="tier-squad-pill sl-sea-count-chip">${standings.length} Vereine</span>
         </div>
         <div class="tier-legend-bar">${legendHtml}</div>
         <div class="standings-scroll">
-          <table class="player-table standings-table">
+          <table class="player-table standings-table sl-sea-table">
             <thead>
               <tr>
                 <th>#</th>

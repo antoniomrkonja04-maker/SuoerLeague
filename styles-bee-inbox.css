@@ -1,0 +1,1157 @@
+/* ============================================================================
+   SUPER LEAGUE — BEE-INBOX: POSTFACH, MULTIPLAYER INBOX, FINANCE & AGENT UI
+   Direction: the-talent-app pipeline density + antislop (During Mode)
+   Palette: Obsidian (#040814 / #070c18 / #0c1324 / #111a30)
+            Slate Ink (#f4f7fc / #aebdd2 / #7c8ba1)
+            Cold Steel (#8fb0d4) · Champagne Gold (#e2c07c)
+   Glass/Glow Cap: Max 1-2 focal surfaces per screen (header strip / active modal).
+   Zero emojis.
+   ============================================================================ */
+
+:root {
+  --bee-bg: #040814;
+  --bee-surface: #070c18;
+  --bee-surface-elevated: #0c1324;
+  --bee-surface-hover: #111a30;
+  --bee-hairline: rgba(255, 255, 255, 0.08);
+  --bee-hairline-strong: rgba(255, 255, 255, 0.14);
+  --bee-ink: #f4f7fc;
+  --bee-ink-muted: #aebdd2;
+  --bee-ink-faint: #7c8ba1;
+  --bee-steel: #8fb0d4;
+  --bee-gold: #e2c07c;
+  --bee-gold-soft: rgba(226, 192, 124, 0.12);
+  --bee-gold-border: rgba(226, 192, 124, 0.42);
+  --bee-emerald: #34d399;
+  --bee-emerald-soft: rgba(52, 211, 153, 0.12);
+  --bee-rose: #f87171;
+  --bee-rose-soft: rgba(248, 113, 113, 0.12);
+  --bee-steel-soft: rgba(143, 176, 212, 0.12);
+  --bee-radius-sm: 8px;
+  --bee-radius-md: 12px;
+  --bee-radius-lg: 14px;
+  --bee-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ============================================================================
+   1. SHARED TALENT-APP SINGLE-LINE HEADER BAR & SEGMENTED NAV
+   ============================================================================ */
+
+.bee-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: var(--bee-radius-lg);
+  background: rgba(7, 12, 24, 0.82);
+  border: 1px solid var(--bee-hairline);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.bee-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bee-header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bee-page-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--bee-ink);
+}
+
+.bee-page-header .eyebrow,
+.bee-page-header .mp-inbox-eyebrow,
+.bee-header-sub {
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bee-ink-faint);
+}
+
+.bee-context-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bee-surface-elevated);
+  border: 1px solid var(--bee-hairline);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--bee-ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bee-context-pill.is-rose {
+  background: var(--bee-rose-soft);
+  border-color: rgba(248, 113, 113, 0.36);
+  color: #fca5a5;
+}
+
+.bee-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bee-health-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--bee-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bee-health-chip strong {
+  color: var(--bee-ink);
+  font-weight: 600;
+}
+
+.bee-health-chip.is-gold {
+  border-color: rgba(226, 192, 124, 0.28);
+  color: var(--bee-ink-muted);
+}
+
+.bee-health-chip.is-gold strong {
+  color: var(--bee-gold);
+}
+
+.bee-segmented-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bee-bg);
+  border: 1px solid var(--bee-hairline);
+}
+
+.bee-segmented-nav .mp-header-nav-btn,
+.bee-segmented-nav .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--bee-ink-muted);
+  box-shadow: none;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.bee-segmented-nav .mp-header-nav-btn:hover,
+.bee-segmented-nav .button.light:hover {
+  background: var(--bee-surface-hover);
+  color: var(--bee-ink);
+  border-color: var(--bee-hairline);
+}
+
+.bee-segmented-nav .button.primary {
+  background: var(--bee-gold-soft);
+  border-color: var(--bee-gold-border);
+  color: var(--bee-gold);
+}
+
+.bee-segmented-nav .button.primary:hover {
+  background: rgba(226, 192, 124, 0.2);
+  color: #f4dfae;
+}
+
+/* ============================================================================
+   2. TOPBAR MULTIPLAYER SYNC BAR & MODAL (PALETTE DISCIPLINE)
+   ============================================================================ */
+
+.mp-sync-bar {
+  background: rgba(7, 12, 24, 0.86);
+  border: 1px solid var(--bee-hairline-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+}
+
+.mp-sync-next-btn.is-idle {
+  background: linear-gradient(135deg, #e2c07c 0%, #cfa963 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #040814;
+  box-shadow: 0 4px 14px rgba(226, 192, 124, 0.2);
+}
+
+.mp-sync-next-btn.is-idle:hover:not(:disabled) {
+  background: linear-gradient(135deg, #edd092 0%, #dab66f 100%);
+  box-shadow: 0 6px 18px rgba(226, 192, 124, 0.28);
+}
+
+.mp-sync-admin-popover {
+  background: var(--bee-surface-elevated);
+  border: 1px solid var(--bee-hairline-strong);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.bee-modal-shell {
+  background: rgba(10, 16, 32, 0.92);
+  border: 1px solid var(--bee-hairline-strong);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.bee-modal-shell .mp-modal-stat-tile,
+.bee-modal-shell .sl-agent-card {
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline);
+  border-radius: var(--bee-radius-sm);
+  box-shadow: none;
+}
+
+/* ============================================================================
+   3. MULTIPLAYER FM INBOX VIEW (.bee-inbox-view)
+   ============================================================================ */
+
+.bee-inbox-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Slim Actionable Filter Tabs with Dark Numeric Count Chips */
+.bee-inbox-view .mp-inbox-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px;
+  border-radius: var(--bee-radius-md);
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline);
+}
+
+.bee-inbox-view .mp-inbox-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--bee-ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.bee-inbox-view .mp-inbox-tab:hover {
+  background: var(--bee-surface-hover);
+  color: var(--bee-ink);
+}
+
+.bee-inbox-view .mp-inbox-tab.is-active {
+  background: var(--bee-surface-elevated);
+  border-color: var(--bee-gold-border);
+  color: var(--bee-ink);
+  box-shadow: none;
+}
+
+.bee-inbox-view .mp-tab-total {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bee-bg);
+  border: 1px solid var(--bee-hairline);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--bee-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.bee-inbox-view .mp-inbox-tab.is-active .mp-tab-total {
+  color: var(--bee-gold);
+  border-color: rgba(226, 192, 124, 0.3);
+}
+
+.bee-inbox-view .mp-tab-unread-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bee-gold-soft);
+  border: 1px solid var(--bee-gold-border);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--bee-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Flattened Single-Layer Queue Strip, Stage-2 Strip, and Bid Composer */
+.bee-inbox-view .mp-stage2-strip,
+.bee-inbox-view .mp-queue-strip,
+.bee-inbox-view .mp-bid-composer {
+  padding: 14px 16px;
+  border-radius: var(--bee-radius-md);
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.bee-inbox-view .mp-stage2-strip {
+  border-color: rgba(226, 192, 124, 0.28);
+  background: linear-gradient(90deg, rgba(226, 192, 124, 0.06) 0%, var(--bee-surface) 45%);
+}
+
+.bee-inbox-view .mp-queue-strip-title h2,
+.bee-inbox-view .mp-bid-composer-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--bee-ink);
+}
+
+.bee-inbox-view .mp-queue-chip {
+  background: var(--bee-surface-elevated);
+  border: 1px solid var(--bee-hairline);
+  border-radius: var(--bee-radius-sm);
+  box-shadow: none;
+}
+
+.bee-inbox-view .mp-bid-composer-form input,
+.bee-inbox-view .mp-bid-composer-form select {
+  background: var(--bee-surface-elevated);
+  border: 1px solid var(--bee-hairline);
+  border-radius: var(--bee-radius-sm);
+  color: var(--bee-ink);
+  font-size: 0.875rem;
+}
+
+.bee-inbox-view .mp-bid-composer-form input:focus,
+.bee-inbox-view .mp-bid-composer-form select:focus {
+  border-color: var(--bee-gold-border);
+  outline: none;
+}
+
+.bee-inbox-view .mp-bid-submit-btn {
+  background: linear-gradient(135deg, #e2c07c 0%, #cfa963 100%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #040814;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.bee-inbox-view .mp-bid-submit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #edd092 0%, #dab66f 100%);
+}
+
+/* Master-Detail Split: One Clean Container Layer with Hairline Divider */
+.bee-inbox-view .mp-inbox-master-detail {
+  display: grid;
+  grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+  gap: 0;
+  border-radius: var(--bee-radius-lg);
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline);
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.bee-inbox-view .mp-inbox-list-panel {
+  border: 0;
+  border-right: 1px solid var(--bee-hairline);
+  border-radius: 0;
+  background: var(--bee-surface);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.bee-inbox-view .mp-inbox-list-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bee-hairline);
+  background: var(--bee-surface-elevated);
+}
+
+.bee-inbox-view .mp-inbox-list-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  max-height: 640px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(143, 176, 212, 0.28) transparent;
+}
+
+.bee-inbox-view .mp-inbox-item {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--bee-hairline);
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.bee-inbox-view .mp-inbox-item:hover {
+  background: var(--bee-surface-hover);
+}
+
+.bee-inbox-view .mp-inbox-item.is-selected {
+  background: var(--bee-surface-elevated);
+  border-left-color: var(--bee-gold);
+}
+
+.bee-inbox-view .mp-inbox-item-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--bee-ink);
+  line-height: 1.35;
+}
+
+.bee-inbox-view .mp-inbox-item-sender {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--bee-steel);
+}
+
+.bee-inbox-view .mp-inbox-item-preview {
+  font-size: 0.78rem;
+  color: var(--bee-ink-faint);
+  line-height: 1.4;
+}
+
+/* Semantic Matte Category & Status Pills (No Neon Rainbow Soup) */
+.bee-inbox-view .mp-cat-pill,
+.bee-inbox-view .mp-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--bee-hairline);
+  background: var(--bee-surface-elevated);
+  color: var(--bee-ink-muted);
+}
+
+.bee-inbox-view .mp-cat-pill.is-transfer {
+  background: var(--bee-gold-soft);
+  border-color: rgba(226, 192, 124, 0.3);
+  color: var(--bee-gold);
+}
+
+.bee-inbox-view .mp-cat-pill.is-scouting,
+.bee-inbox-view .mp-cat-pill.is-match {
+  background: var(--bee-steel-soft);
+  border-color: rgba(143, 176, 212, 0.3);
+  color: var(--bee-steel);
+}
+
+.bee-inbox-view .mp-cat-pill.is-contracts {
+  background: var(--bee-emerald-soft);
+  border-color: rgba(52, 211, 153, 0.3);
+  color: var(--bee-emerald);
+}
+
+.bee-inbox-view .mp-cat-pill.is-morale {
+  background: var(--bee-rose-soft);
+  border-color: rgba(248, 113, 113, 0.3);
+  color: var(--bee-rose);
+}
+
+.bee-inbox-view .mp-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bee-gold);
+}
+
+/* Detail Reading Pane */
+.bee-inbox-view .mp-inbox-detail-panel {
+  border: 0;
+  border-radius: 0;
+  background: var(--bee-surface);
+  padding: 20px 22px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.bee-inbox-view .mp-detail-header {
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--bee-hairline);
+}
+
+.bee-inbox-view .mp-detail-title {
+  margin: 8px 0 6px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--bee-ink);
+}
+
+.bee-inbox-view .mp-detail-body {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--bee-ink-muted);
+}
+
+/* Flattened Meta Cards & Action Deck */
+.bee-inbox-view .mp-meta-card,
+.bee-inbox-view .mp-inbox-action-deck {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--bee-radius-md);
+  background: var(--bee-surface-elevated);
+  border: 1px solid var(--bee-hairline);
+  box-shadow: none;
+}
+
+.bee-inbox-view .mp-meta-metric,
+.bee-inbox-view .mp-recap-section {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--bee-hairline);
+  border-radius: 0;
+  padding: 10px 0 4px;
+}
+
+.bee-inbox-view .mp-inbox-action-btn.is-accept {
+  background: var(--bee-emerald-soft);
+  border: 1px solid rgba(52, 211, 153, 0.36);
+  color: var(--bee-emerald);
+}
+
+.bee-inbox-view .mp-inbox-action-btn.is-negotiate,
+.bee-inbox-view .mp-inbox-action-btn.is-promise {
+  background: var(--bee-gold-soft);
+  border: 1px solid var(--bee-gold-border);
+  color: var(--bee-gold);
+}
+
+.bee-inbox-view .mp-inbox-action-btn.is-reject {
+  background: var(--bee-rose-soft);
+  border: 1px solid rgba(248, 113, 113, 0.34);
+  color: var(--bee-rose);
+}
+
+/* ============================================================================
+   4. MAIL APP & 2-STAGE NEGOTIATION VIEW (.bee-mail-view)
+   ============================================================================ */
+
+.bee-mail-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Market Phase Banner (Replaces inline styles with clean matte bar) */
+.bee-mail-view .sl-market-phase-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  border-radius: var(--bee-radius-md);
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline);
+  border-left: 3px solid var(--bee-steel);
+}
+
+.bee-mail-view .sl-market-phase-banner.is-deadline-day {
+  background: rgba(127, 29, 29, 0.22);
+  border-color: rgba(248, 113, 113, 0.34);
+  border-left-color: var(--bee-rose);
+}
+
+.bee-mail-view .sl-phase-banner-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--bee-steel);
+}
+
+.bee-mail-view .sl-market-phase-banner.is-deadline-day .sl-phase-banner-title {
+  color: #fca5a5;
+}
+
+.bee-mail-view .sl-phase-banner-note {
+  text-align: right;
+  font-size: 0.78rem;
+  color: var(--bee-ink-faint);
+}
+
+/* Matte 4-Column KPI Strip (Single Layer, Hairline Dividers) */
+.bee-mail-view .sl-mail-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  border-radius: var(--bee-radius-md);
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline);
+  overflow: hidden;
+}
+
+.bee-mail-view .sl-mail-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--bee-hairline);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.bee-mail-view .sl-mail-kpi-card:last-child {
+  border-right: 0;
+}
+
+.bee-mail-view .sl-mail-kpi-card small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--bee-ink-faint);
+}
+
+.bee-mail-view .sl-mail-kpi-card strong {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--bee-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.bee-mail-view .sl-mail-kpi-card span {
+  font-size: 0.75rem;
+  color: var(--bee-ink-muted);
+}
+
+/* Compose Bar (Matte Single Surface) */
+.bee-mail-view .sl-mail-compose-bar {
+  padding: 14px 16px;
+  border-radius: var(--bee-radius-md);
+  background: var(--bee-surface) !important;
+  border: 1px solid var(--bee-hairline) !important;
+  box-shadow: none !important;
+}
+
+.bee-mail-view .sl-mail-compose-bar h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--bee-ink);
+}
+
+.bee-mail-view .sl-mail-compose-submit {
+  width: 100%;
+}
+
+/* Mail Master-Detail Split */
+.bee-mail-view .sl-mail-split-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 0;
+  border-radius: var(--bee-radius-lg);
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline);
+  overflow: hidden;
+}
+
+.bee-mail-view .sl-mail-list-panel {
+  background: var(--bee-surface) !important;
+  border: 0 !important;
+  border-right: 1px solid var(--bee-hairline) !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+.bee-mail-view .sl-mail-list-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bee-hairline);
+  background: var(--bee-surface-elevated);
+}
+
+.bee-mail-view .sl-mail-segmented-filters {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--bee-hairline);
+  background: var(--bee-surface);
+}
+
+.bee-mail-view .sl-mail-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--bee-ink-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.bee-mail-view .sl-mail-filter-btn span {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bee-bg);
+  font-size: 0.7rem;
+  color: var(--bee-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.bee-mail-view .sl-mail-filter-btn.is-active {
+  background: var(--bee-surface-elevated);
+  border-color: var(--bee-gold-border);
+  color: var(--bee-gold);
+}
+
+.bee-mail-view .sl-mail-filter-btn.is-active span {
+  color: var(--bee-gold);
+}
+
+.bee-mail-view .sl-mail-item {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--bee-hairline);
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  transition: background 140ms ease;
+}
+
+.bee-mail-view .sl-mail-item:hover {
+  background: var(--bee-surface-hover);
+}
+
+.bee-mail-view .sl-mail-item.is-selected {
+  background: var(--bee-surface-elevated);
+  border-left-color: var(--bee-gold);
+}
+
+.bee-mail-view .sl-mail-reader-panel {
+  background: var(--bee-surface) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 20px 22px !important;
+}
+
+/* 3-Step Pipeline Header */
+.bee-mail-view .sl-mail-pipeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 16px;
+  border-radius: var(--bee-radius-sm);
+  background: var(--bee-surface-elevated);
+  border: 1px solid var(--bee-hairline);
+  overflow: hidden;
+}
+
+.bee-mail-view .sl-mail-pipe-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-right: 1px solid var(--bee-hairline);
+  background: transparent;
+}
+
+.bee-mail-view .sl-mail-pipe-step:last-child {
+  border-right: 0;
+}
+
+.bee-mail-view .sl-mail-pipe-step.is-current {
+  background: var(--bee-gold-soft);
+}
+
+.bee-mail-view .sl-mail-pipe-step.is-done .sl-mail-pipe-index {
+  background: var(--bee-emerald-soft);
+  color: var(--bee-emerald);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+.bee-mail-view .sl-mail-pipe-step.is-current .sl-mail-pipe-index {
+  background: var(--bee-gold);
+  color: #040814;
+  border-color: var(--bee-gold);
+}
+
+.bee-mail-view .sl-neg-telemetry-strip {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.bee-mail-view .sl-mail-letter-sheet,
+.bee-mail-view .sl-mail-dossier-card,
+.bee-mail-view .sl-mail-decision-deck,
+.bee-mail-view .sl-agent-agreed-banner {
+  background: var(--bee-surface-elevated);
+  border: 1px solid var(--bee-hairline);
+  border-radius: var(--bee-radius-md);
+  box-shadow: none;
+}
+
+/* ============================================================================
+   5. FINANCE & WAGE BUDGET VIEW (.bee-finance-view)
+   ============================================================================ */
+
+.bee-finance-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Matte 4-KPI Row (Tabular Numerals, No Per-Card Blur Spam) */
+.bee-finance-view .tf-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bee-finance-view .tf-kpi-tile {
+  padding: 16px 18px;
+  border-radius: var(--bee-radius-md);
+  background: var(--bee-surface) !important;
+  border: 1px solid var(--bee-hairline) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms var(--bee-ease);
+}
+
+.bee-finance-view .tf-kpi-tile:hover {
+  background: var(--bee-surface-elevated) !important;
+  border-color: var(--bee-hairline-strong) !important;
+  transform: translateY(-1px);
+  box-shadow: none !important;
+}
+
+.bee-finance-view .tf-kpi-tile.is-volt:hover {
+  border-color: var(--bee-gold-border) !important;
+}
+
+.bee-finance-view .tf-kpi-kicker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--bee-ink-faint);
+}
+
+.bee-finance-view .tf-kpi-value strong,
+.bee-finance-view .tf-kpi-value .sl-odometer {
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--bee-ink);
+}
+
+.bee-finance-view .tf-kpi-foot {
+  font-size: 0.75rem;
+  color: var(--bee-ink-faint);
+}
+
+/* Unified Budget Balance Panel & Split Bar */
+.bee-finance-view .tf-split-panel,
+.bee-finance-view .tf-chart-card,
+.bee-finance-view .tf-cashflow-card,
+.bee-finance-view .tf-payroll-panel {
+  padding: 18px 20px;
+  border-radius: var(--bee-radius-lg);
+  background: var(--bee-surface) !important;
+  border: 1px solid var(--bee-hairline) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+.bee-finance-view .tf-panel-head h2,
+.bee-finance-view .tf-card-head h3,
+.bee-finance-view .tf-chart-head h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--bee-ink);
+}
+
+.bee-finance-view .tf-ratio-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bee-surface-elevated);
+  border: 1px solid var(--bee-hairline);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--bee-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp Two-Tone Split Bar: Cold Steel (Transfer) + Champagne Gold (Wage) */
+.tf-split-seg.is-transfer {
+  background: linear-gradient(90deg, #5f87b8 0%, #8fb0d4 100%);
+}
+
+.tf-split-seg.is-wage {
+  background: linear-gradient(90deg, #cfa963 0%, #e2c07c 100%);
+}
+
+.tf-split-dot.is-cobalt {
+  background: var(--bee-steel);
+}
+
+.tf-split-dot.is-volt {
+  background: var(--bee-gold);
+}
+
+.bee-finance-view .tf-chart-dot.is-lime {
+  fill: var(--bee-steel);
+}
+
+.bee-finance-view .tf-chart-dot.is-gold {
+  fill: var(--bee-gold);
+}
+
+.bee-finance-view .tf-sector-fill.is-lime {
+  background: var(--bee-emerald);
+}
+
+.bee-finance-view .tf-sector-fill.is-gold {
+  background: var(--bee-gold);
+}
+
+.bee-finance-view .tf-sector-fill.is-cobalt {
+  background: var(--bee-steel);
+}
+
+.bee-finance-view .tf-sector-fill.is-ice {
+  background: #64748b;
+}
+
+/* Hairline Cashflow & Top Earners Rows */
+.bee-finance-view .tf-hairline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--bee-hairline);
+  font-size: 0.875rem;
+}
+
+.bee-finance-view .tf-hairline-row:last-child {
+  border-bottom: 0;
+}
+
+.bee-finance-view .tf-hairline-row strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--bee-ink);
+}
+
+.bee-finance-view .tf-hairline-row strong.is-warn {
+  color: var(--bee-rose);
+}
+
+/* Matte Legible Payroll & Contracts Table */
+.bee-finance-view .tf-payroll-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bee-finance-view .tf-payroll-table thead th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bee-ink-faint);
+  background: var(--bee-surface-elevated);
+  border-bottom: 1px solid var(--bee-hairline-strong);
+}
+
+.bee-finance-view .tf-payroll-table tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--bee-hairline);
+  color: var(--bee-ink);
+  vertical-align: middle;
+}
+
+.bee-finance-view .tf-payroll-table tbody tr {
+  transition: background 140ms ease;
+}
+
+.bee-finance-view .tf-payroll-table tbody tr:hover {
+  background: var(--bee-surface-hover);
+}
+
+.bee-finance-view .tf-row-sub {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--bee-ink-faint);
+}
+
+.bee-finance-view .fm-contract-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bee-finance-view .fm-contract-pill.is-safe {
+  background: var(--bee-emerald-soft);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  color: var(--bee-emerald);
+}
+
+.bee-finance-view .fm-contract-pill.is-expiring {
+  background: var(--bee-rose-soft);
+  border: 1px solid rgba(248, 113, 113, 0.34);
+  color: var(--bee-rose);
+}
+
+/* ============================================================================
+   6. STAGE-2 AGENT NEGOTIATION MODAL (.bee-agent-modal)
+   ============================================================================ */
+
+.bee-agent-modal .sl-agent-chat-box {
+  padding: 14px 16px;
+  border-radius: var(--bee-radius-md);
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline);
+}
+
+.bee-agent-modal .sl-agent-form-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bee-hairline);
+}
+
+.bee-agent-modal .sl-sig-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bee-agent-modal .sl-static-signature-pad {
+  background: var(--bee-surface);
+  border: 1px solid var(--bee-hairline-strong);
+  border-radius: var(--bee-radius-md);
+}
+
+/* ============================================================================
+   7. RESPONSIVE & REDUCED MOTION
+   ============================================================================ */
+
+@media (max-width: 1024px) {
+  .bee-inbox-view .mp-inbox-master-detail,
+  .bee-mail-view .sl-mail-split-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bee-inbox-view .mp-inbox-list-panel,
+  .bee-mail-view .sl-mail-list-panel {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--bee-hairline) !important;
+  }
+
+  .bee-mail-view .sl-mail-kpi-strip,
+  .bee-finance-view .tf-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bee-mail-view .sl-mail-kpi-card {
+    border-bottom: 1px solid var(--bee-hairline);
+  }
+}
+
+@media (max-width: 640px) {
+  .bee-mail-view .sl-mail-pipeline {
+    grid-template-columns: 1fr;
+  }
+
+  .bee-mail-view .sl-mail-pipe-step {
+    border-right: 0;
+    border-bottom: 1px solid var(--bee-hairline);
+  }
+
+  .bee-mail-view .sl-mail-kpi-strip,
+  .bee-finance-view .tf-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bee-finance-view .tf-kpi-tile,
+  .bee-inbox-view .mp-inbox-item,
+  .bee-mail-view .sl-mail-item,
+  .bee-segmented-nav .mp-header-nav-btn,
+  .bee-segmented-nav .button {
+    transition: none !important;
+    transform: none !important;
+  }
+}

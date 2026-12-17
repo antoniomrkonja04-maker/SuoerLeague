@@ -135,43 +135,30 @@ export function renderTransferMarketPhaseBanner(league) {
   const leakedCount = (league?.pendingDeals || []).filter((d) => d.isLeaked).length
     + (league?.mailItems || []).filter((m) => m.isLeaked && ['pending_response', 'pending'].includes(String(m.status || '').toLowerCase())).length;
 
-  const borderColor = isDeadline
-    ? 'rgba(214, 68, 84, 0.6)'
-    : isOpen
-      ? 'rgba(143, 176, 212, 0.4)'
-      : 'rgba(148, 163, 184, 0.35)';
-  const bgStyle = isDeadline
-    ? 'linear-gradient(135deg, rgba(120, 32, 42, 0.6) 0%, rgba(15, 23, 42, 0.94) 65%, rgba(96, 26, 34, 0.5) 100%)'
-    : isOpen
-      ? 'linear-gradient(180deg, rgba(16, 24, 44, 0.72), rgba(9, 14, 28, 0.80))'
-      : 'rgba(15, 23, 42, 0.85)';
-  const shadowStyle = isDeadline ? 'box-shadow: 0 0 24px rgba(214, 68, 84, 0.22);' : '';
-
   return `
     <section
       class="tx-phase-banner ${isDeadline ? 'is-deadline-day' : isOpen ? 'is-regular' : 'is-closed'}"
       data-testid="${isDeadline ? 'deadline-day-banner' : 'transfer-phase-banner'}"
-      data-market-phase="${isDeadline ? 'deadline-day' : isOpen ? 'regular' : 'closed'}"
-      style="margin: 0 0 16px; padding: 4px 2px 14px; border-bottom: 1px solid var(--sl-line, rgba(255,255,255,0.08)); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
-      <div style="display:flex;flex-direction:column;gap:4px;">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:${isDeadline ? '#f3c7cd' : 'var(--sl-steel,#8fb0d4)'};">
+      data-market-phase="${isDeadline ? 'deadline-day' : isOpen ? 'regular' : 'closed'}">
+      <div class="tx-phase-left">
+        <div class="tx-phase-kicker-row">
+          <span class="tx-phase-badge ${isDeadline ? 'is-deadline' : isOpen ? 'is-open' : 'is-closed'}">
             ${isDeadline ? `${icon('flame', { size: 12 })} <span>DEADLINE DAY LIVE</span>` : isOpen ? `${icon('calendar', { size: 12 })} <span>REGULÄRES TRANSFERFENSTER</span>` : `${icon('lock', { size: 12 })} <span>FENSTER GESCHLOSSEN</span>`}
           </span>
-          <strong style="font-size:15px;color:#f8fafc;">${esc(phase.label)}</strong>
+          <strong class="tx-phase-title">${esc(phase.label)}</strong>
         </div>
-        <div style="font-size:12px;color:#cbd5e1;display:flex;gap:12px;flex-wrap:wrap;">
+        <div class="tx-phase-meta">
           <span>Antwortzeit: <b>${esc(phase.responseTimeLabel)}</b></span>
-          <span aria-hidden="true">·</span>
+          <span class="tx-phase-dot" aria-hidden="true">·</span>
           <span>KI-Geduld: <b>${isDeadline ? 'Gering (max. 1–2 Runden)' : 'Hoch (4–5 Runden)'}</b></span>
-          <span aria-hidden="true">·</span>
+          <span class="tx-phase-dot" aria-hidden="true">·</span>
           <span>Preisniveau: <b>${isDeadline ? 'Panik-Kauf (1.25x–1.55x) / Notverkauf (0.60x–0.80x)' : 'Regulärer Marktwert (0.95x–1.15x)'}</b></span>
         </div>
       </div>
-      <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--sl-ink-faint,#7c8ba1);">
-        <span>${isDeadline ? 'Hijacking im Fokus leichter' : 'Hijacking erst nach News-Leak'}</span>
-        ${pendingCount > 0 ? `<span style="color:#ecd9ac;"><b>${pendingCount}</b> wartend</span>` : ''}
-        ${leakedCount > 0 ? `<span style="color:#f3c7cd;"><b>${leakedCount}</b> Leaks aktiv</span>` : ''}
+      <div class="tx-phase-right">
+        <span class="tx-phase-hint">${isDeadline ? 'Hijacking im Fokus leichter' : 'Hijacking erst nach News-Leak'}</span>
+        ${pendingCount > 0 ? `<span class="tr-status-chip is-gold"><b>${pendingCount}</b> wartend</span>` : ''}
+        ${leakedCount > 0 ? `<span class="tr-status-chip is-rose"><b>${leakedCount}</b> Leaks aktiv</span>` : ''}
       </div>
     </section>
   `;
@@ -867,7 +854,7 @@ export function renderScoutsNetworkPanel({ league, activeManagerTeamId, scoutFil
 
       <div class="scouts-section">
         <div class="scouts-sec-head">
-          <h3>Eigene Scouts</h3>
+          <h3>Eigene Scouts <span class="tr-count-chip">${ownScouts.length}</span></h3>
         </div>
         <div class="scouts-cards-grid">
           ${ownScouts.length ? ownScouts.map((s) => {
@@ -912,22 +899,28 @@ export function renderScoutsNetworkPanel({ league, activeManagerTeamId, scoutFil
         </div>
       </div>
 
-      <div class="scouts-filter-bar">
-        ${filterChips.map((chip) => `
+      <div class="scouts-filter-bar" role="tablist" aria-label="Scout-Rollen filtern">
+        ${filterChips.map((chip) => {
+          const count = chip.id === 'all'
+            ? scouts.filter((s) => s.clubId !== activeManagerTeamId).length
+            : scouts.filter((s) => s.clubId !== activeManagerTeamId && s.specialty === chip.id).length;
+          return `
           <button
             type="button"
             class="sl-subview-tab ${scoutFilter === chip.id ? 'is-active' : ''}"
             data-action="set-scout-filter"
             data-filter="${chip.id}">
-            ${esc(chip.label)}
+            <span>${esc(chip.label)}</span>
+            <span class="tr-count-chip">${count}</span>
           </button>
-        `).join('')}
+        `;
+        }).join('')}
       </div>
 
       <div class="scouts-market-columns">
         <div class="scouts-section">
           <div class="scouts-sec-head">
-            <h3>Freie Scouts</h3>
+            <h3>Freie Scouts <span class="tr-count-chip">${freeScouts.length}</span></h3>
           </div>
           <div class="scouts-cards-grid is-compact">
             ${freeScouts.slice(0, 12).map((s) => {
@@ -969,7 +962,7 @@ export function renderScoutsNetworkPanel({ league, activeManagerTeamId, scoutFil
 
         <div class="scouts-section">
           <div class="scouts-sec-head">
-            <h3>Scouts abwerben</h3>
+            <h3>Scouts abwerben <span class="tr-count-chip">${rivalScouts.length}</span></h3>
           </div>
           <div class="scouts-cards-grid is-compact">
             ${rivalScouts.slice(0, 10).map((s) => {
@@ -1402,13 +1395,13 @@ function renderNegotiationsFullscreen({
           ${negSubTab === 'player-transfer' ? `
             ${f2fSessions.length ? `
               <div class="neg-list-group">
-                <h4>Aktive Büro-Gespräche / Face-to-Face (${f2fSessions.length})</h4>
+                <h4>Aktive Büro-Gespräche / Face-to-Face <span class="tr-count-chip">${f2fSessions.length}</span></h4>
                 ${f2fSessions.map((s) => {
                   const isInvite = s.status === 'awaiting_consent';
                   const otherClub = s.buyerTeamId === activeManagerTeamId ? s.sellerTeamName : s.buyerTeamName;
                   const feeVal = s.currentOffer?.baseFeeM ?? s.draftOffer?.baseFeeM ?? s.marketValueM ?? 0;
                   return `
-                    <div class="neg-list-card-wrap" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;">
+                    <div class="neg-list-card-wrap">
                       <button type="button" class="neg-list-item" data-action="open-face2face-session" data-session-id="${esc(s.id)}">
                         <div class="nli-top">
                           <strong>${esc(s.playerName)}</strong>
@@ -1423,7 +1416,7 @@ function renderNegotiationsFullscreen({
             ` : ''}
 
             <div class="neg-list-group">
-              <h4>Aktive Live-Gespräche (${calls.length})</h4>
+              <h4>Aktive Live-Gespräche <span class="tr-count-chip">${calls.length}</span></h4>
               ${calls.length ? calls.map((c) => {
                 const last = c.offers?.at(-1);
                 const other = c.callerTeamId === activeManagerTeamId ? c.targetTeamName : c.callerTeamName;
@@ -1440,7 +1433,7 @@ function renderNegotiationsFullscreen({
             </div>
 
             <div class="neg-list-group">
-              <h4>Schriftliche Spieler-Proposals (${mailOffers.length})</h4>
+              <h4>Schriftliche Spieler-Proposals <span class="tr-count-chip">${mailOffers.length}</span></h4>
               ${mailOffers.length ? mailOffers.slice(0, 12).map((m) => {
                 const stLower = String(m.status || '').toLowerCase();
                 const isWaiting = stLower === 'pending_response';
@@ -1451,35 +1444,35 @@ function renderNegotiationsFullscreen({
                 const curPat = Number.isFinite(m.patienceRemaining) ? m.patienceRemaining : maxPat;
                 const waitDate = m.respondAfterDate ? formatDateDe(m.respondAfterDate) : '';
                 return `
-                  <div class="neg-list-card-wrap" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;">
+                  <div class="neg-list-card-wrap">
                     <button type="button" class="neg-list-item ${activeDoc?.rejectId === m.id ? 'is-selected' : ''}" data-action="select-neg-doc" data-neg-id="${esc(m.id)}">
                       <div class="nli-top">
                         <strong>${esc(m.playerName || m.subject || 'Transferangebot')}</strong>
                         <span class="nli-badge ${isWaiting ? 'is-warn' : ''}">${isWaiting ? 'WARTET' : esc(m.status || 'offen')}</span>
                       </div>
                       <small>${esc(m.fromTeamName || m.senderTeamName)} -> ${esc(m.toTeamName || m.recipientTeamName)} · ${fmtMoney(m.fee || 0, 1)} Mio. €${m.swapPlayerName ? ` + ${esc(m.swapPlayerName)}` : ''}</small>
-                      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:11px;">
-                        <span class="neg-leak-badge ${m.isLeaked ? 'is-leaked' : 'is-secret'}" data-leak-status="${m.isLeaked ? 'leaked' : 'secret'}" style="padding:2px 6px;border-radius:6px;background:${m.isLeaked ? 'rgba(239,68,68,0.22)' : 'rgba(15,118,110,0.22)'};color:${m.isLeaked ? '#fecaca' : '#99f6e4'};">
+                      <div class="neg-item-chips">
+                        <span class="neg-leak-badge ${m.isLeaked ? 'is-leaked' : 'is-secret'}" data-leak-status="${m.isLeaked ? 'leaked' : 'secret'}">
                           ${m.isLeaked ? 'NEWS DURCHGESICKERT · HIJACK-GEFAHR' : 'Geheim'}
                         </span>
-                        <span style="padding:2px 6px;border-radius:6px;background:rgba(148,163,184,0.16);color:#e2e8f0;">
-                          Geduld: ${curPat}/${maxPat}
-                        </span>
-                        ${isWaiting && waitDate ? `<span style="padding:2px 6px;border-radius:6px;background:rgba(245,158,11,0.18);color:#fde68a;">Antwort erwartet am ${esc(waitDate)}</span>` : ''}
+                        <span class="neg-chip is-steel">Geduld: ${curPat}/${maxPat}</span>
+                        ${isWaiting && waitDate ? `<span class="neg-chip is-gold">Antwort erwartet am ${esc(waitDate)}</span>` : ''}
                       </div>
                     </button>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                      ${isWaiting ? `
-                        <button type="button" class="button primary small" data-action="rush-transfer-deal" data-deal-id="${esc(m.id)}">
-                          ${icon('hijack', { size: 13 })} <span>Beschleunigen (Leak-Risiko)</span>
-                        </button>
-                      ` : ''}
-                      ${canEscalate && f2fGate ? `
-                        <button type="button" class="button light small" data-action="escalate-to-face2face" data-mail-id="${esc(m.id)}" data-seller-team-id="${esc(m.sellerTeamId || '')}" data-player-id="${esc(m.playerId || '')}" title="${esc(f2fGate.reason)}" ${f2fGate.allowed ? '' : 'disabled'}>
-                          ${icon('handshake', { size: 13 })} <span>${f2fGate.allowed ? 'Ins Büro (Face-to-Face)' : `Büro ab 65 (${f2fGate.relationshipScore}/65)`}</span>
-                        </button>
-                      ` : ''}
-                    </div>
+                    ${isWaiting || (canEscalate && f2fGate) ? `
+                      <div class="neg-item-actions">
+                        ${isWaiting ? `
+                          <button type="button" class="button primary small" data-action="rush-transfer-deal" data-deal-id="${esc(m.id)}">
+                            ${icon('hijack', { size: 13 })} <span>Beschleunigen (Leak-Risiko)</span>
+                          </button>
+                        ` : ''}
+                        ${canEscalate && f2fGate ? `
+                          <button type="button" class="button light small" data-action="escalate-to-face2face" data-mail-id="${esc(m.id)}" data-seller-team-id="${esc(m.sellerTeamId || '')}" data-player-id="${esc(m.playerId || '')}" title="${esc(f2fGate.reason)}" ${f2fGate.allowed ? '' : 'disabled'}>
+                            ${icon('handshake', { size: 13 })} <span>${f2fGate.allowed ? 'Ins Büro (Face-to-Face)' : `Büro ab 65 (${f2fGate.relationshipScore}/65)`}</span>
+                          </button>
+                        ` : ''}
+                      </div>
+                    ` : ''}
                   </div>
                 `;
               }).join('') : `<p class="neg-empty-hint">Noch keine schriftlichen Angebote eingegangen.</p>`}
@@ -1487,7 +1480,7 @@ function renderNegotiationsFullscreen({
 
             ${openHijacks.length ? `
               <div class="neg-list-group">
-                <h4>Laufende Rivalen-Deals (Hijack-Radar)</h4>
+                <h4>Laufende Rivalen-Deals (Hijack-Radar) <span class="tr-count-chip">${openHijacks.length}</span></h4>
                 ${openHijacks.slice(0, 5).map((d) => {
                   const hijackCheck = canHijackDeal(d, league?.currentDate || '');
                   const leakBadgeText = hijackCheck.isDeadlineDay
@@ -1500,7 +1493,7 @@ function renderNegotiationsFullscreen({
                       <div>
                         <strong>${esc(d.playerName)}</strong>
                         <small>${esc(d.sellerTeamName)} -> ${esc(d.buyerTeamName)} (${fmtMoney(d.currentFee, 1)} Mio. €)</small>
-                        <div style="margin-top:3px;font-size:11px;color:${hijackCheck.allowed ? '#fca5a5' : '#94a3b8'};">
+                        <div class="neg-hijack-status ${hijackCheck.allowed ? 'is-open' : 'is-secret'}">
                           ${esc(leakBadgeText)}
                         </div>
                       </div>
@@ -1521,7 +1514,7 @@ function renderNegotiationsFullscreen({
           ` : `
             ${activeAgentSessions.length ? `
               <div class="neg-list-group">
-                <h4>Offene Berater-Abschlüsse (${activeAgentSessions.length})</h4>
+                <h4>Offene Berater-Abschlüsse <span class="tr-count-chip">${activeAgentSessions.length}</span></h4>
                 ${activeAgentSessions.map((s) => `
                   <div class="neg-hijack-mini">
                     <div>
@@ -1537,7 +1530,7 @@ function renderNegotiationsFullscreen({
             ` : ''}
 
             <div class="neg-list-group">
-              <h4>Kader-Verträge (${ownContracts.length})</h4>
+              <h4>Kader-Verträge <span class="tr-count-chip">${ownContracts.length}</span></h4>
               ${ownContracts.slice(0, 10).map((p) => `
                 <button type="button" class="neg-list-item ${activeDoc?.rejectId === p.id ? 'is-selected' : ''}" data-action="select-neg-doc" data-neg-id="${esc(p.id)}">
                   <div class="nli-top">
@@ -1550,7 +1543,7 @@ function renderNegotiationsFullscreen({
             </div>
 
             <div class="neg-list-group">
-              <h4>Scout-Verträge &amp; Bindung (${ownScouts.length})</h4>
+              <h4>Scout-Verträge &amp; Bindung <span class="tr-count-chip">${ownScouts.length}</span></h4>
               ${ownScouts.map((s) => `
                 <div class="neg-hijack-mini">
                   <div>
@@ -1568,23 +1561,23 @@ function renderNegotiationsFullscreen({
 
         <div class="neg-doc-column">
           ${activeDoc && (activeDoc.isWaitingResponse || Number.isFinite(activeDoc.patienceRemaining)) ? `
-            <div class="neg-doc-telemetry-bar" data-testid="neg-deal-telemetry" style="margin-bottom:12px;padding:12px 14px;border-radius:12px;background:rgba(15,23,42,0.82);border:1px solid rgba(148,163,184,0.28);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;">
-                <span class="neg-leak-badge ${activeDoc.isLeaked ? 'is-leaked' : 'is-secret'}" data-leak-status="${activeDoc.isLeaked ? 'leaked' : 'secret'}" style="padding:3px 9px;border-radius:999px;font-weight:700;background:${activeDoc.isLeaked ? 'rgba(239,68,68,0.25)' : 'rgba(15,118,110,0.25)'};color:${activeDoc.isLeaked ? '#fecaca' : '#99f6e4'};border:1px solid ${activeDoc.isLeaked ? 'rgba(248,113,113,0.5)' : 'rgba(45,212,191,0.4)'};">
+            <div class="neg-doc-telemetry-bar" data-testid="neg-deal-telemetry">
+              <div class="neg-telemetry-pills">
+                <span class="neg-leak-badge ${activeDoc.isLeaked ? 'is-leaked' : 'is-secret'}" data-leak-status="${activeDoc.isLeaked ? 'leaked' : 'secret'}">
                   ${activeDoc.isLeaked ? 'NEWS DURCHGESICKERT · HIJACK-GEFAHR' : 'Geheim'}
                 </span>
                 ${Number.isFinite(activeDoc.patienceRemaining) ? `
-                  <span data-patience-meter="${activeDoc.patienceRemaining}/${activeDoc.maxPatience || 4}" style="padding:3px 9px;border-radius:999px;background:rgba(143,176,212,0.14);color:#bfd3e8;border:1px solid rgba(143,176,212,0.35);">
+                  <span class="neg-chip is-steel" data-patience-meter="${activeDoc.patienceRemaining}/${activeDoc.maxPatience || 4}">
                     Geduld: ${activeDoc.patienceRemaining}/${activeDoc.maxPatience || 4}
                   </span>
                 ` : ''}
                 ${activeDoc.isWaitingResponse && activeDoc.respondAfterLabel ? `
-                  <span style="padding:3px 9px;border-radius:999px;background:rgba(245,158,11,0.18);color:#fde68a;border:1px solid rgba(245,158,11,0.4);">
+                  <span class="neg-chip is-gold">
                     Antwort erwartet am ${esc(activeDoc.respondAfterLabel)}
                   </span>
                 ` : ''}
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div class="neg-telemetry-actions">
                 ${activeDoc.isWaitingResponse && activeDoc.dealId ? `
                   <button type="button" class="button primary small" data-action="rush-transfer-deal" data-deal-id="${esc(activeDoc.dealId)}">
                     ${icon('hijack', { size: 13 })} <span>Beschleunigen (Leak-Risiko)</span>
@@ -1778,9 +1771,9 @@ function renderMarketCollectorDeck({
     .slice(0, 24);
 
   const emptyRecommendationsHtml = `
-    <div class="empty-note scout-rec-empty-cta" data-testid="transferhub-empty-recommendations" style="grid-column: 1 / -1; padding: 28px 20px; text-align: center; border-radius: 14px; border: 1px dashed rgba(143,176,212,0.35); background: rgba(15,23,42,0.72);">
-      <h3 style="margin: 0 0 6px; font-size: 16px; color: #f8fafc;">Keine Scouting-Empfehlungen</h3>
-      <p style="margin: 0 auto 14px; max-width: 480px; font-size: 13px; color: #cbd5e1;">
+    <div class="empty-note scout-rec-empty-cta" data-testid="transferhub-empty-recommendations">
+      <h3>Keine Scouting-Empfehlungen</h3>
+      <p>
         ${activeMissionsCount > 0 ? `${activeMissionsCount} aktive Aufträge — erste Spieler ab 35% Fortschritt.` : 'Starte einen Scouting-Auftrag auf der Europa-Karte.'}
       </p>
       <button type="button" class="button primary small" data-action="open-scouting-dashboard" data-nav="scouting">
@@ -1876,13 +1869,13 @@ function renderMarketCollectorDeck({
       }
       return `
       <div class="tf-card-action-stack">
-        <div class="tf-card-rel-strip" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:#cbd5e1;margin-bottom:4px;">
+        <div class="tf-card-rel-strip">
           <span>Beziehung: <b>${clubRel.score}/100</b> (${esc(clubRel.tier)})</span>
-          <span style="color:${f2fGate.allowed ? '#8fb0d4' : '#d9a441'};">${f2fGate.mode === 'human-vs-human' ? 'H2H Büro frei' : (f2fGate.allowed ? 'Büro frei' : `Büro ab ${FACE_TO_FACE_THRESHOLD}/100`)}</span>
+          <span class="tf-card-f2f-state ${f2fGate.allowed ? 'is-ready' : 'is-locked'}">${f2fGate.mode === 'human-vs-human' ? 'H2H Büro frei' : (f2fGate.allowed ? 'Büro frei' : `Büro ab ${FACE_TO_FACE_THRESHOLD}/100`)}</span>
         </div>
         ${inquiryBadges.length ? `
-          <div class="tf-card-inquiries-persisted" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;font-size:10px;color:#bfd3e8;">
-            ${inquiryBadges.map((txt) => `<span style="padding:2px 6px;border-radius:6px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.28);">${esc(txt)}</span>`).join('')}
+          <div class="tf-card-inquiries-persisted">
+            ${inquiryBadges.map((txt) => `<span class="tf-inquiry-chip">${esc(txt)}</span>`).join('')}
           </div>
         ` : ''}
         <div class="tf-card-primary-row">
@@ -1909,17 +1902,17 @@ function renderMarketCollectorDeck({
             ${f2fGate.allowed ? 'Face-to-Face Büro' : `Face-to-Face Büro (${clubRel.score}/${FACE_TO_FACE_THRESHOLD})`}
           </button>
         </div>
-        <div class="tf-card-inquiry-row" style="margin-top:4px;">
+        <div class="tf-card-inquiry-row is-secondary">
           ${releaseClauseVal > 0 && !isLoaned && rep.isFullyScouted ? `
             <button type="button" class="tf-mini-action-btn" data-action="trigger-release-clause" data-player-id="${esc(p.id)}" data-seller-team-id="${esc(owner.teamId)}" data-clause-fee="${releaseClauseVal}" title="${esc(!windowOpen ? windowClosedTip : `Vertragliche Ausstiegsklausel sofort ziehen (${releaseClauseVal} Mio. EUR)`)}">
               Ausstiegsklausel ziehen (${releaseClauseVal}M)
             </button>
-          ` : (releaseClauseVal > 0 && !isLoaned ? '<span class="tf-mini-action-btn" style="opacity:0.75;" title="Ausstiegsklausel wird nach vollständigem Scouting sichtbar">Klausel nach Scouting</span>' : '')}
+          ` : (releaseClauseVal > 0 && !isLoaned ? '<span class="tf-mini-action-btn is-muted" title="Ausstiegsklausel wird nach vollständigem Scouting sichtbar">Klausel nach Scouting</span>' : '')}
           ${!isLoaned ? `
             <button type="button" class="tf-mini-action-btn" data-action="submit-loan-offer" data-player-id="${esc(p.id)}" data-seller-team-id="${esc(owner.teamId)}" data-loan-fee="${loanFeeEst}" data-option-fee="${mVal}" title="${esc(!windowOpen ? windowClosedTip : '1-Saison-Leihe mit Kaufoption anfragen')}">
               ${rep.isFullyScouted ? `Leihe anfragen (${loanFeeEst}M)` : 'Leihe anfragen'}
             </button>
-          ` : '<span class="tf-mini-action-btn" style="opacity:0.7;">Aktuell ausgeliehen</span>'}
+          ` : '<span class="tf-mini-action-btn is-muted">Aktuell ausgeliehen</span>'}
         </div>
       </div>
     `;
@@ -1970,7 +1963,7 @@ function renderMarketCollectorDeck({
     <section class="panel sd-market-deck-section tf-deck-section" data-testid="transfer-market-collector-deck" data-recommendations-only="1">
       <div class="panel-header tf-deck-header">
         <div>
-          <h2>Scouting-Empfehlungen (${recommendations.length})</h2>
+          <h2>Scouting-Empfehlungen <span class="tr-count-chip">${recommendations.length}</span></h2>
         </div>
         <div class="tf-deck-header-actions">
           <button type="button" class="button primary small" data-action="open-scouting-dashboard" data-nav="scouting">
@@ -1982,19 +1975,19 @@ function renderMarketCollectorDeck({
       <div class="sd-filter-toolbar tf-filter-toolbar">
         <div class="sd-segmented-pills tf-seg-pills" role="tablist" aria-label="Empfehlungs-Kategorie">
           <button type="button" class="sd-seg-pill ${activeDeckTab === 'recommendations' ? 'is-active' : ''}" data-action="set-tx-hub-tab" data-tab="recommendations">
-            Alle Empfehlungen (${recommendations.length})
+            <span>Alle Empfehlungen</span> <span class="tr-count-chip">${recommendations.length}</span>
           </button>
           <button type="button" class="sd-seg-pill ${activeDeckTab === 'freeagency' ? 'is-active' : ''}" data-action="set-tx-hub-tab" data-tab="freeagency">
-            Free Agents (${freeAgentsCount})
+            <span>Free Agents</span> <span class="tr-count-chip">${freeAgentsCount}</span>
           </button>
           <button type="button" class="sd-seg-pill ${activeDeckTab === 'market' ? 'is-active' : ''}" data-action="set-tx-hub-tab" data-tab="market">
-            Vereins-Ziele (${rivalMarketCount})
+            <span>Vereins-Ziele</span> <span class="tr-count-chip">${rivalMarketCount}</span>
           </button>
           <button type="button" class="sd-seg-pill ${activeDeckTab === 'transferlist' ? 'is-active' : ''}" data-action="set-tx-hub-tab" data-tab="transferlist">
-            Transferliste (${transferListedPlayers.length})
+            <span>Transferliste</span> <span class="tr-count-chip">${transferListedPlayers.length}</span>
           </button>
           <button type="button" class="sd-seg-pill ${activeDeckTab === 'shortlist' ? 'is-active' : ''}" data-action="set-tx-hub-tab" data-tab="shortlist">
-            Shortlist (${shortlistIds.size})
+            <span>Shortlist</span> <span class="tr-count-chip">${shortlistIds.size}</span>
           </button>
         </div>
 
@@ -2204,11 +2197,10 @@ export function renderCommandTransferHubView({
         <!-- MAIN WIDGET: SQUAD PLANNING HEATMAP (2x2 Anchor) -->
         <div class="tx-hub-cell is-wide">
           <div class="tx-hub-card panel" data-clickable="" data-widget-card="squad-planning">
-            <span class="tx-noop" aria-hidden="true"></span>
             <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
-                  <h2 class="tx-section-title">Squad-Heatmap</h2>
+                  <h2 class="tx-section-title">Squad-Heatmap <span class="tr-count-chip">${esc(seniorHeatmap.formation)}</span></h2>
                 </div>
                 <button type="button" class="sl-widget-expand-btn" data-action="expand-bento-widget" data-widget="squad-planning">
                   ${icon('maximize', { size: 14 })} <span>Vollbild</span>
@@ -2241,15 +2233,12 @@ export function renderCommandTransferHubView({
                 </div>
               </div>
             </div>
-            <span class="tx-noop" aria-hidden="true"></span>
-            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
 
         <!-- BUDGET & FINANCE WIDGET (Routes to canonical finances view) -->
         <div class="tx-hub-cell">
           <div class="tx-hub-card panel" data-clickable="" data-view="finances">
-            <span class="tx-noop" aria-hidden="true"></span>
             <div class="tx-hub-content sl-widget-inner is-budget-widget tf-compact-finance" data-testid="transferhub-finance-widget">
               <div class="sl-widget-head">
                 <div>
@@ -2292,19 +2281,16 @@ export function renderCommandTransferHubView({
                 compact: true,
               })}
             </div>
-            <span class="tx-noop" aria-hidden="true"></span>
-            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
 
         <!-- SCOUTS WIDGET (Routes to canonical scouting view) -->
         <div class="tx-hub-cell">
           <div class="tx-hub-card panel" data-clickable="" data-view="scouting">
-            <span class="tx-noop" aria-hidden="true"></span>
             <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
-                  <h2 class="tx-section-title">Scouts</h2>
+                  <h2 class="tx-section-title">Scouts <span class="tr-count-chip">${scoutSummary.count}</span></h2>
                 </div>
                 <button type="button" class="sl-widget-expand-btn" data-view="scouting">
                   ${icon('arrowRight', { size: 14 })} <span>Scouting</span>
@@ -2329,15 +2315,12 @@ export function renderCommandTransferHubView({
                 </div>
               </div>
             </div>
-            <span class="tx-noop" aria-hidden="true"></span>
-            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
 
         <!-- YOUTH PLAYERS WIDGET -->
         <div class="tx-hub-cell">
           <div class="tx-hub-card panel" data-clickable="" data-widget-card="youth-planning">
-            <span class="tx-noop" aria-hidden="true"></span>
             <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
@@ -2360,19 +2343,16 @@ export function renderCommandTransferHubView({
                 </div>
               </div>
             </div>
-            <span class="tx-noop" aria-hidden="true"></span>
-            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
 
         <!-- NEGOTIATIONS WIDGET (Routes to canonical mail view) -->
         <div class="tx-hub-cell">
           <div class="tx-hub-card panel" data-clickable="" data-view="mail">
-            <span class="tx-noop" aria-hidden="true"></span>
             <div class="tx-hub-content sl-widget-inner">
               <div class="sl-widget-head">
                 <div>
-                  <h2 class="tx-section-title">Verhandlungen</h2>
+                  <h2 class="tx-section-title">Verhandlungen <span class="tr-count-chip">${callsCount + mailOfferCount + agentCount}</span></h2>
                 </div>
                 <button type="button" class="sl-widget-expand-btn" data-view="mail">
                   ${icon('arrowRight', { size: 14 })} <span>Postfach</span>
@@ -2380,17 +2360,21 @@ export function renderCommandTransferHubView({
               </div>
               <div class="sl-neg-widget-split">
                 <button type="button" class="sl-neg-tile" data-view="mail">
-                  <strong>Spielerverhandlung</strong>
+                  <div class="sl-neg-tile-top">
+                    <strong>Spielerverhandlung</strong>
+                    <span class="tr-count-chip">${callsCount + mailOfferCount}</span>
+                  </div>
                   <small>${callsCount} Live · ${mailOfferCount} Dokumente</small>
                 </button>
                 <button type="button" class="sl-neg-tile" data-view="mail">
-                  <strong>Vertragsverhandlung</strong>
+                  <div class="sl-neg-tile-top">
+                    <strong>Vertragsverhandlung</strong>
+                    <span class="tr-count-chip">${agentCount + scoutSummary.count}</span>
+                  </div>
                   <small>${agentCount} Berater · ${scoutSummary.count} Scouts</small>
                 </button>
               </div>
             </div>
-            <span class="tx-noop" aria-hidden="true"></span>
-            <span class="tx-noop" aria-hidden="true"></span>
           </div>
         </div>
       </div>

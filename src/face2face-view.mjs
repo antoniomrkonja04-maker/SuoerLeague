@@ -345,15 +345,15 @@ export function renderFaceToFaceModal(league, session, { activeManagerTeamId = '
   `).join('');
 
   return `
-    <div class="f2f-overlay" data-f2f-modal data-session-id="${escapeHtml(session.id)}">
-      <div class="f2f-stage ${session.paperOpen && !isAwaitingConsent ? 'is-paper-open' : ''} ${isAwaitingConsent ? 'is-awaiting-consent' : ''}" style="--f2f-scene-url: url('${OFFICE_SCENE_IMAGE_PATH}');">
+    <div class="f2f-overlay bee-f2f-overlay" data-f2f-modal data-session-id="${escapeHtml(session.id)}">
+      <div class="f2f-stage bee-f2f-stage ${session.paperOpen && !isAwaitingConsent ? 'is-paper-open' : ''} ${isAwaitingConsent ? 'is-awaiting-consent' : ''}" style="--f2f-scene-url: url('${OFFICE_SCENE_IMAGE_PATH}');">
         <div class="f2f-scene-backdrop" aria-hidden="true"></div>
         <div class="f2f-scene-vignette" aria-hidden="true"></div>
 
         <!-- Top Executive HUD -->
-        <header class="f2f-topbar">
+        <header class="f2f-topbar bee-f2f-topbar">
           <div class="f2f-transfer-identity">
-            <span class="f2f-kicker">BÜRO-VERHANDLUNG · ${session.mode === 'human-vs-human' ? 'MENSCH VS. MENSCH' : 'DIREKTOREN-GESPRÄCH'}</span>
+            <span class="f2f-kicker">BÜRO-VERHANDLUNG &middot; ${session.mode === 'human-vs-human' ? 'MENSCH VS. MENSCH' : 'DIREKTOREN-GESPRÄCH'}</span>
             <div class="f2f-player-headline">
               <h2>${escapeHtml(session.playerName)}</h2>
               <span class="f2f-pos-badge">${escapeHtml(session.playerPosition)}</span>
@@ -368,7 +368,7 @@ export function renderFaceToFaceModal(league, session, { activeManagerTeamId = '
           </div>
 
           <div class="f2f-topbar-right">
-            ${session.isDeadlineDay ? '<div class="f2f-round-pill" style="background:rgba(220,38,38,0.28);border-color:rgba(248,113,113,0.65);color:#fecaca;">DEADLINE DAY</div>' : ''}
+            ${session.isDeadlineDay ? '<div class="f2f-round-pill is-deadline">DEADLINE DAY</div>' : ''}
             <div class="f2f-round-pill">Runde ${session.round} / ${session.maxRounds}</div>
             <div class="f2f-turn-pill ${isMyTurn ? 'my-turn' : 'waiting'}">
               ${turnLabel}
@@ -518,9 +518,9 @@ export function renderFaceToFaceModal(league, session, { activeManagerTeamId = '
             ${buyerSwapCandidates.length ? `
               <div class="f2f-note-row">
                 <label for="f2f-swap-player-select">Tauschspieler hinzufügen (optional — reduziert Barablöse)</label>
-                <select id="f2f-swap-player-select" name="swapPlayerId" class="f2f-select" style="width:100%">
+                <select id="f2f-swap-player-select" name="swapPlayerId" class="f2f-select f2f-select-full">
                   <option value="">Kein Tauschspieler (reine Barablöse)</option>
-                  ${buyerSwapCandidates.map((p) => `<option value="${escapeHtml(p.playerId)}" ${selectedSwapId === p.playerId ? 'selected' : ''}>${escapeHtml(p.playerName || p.name)} (${escapeHtml(p.position || 'CM')} · OVR ${Number(p.rating) || 78})</option>`).join('')}
+                  ${buyerSwapCandidates.map((p) => `<option value="${escapeHtml(p.playerId)}" ${selectedSwapId === p.playerId ? 'selected' : ''}>${escapeHtml(p.playerName || p.name)} (${escapeHtml(p.position || 'CM')} &middot; OVR ${Number(p.rating) || 78})</option>`).join('')}
                 </select>
               </div>
             ` : ''}
@@ -610,7 +610,7 @@ export function renderFaceToFaceInviteIsland(league, managerTeamId, { now = Date
 
   return `
     <aside
-      class="f2f-invite-island"
+      class="f2f-invite-island bee-f2f-island"
       role="dialog"
       aria-live="polite"
       aria-label="Einladung zur persönlichen Büro-Verhandlung"
@@ -738,7 +738,7 @@ export function renderActiveBonusClausesPanel(league, teamId) {
 
   if (relevant.length === 0) {
     return `
-      <section class="panel f2f-bonus-tracker-panel" data-bonus-clauses-panel>
+      <section class="panel f2f-bonus-tracker-panel bee-f2f-clauses" data-bonus-clauses-panel>
         <div class="f2f-tracker-header">
           <div>
             <span class="eyebrow">TRANSFER-KLAUSELN</span>
@@ -808,7 +808,7 @@ export function renderActiveBonusClausesPanel(league, teamId) {
   }).join('');
 
   return `
-    <section class="panel f2f-bonus-tracker-panel" data-bonus-clauses-panel>
+    <section class="panel f2f-bonus-tracker-panel bee-f2f-clauses" data-bonus-clauses-panel>
       <div class="f2f-tracker-header">
         <div>
           <span class="eyebrow">TRANSFER-KLAUSELN</span>

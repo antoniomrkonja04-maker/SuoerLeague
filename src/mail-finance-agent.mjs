@@ -1759,7 +1759,7 @@ export function renderStaticSignatureCard(signatureOrTransfer, signerOrLeague = 
       </div>
       <div class="sl-static-sig-viewport">
         <svg class="sl-static-sig-svg" viewBox="0 0 180 54" aria-label="Gezeichnete Vertragsunterschrift von ${escapeHtml(signerName)}">
-          <path d="${escapeHtml(pathStr)}" fill="none" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="${escapeHtml(pathStr)}" fill="none" stroke="#e2c07c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </div>
       <div class="sl-static-sig-meta">
@@ -2039,7 +2039,7 @@ export function renderMailInboxView({
         </div>
 
         <div class="sl-mail-letter-sheet">
-          <div class="sl-neg-telemetry-strip" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <div class="sl-neg-telemetry-strip">
             <span class="sl-leak-pill ${mailIsLeaked ? 'is-leaked' : 'is-secret'}" data-leak-status="${mailIsLeaked ? 'leaked' : 'secret'}">
               ${mailIsLeaked ? 'NEWS DURCHGESICKERT · HIJACK-GEFAHR' : 'Geheim'}
             </span>
@@ -2181,25 +2181,34 @@ export function renderMailInboxView({
   }
 
   return `
-    <div class="sl-mail-workspace">
+    <div class="sl-mail-workspace bee-mail-view">
       ${!embeddedInTransferHub ? `
-        <div class="page-heading">
-          <div>
-            <h1>Postfach · ${escapeHtml(myTeam?.name || 'Verein')}</h1>
+        <header class="page-heading bee-page-header">
+          <div class="bee-header-left">
+            <div class="bee-header-title-row">
+              <h1>Postfach · ${escapeHtml(myTeam?.name || 'Verein')}</h1>
+              <span class="bee-context-pill${marketPhase.isDeadlineDay ? ' is-rose' : ''}">${marketPhase.isDeadlineDay ? 'Deadline Day' : escapeHtml(marketPhase.label)}</span>
+            </div>
+            <span class="bee-header-sub">SCHRIFTLICHE TRANSFERANGEBOTE &amp; STUFE-2 VERTRAGSVERHANDLUNGEN</span>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="button light" data-view="transfers">TransferHub</button>
-            <button type="button" class="button primary" data-view="finances">Finanzen &amp; Gehalt</button>
+          <div class="bee-header-right">
+            <span class="bee-health-chip${openOffersCount + stage2ReadyCount > 0 ? ' is-gold' : ''}">
+              <strong>${openOffersCount}</strong> offen · <strong>${stage2ReadyCount}</strong> Stufe 2
+            </span>
+            <div class="bee-segmented-nav" role="group" aria-label="Schnellnavigation">
+              <button type="button" class="button light" data-view="transfers">TransferHub</button>
+              <button type="button" class="button primary" data-view="finances">Finanzen &amp; Gehalt</button>
+            </div>
           </div>
-        </div>
+        </header>
       ` : ''}
 
-      <div class="sl-market-phase-banner ${marketPhase.isDeadlineDay ? 'is-deadline-day' : 'is-regular'}" data-testid="${marketPhase.isDeadlineDay ? 'deadline-day-banner' : 'transfer-phase-banner'}" data-market-phase="${marketPhase.isDeadlineDay ? 'deadline-day' : (marketPhase.isOpen ? 'regular' : 'closed')}" style="margin-bottom:14px;padding:12px 16px;border-radius:12px;border:1px solid ${marketPhase.isDeadlineDay ? 'rgba(239,68,68,0.65)' : 'rgba(56,189,248,0.35)'};background:${marketPhase.isDeadlineDay ? 'linear-gradient(135deg,rgba(127,29,29,0.55),rgba(15,23,42,0.92))' : 'rgba(15,23,42,0.72)'};display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <div>
-          <strong style="letter-spacing:0.04em;color:${marketPhase.isDeadlineDay ? '#fca5a5' : '#93c5fd'}">${marketPhase.isDeadlineDay ? 'DEADLINE DAY LIVE' : escapeHtml(marketPhase.label)}</strong>
+      <div class="sl-market-phase-banner ${marketPhase.isDeadlineDay ? 'is-deadline-day' : 'is-regular'}" data-testid="${marketPhase.isDeadlineDay ? 'deadline-day-banner' : 'transfer-phase-banner'}" data-market-phase="${marketPhase.isDeadlineDay ? 'deadline-day' : (marketPhase.isOpen ? 'regular' : 'closed')}">
+        <div class="sl-phase-banner-main">
+          <strong class="sl-phase-banner-title">${marketPhase.isDeadlineDay ? 'DEADLINE DAY LIVE' : escapeHtml(marketPhase.label)}</strong>
           <div class="draft-sub">${escapeHtml(marketPhase.label)} · Antwortzeit: ${escapeHtml(marketPhase.responseTimeLabel)} · KI-Geduld: max. ${marketPhase.patienceMax} Runden</div>
         </div>
-        <div class="draft-sub" style="text-align:right">
+        <div class="draft-sub sl-phase-banner-note">
           ${marketPhase.isDeadlineDay
             ? 'Preise: Panik-Kauf (1.25x–1.55x) / Notverkauf (0.60x–0.80x) · Hijacking im Fokus leichter'
             : 'Preise: Regulärer Marktwert (0.95x–1.15x) · Hijacking erst nach News-Leak'}
@@ -2288,7 +2297,7 @@ export function renderMailInboxView({
             <input id="mail-offer-note" name="note" type="text" placeholder="z. B. Sofortige Stammplatzgarantie &amp; Top-Boni" maxlength="120">
           </div>
           <div class="field sl-mail-compose-submit-col">
-            <button type="submit" class="button primary" style="width:100%">Schriftliches Gebot senden</button>
+            <button type="submit" class="button primary sl-mail-compose-submit">Schriftliches Gebot senden</button>
           </div>
         </form>
       </section>
@@ -2575,15 +2584,15 @@ function buildFinanceChartsMarkup({
           <svg class="tf-svg-chart" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="Cashflow-Verlauf">
             <defs>
               <linearGradient id="tfCashflowGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#e8ff00" stop-opacity="0.28"/>
-                <stop offset="100%" stop-color="#e8ff00" stop-opacity="0.01"/>
+                <stop offset="0%" stop-color="#8fb0d4" stop-opacity="0.26"/>
+                <stop offset="100%" stop-color="#8fb0d4" stop-opacity="0.01"/>
               </linearGradient>
             </defs>
             <line x1="${padX}" y1="${padTop}" x2="${svgW - padX}" y2="${padTop}" class="tf-grid-line"/>
             <line x1="${padX}" y1="${(padTop + padTop + plotH) / 2}" x2="${svgW - padX}" y2="${(padTop + padTop + plotH) / 2}" class="tf-grid-line"/>
             <line x1="${padX}" y1="${padTop + plotH}" x2="${svgW - padX}" y2="${padTop + plotH}" class="tf-grid-line"/>
             <path d="${cfAreaPath}" fill="url(#tfCashflowGrad)" class="tf-chart-area"/>
-            <path d="${cfLinePath}" fill="none" stroke="#e8ff00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="tf-chart-line"/>
+            <path d="${cfLinePath}" fill="none" stroke="#8fb0d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="tf-chart-line"/>
             ${cfCoords.map((pt) => `
               <g class="tf-chart-point" tabindex="0">
                 <circle cx="${pt.x}" cy="${pt.y}" r="8" fill="transparent"/>
@@ -2646,15 +2655,15 @@ function buildFinanceChartsMarkup({
           <svg class="tf-svg-chart" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="Saison-Budget-Prognose">
             <defs>
               <linearGradient id="tfPrognosisGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#eab308" stop-opacity="0.28"/>
-                <stop offset="100%" stop-color="#eab308" stop-opacity="0.01"/>
+                <stop offset="0%" stop-color="#e2c07c" stop-opacity="0.26"/>
+                <stop offset="100%" stop-color="#e2c07c" stop-opacity="0.01"/>
               </linearGradient>
             </defs>
             <line x1="${padX}" y1="${padTop}" x2="${svgW - padX}" y2="${padTop}" class="tf-grid-line"/>
             <line x1="${padX}" y1="${prCoords[0].y}" x2="${svgW - padX}" y2="${prCoords[0].y}" class="tf-baseline-dashed"/>
             <line x1="${padX}" y1="${padTop + plotH}" x2="${svgW - padX}" y2="${padTop + plotH}" class="tf-grid-line"/>
             <path d="${prAreaPath}" fill="url(#tfPrognosisGrad)" class="tf-chart-area"/>
-            <path d="${prLinePath}" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="tf-chart-line"/>
+            <path d="${prLinePath}" fill="none" stroke="#e2c07c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="tf-chart-line"/>
             ${prCoords.map((pt) => `
               <g class="tf-chart-point" tabindex="0">
                 <circle cx="${pt.x}" cy="${pt.y}" r="8" fill="transparent"/>
@@ -2743,7 +2752,7 @@ export function renderFinanceTabView({
     const agent = getPlayerAgentProfile(raw, league);
     const roleLabel = storedContract.squadRole || agent.preferredRole;
     const sigHtml = storedContract.signatureSvgPath
-      ? `<svg width="92" height="28" viewBox="0 0 180 54" class="tf-signature-mini"><path d="${escapeHtml(storedContract.signatureSvgPath)}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/></svg>`
+      ? `<svg width="92" height="28" viewBox="0 0 180 54" class="tf-signature-mini"><path d="${escapeHtml(storedContract.signatureSvgPath)}" fill="none" stroke="#e2c07c" stroke-width="2.6" stroke-linecap="round"/></svg>`
       : '<span class="tf-muted-tag">Standard-Vertrag</span>';
 
     return `
@@ -2784,15 +2793,23 @@ export function renderFinanceTabView({
   });
 
   return `
-    <section class="calendar-page finance-command-page tf-finance-page" data-testid="finance-tab-view" aria-label="Finanzen und Gehaltsbudget">
-      <header class="page-heading tf-page-head">
-        <div>
+    <section class="calendar-page finance-command-page tf-finance-page bee-finance-view" data-testid="finance-tab-view" aria-label="Finanzen und Gehaltsbudget">
+      <header class="page-heading tf-page-head bee-page-header">
+        <div class="bee-header-left">
+          <div class="bee-header-title-row">
+            <h1>Finanzen &amp; Gehalt · ${escapeHtml(finance.teamName)}</h1>
+            <span class="bee-context-pill">${finance.rosterCount} Profis · ${finance.expiringCount} auslaufend</span>
+          </div>
           <div class="eyebrow">CLUB-FINANZEN · LIQUIDITÄT, ETAT &amp; VERTRÄGE</div>
-          <h1>Finanzen &amp; Gehalt · ${escapeHtml(finance.teamName)}</h1>
         </div>
-        <div class="tf-head-actions">
-          <button type="button" class="button light" data-view="mail">Postfach</button>
-          <button type="button" class="button primary" data-view="transfers">TransferHub</button>
+        <div class="tf-head-actions bee-header-right">
+          <span class="bee-health-chip is-gold">
+            Pool <strong>${finance.totalDisposablePool.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M</strong>
+          </span>
+          <div class="bee-segmented-nav" role="group" aria-label="Schnellnavigation">
+            <button type="button" class="button light" data-view="mail">Postfach</button>
+            <button type="button" class="button primary" data-view="transfers">TransferHub</button>
+          </div>
         </div>
       </header>
 
@@ -2995,7 +3012,7 @@ export function renderAgentNegotiationModal(leagueOrObj, maybeSession) {
 
   return `
     <div class="signing-backdrop" role="dialog" aria-modal="true" aria-label="Stufe 2 Spieler und Agenten Vertragsverhandlung">
-      <section class="signing-modal sl-agent-modal">
+      <section class="signing-modal sl-agent-modal bee-modal-shell bee-agent-modal">
         <div class="signing-modal-top">
           <span>SUPER LEAGUE · STUFE 2: SPIELER &amp; AGENTEN-VERHANDLUNG</span>
           <button type="button" class="signing-close" data-action="close-agent-modal" aria-label="Schliessen">×</button>
@@ -3058,7 +3075,7 @@ export function renderAgentNegotiationModal(leagueOrObj, maybeSession) {
                 ${SQUAD_ROLES.map((r) => `<option value="${escapeHtml(r.label)}" ${session.offeredRole === r.label ? 'selected' : ''}>${escapeHtml(r.label)}</option>`).join('')}
               </select>
             </div>
-            <div style="grid-column: 1 / -1; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:6px">
+            <div class="sl-agent-form-footer">
               <button type="button" class="button light small" data-action="agent-open-finance-tab">FIFA 16 Budget-Regler oeffnen</button>
               <button type="submit" class="button primary">Vertragsangebot an Berater vorlegen</button>
             </div>
@@ -3069,7 +3086,7 @@ export function renderAgentNegotiationModal(leagueOrObj, maybeSession) {
           <div class="signature-pad-box sl-static-signature-pad">
             <div class="signature-pad-head">
               <strong>Vertragsunterschrift zeichnen (Sichtbar fuer alle Manager · Ohne Strich-Animation)</strong>
-              <div style="display:flex;gap:8px">
+              <div class="sl-sig-head-actions">
                 <button type="button" class="button light small" data-action="clear-agent-signature-pad">Feld leeren</button>
                 <button type="button" class="button primary small" data-action="finalize-agent-signature" data-session-id="${escapeHtml(session.id)}">
                   Vertrag rechtskraeftig unterzeichnen &amp; DONE-Showreel starten
