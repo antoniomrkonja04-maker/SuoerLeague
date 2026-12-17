@@ -7849,6 +7849,7 @@ document.addEventListener('click', async (event) => {
     return;
   }
   if (action === 'close-pes-player') {
+    if (actionButton.classList.contains('pes-modal-backdrop') && event.target !== actionButton) return;
     inspectedPesPlayerId = '';
     renderPesInspectorOverlay();
     return;

@@ -356,7 +356,7 @@ export function renderPesPlayerModal(rawPlayer, league = null, { managerTeamId =
 
   return `
     <div class="pes-modal-backdrop bee-hex-backdrop" data-action="close-pes-player">
-      <section class="pes-player-modal bee-hex-modal ${isHolo90 ? 'is-holo-90' : ''}" role="dialog" aria-modal="true" aria-labelledby="pes-player-modal-title" onclick="event.stopPropagation()">
+      <section class="pes-player-modal bee-hex-modal ${isHolo90 ? 'is-holo-90' : ''}" role="dialog" aria-modal="true" aria-labelledby="pes-player-modal-title">
         <header class="pes-modal-header bee-hex-header">
           <div class="pes-modal-identity bee-hex-identity">
             <div class="pes-modal-portrait-wrap ${isHolo90 ? 'is-holo-90' : ''}">

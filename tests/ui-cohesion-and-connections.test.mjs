@@ -191,6 +191,7 @@ test('PES Modal uses Unslop Glass SVG tokens and acts as an own/rival/free-agent
     enforceScouting: true,
   });
   assert.ok(ownModal.includes('is-own-player'));
+  assert.equal(ownModal.includes('stopPropagation'), false, 'PES modal must not block document-level delegated clicks');
   assert.ok(ownModal.includes('data-action="pes-negotiate-contract"'));
   assert.ok(ownModal.includes('data-action="pes-dressing-room-talk"'));
   assert.ok(ownModal.includes('data-action="pes-toggle-transfer-list"'));
